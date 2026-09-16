@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CPR Syndicate — Atlas</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{--purple:#6D3BF5;--purple-2:#7C3AED;--purple-dim:#EEEAFE;--purple-dim-2:#F4F1FF;
+    --bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;--green:#16A34A;--green-bg:#F0FDF4;--amber:#D97706;--blue:#2563EB;--red:#EF4444;--red-bg:#FEF2F2;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);}
+  .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:30;}
+  body.embed .brand{display:none;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--purple-2),var(--purple));border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:700;}
+  .brand h1{font-size:16px;font-weight:800;letter-spacing:-.02em;}
+  .right{display:flex;align-items:center;gap:10px;}
+  .btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 11px;font:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;}
+  .btn:hover{border-color:var(--purple);color:var(--purple);}
+  .btn.primary{background:var(--purple);color:#fff;border-color:var(--purple);}
+  .btn.primary:hover{color:#fff;background:var(--purple-2);}
+  .btn:disabled{opacity:.5;cursor:default;}
+  .btn.on{background:var(--purple-dim);color:var(--purple);border-color:transparent;}
+
+  .switcher{display:flex;align-items:center;gap:8px;}
+  .mbtn{width:30px;height:30px;border:1px solid var(--border);background:#fff;border-radius:8px;cursor:pointer;font-size:13px;color:var(--ink);display:flex;align-items:center;justify-content:center;}
+  .mbtn:disabled{opacity:.35;cursor:default;}
+  .mbtn:not(:disabled):hover{border-color:var(--purple);color:var(--purple);}
+  .mlabel{font-size:14px;font-weight:800;min-width:150px;text-align:center;letter-spacing:-.01em;}
+
+  .wrap{padding:16px 22px 60px;}
+  .intro{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:14px;font-size:13.5px;line-height:1.6;color:var(--muted);}
+  .intro b{color:var(--ink);}
+  .empty,.loading{padding:40px;text-align:center;color:var(--muted);font-weight:600;}
+  .errbox{padding:16px 20px;background:#FEF2F2;border:1px solid #FECACA;color:var(--red);border-radius:12px;font-size:13px;font-weight:600;margin-bottom:14px;display:none;}
+
+  /* board */
+  .metro-card{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:14px;overflow:hidden;}
+  .metro-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--purple-dim-2);}
+  .metro-name{font-size:14px;font-weight:800;letter-spacing:-.01em;}
+  .cov-chip{font-size:11px;font-weight:800;padding:3px 10px;border-radius:100px;background:var(--purple-dim);color:var(--purple);}
+  .cov-chip.full{background:var(--green-bg);color:var(--green);}
+  .loc-row{padding:12px 16px;border-bottom:1px solid var(--border);}
+  .loc-row:last-child{border-bottom:none;}
+  .loc-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .loc-name{font-size:13px;font-weight:700;}
+  .badge{font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:2px 8px;border-radius:100px;text-transform:uppercase;}
+  .badge.street{background:#EEF0F4;color:#5B6472;}
+  .badge.virtual{background:var(--purple-dim);color:var(--purple);}
+  .cells{display:flex;flex-wrap:wrap;gap:8px;}
+  .cell{display:flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:10px;padding:6px 10px;background:#fff;font-size:12px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0;}
+  .cell.ok .dot{background:var(--green);}
+  .cell .cname{font-weight:700;}
+  .cell .ccount{color:var(--muted);font-weight:700;font-size:11px;}
+  .cell-btn{border:1px solid var(--border);background:#fff;border-radius:7px;padding:3px 8px;font:inherit;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;}
+  .cell-btn:hover{border-color:var(--purple);color:var(--purple);}
+  .nocourse{font-size:11.5px;color:var(--muted);font-weight:600;}
+
+  /* modals */
+  .overlay{position:fixed;inset:0;background:rgba(27,27,46,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px;}
+  .overlay[hidden]{display:none;}
+  .modal{background:#fff;border:1px solid var(--border);border-radius:16px;width:100%;max-width:520px;max-height:86vh;overflow:auto;padding:20px;}
+  .modal.wide{max-width:760px;}
+  .modal h3{font-size:15px;margin-bottom:4px;letter-spacing:-.01em;}
+  .msub{font-size:12px;color:var(--muted);margin-bottom:12px;font-weight:600;}
+  .f label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em;}
+  .f input[type=text],.f input[type=file]{width:100%;border:1px solid var(--border);border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;}
+  .prog{margin-top:12px;font-size:12px;font-weight:600;}
+  .prog div{padding:3px 0;color:var(--muted);}
+  .prog .ok{color:var(--green);}
+  .prog .bad{color:var(--red);}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+  .modal-err{color:var(--red);font-size:12px;font-weight:600;margin-top:8px;display:none;}
+
+  .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px;}
+  .gitem{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column;}
+  .gitem img{width:100%;height:110px;object-fit:cover;display:block;background:var(--purple-dim-2);}
+  .pdf-tile{display:flex;align-items:center;justify-content:center;height:110px;font-size:34px;text-decoration:none;background:var(--purple-dim-2);}
+  .gmeta{padding:8px 10px;font-size:11px;color:var(--muted);line-height:1.45;flex:1;}
+  .gmeta b{color:var(--ink);}
+  .gdel{border:none;border-top:1px solid var(--border);background:#fff;color:var(--red);font:inherit;font-size:11px;font-weight:700;padding:6px;cursor:pointer;}
+  .gdel:hover{background:var(--red-bg);}
+
+  /* manage panel */
+  #manage-panel .mgr{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:14px;}
+  .mgr-h{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 8px;}
+  .mgr-h:first-child{margin-top:0;}
+  .mrow{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:9px;padding:6px 8px;margin-bottom:6px;flex-wrap:wrap;background:#fff;}
+  .mrow.metro{background:var(--purple-dim-2);}
+  .mrow.loc,.mrow.addloc{margin-left:20px;}
+  .mrow.add{border-style:dashed;background:transparent;}
+  .min{border:1px solid var(--border);border-radius:7px;padding:5px 8px;font:inherit;font-size:12px;background:#fff;}
+  .min.name{width:170px;font-weight:700;}
+  .msel{border:1px solid var(--border);border-radius:7px;padding:5px 6px;font:inherit;font-size:12px;background:#fff;cursor:pointer;}
+  .cbs{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;color:var(--muted);align-items:center;}
+  .cbs label{display:flex;align-items:center;gap:4px;font-weight:600;cursor:pointer;}
+  .xbtn{border:1px solid var(--border);background:#fff;color:var(--red);border-radius:7px;width:24px;height:24px;font-size:12px;cursor:pointer;margin-left:auto;flex-shrink:0;}
+  .xbtn:hover{border-color:var(--red);background:var(--red-bg);}
+  .sm-btn{border:1px solid var(--border);background:#fff;border-radius:7px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer;}
+  .sm-btn:hover{border-color:var(--purple);color:var(--purple);}
+  .slug-hint{font-size:10.5px;color:var(--muted);font-weight:600;}
+  .mgr-actions{display:flex;gap:8px;margin-top:14px;}
+
+  .gate{max-width:340px;margin:80px auto;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;text-align:center;}
+  .gate h2{font-size:17px;margin-bottom:6px;} .gate p{font-size:12.5px;color:var(--muted);margin-bottom:16px;}
+  .gate input{width:100%;border:1px solid var(--border);border-radius:10px;padding:11px;font-size:15px;text-align:center;letter-spacing:.1em;margin-bottom:12px;}
+  .gate button{width:100%;background:var(--purple);color:#fff;border:none;border-radius:10px;padding:11px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;}
+  .err{color:var(--red);font-size:12px;font-weight:600;margin-top:8px;}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="logo-icon">+</div><h1>Atlas</h1></div>
+  <div class="switcher">
+    <button class="mbtn" id="m-prev" title="Previous month">◀</button>
+    <span class="mlabel" id="mlabel"></span>
+    <button class="mbtn" id="m-next" title="Next month">▶</button>
+  </div>
+  <div class="right">
+    <button class="btn" id="manage-toggle">⚙ Manage</button>
+  </div>
+</header>
+<div class="wrap">
+  <div id="content">
+    <div class="intro" id="intro">
+      <b>Monthly proof-of-listing.</b> Each location and course needs at least one screenshot per month.
+    </div>
+    <div id="manage-panel" hidden></div>
+    <div class="errbox" id="err"></div>
+    <div id="board"><div class="loading">Loading…</div></div>
+  </div>
+</div>
+
+<!-- Upload modal -->
+<div class="overlay" id="up-overlay" hidden>
+  <div class="modal f">
+    <h3>Upload proof</h3>
+    <div class="msub" id="up-ctx"></div>
+    <label for="up-name">Your name</label>
+    <input type="text" id="up-name" placeholder="Who is uploading this?">
+    <label for="up-note">Note (optional)</label>
+    <input type="text" id="up-note" placeholder="e.g. GBP listing, top of results">
+    <label for="up-files">Screenshots (images or PDF)</label>
+    <input type="file" id="up-files" multiple accept="image/*,application/pdf">
+    <div class="prog" id="up-progress"></div>
+    <div class="modal-err" id="up-err"></div>
+    <div class="modal-actions">
+      <button class="btn" id="up-cancel">Cancel</button>
+      <button class="btn primary" id="up-go">Upload</button>
+    </div>
+  </div>
+</div>
+
+<!-- Gallery modal -->
+<div class="overlay" id="g-overlay" hidden>
+  <div class="modal wide">
+    <h3>Screenshots</h3>
+    <div class="msub" id="g-ctx"></div>
+    <div class="ggrid" id="g-grid"></div>
+    <div class="modal-actions"><button class="btn" id="g-close">Close</button></div>
+  </div>
+</div>
+
+<script>
+const API = 'https://cpr-syndicate-renewals.vercel.app';
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function pass(){ return sessionStorage.getItem('board_pass') || ''; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ── month state: {y,m} ints only, never new Date("YYYY-MM") ── */
+function laNow(){
+  const parts = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'numeric'}).formatToParts(new Date());
+  return { y:+parts.find(p=>p.type==='year').value, m:+parts.find(p=>p.type==='month').value };
+}
+const NOW = laNow();
+let cur = { y:NOW.y, m:NOW.m };
+const MAX_ABS = NOW.y*12 + (NOW.m-1) + 1;          // current month +1
+function abs(c){ return c.y*12 + (c.m-1); }
+function monthStr(c){ return c.y + '-' + String(c.m).padStart(2,'0'); }
+function monthLabel(c){ return MONTHS[c.m-1] + ' ' + c.y; }
+function shiftMonth(d){
+  const a = abs(cur) + d;
+  if(a > MAX_ABS) return;
+  cur = { y:Math.floor(a/12), m:(a%12)+1 };
+  updateSwitcher(); load();
+}
+function updateSwitcher(){
+  document.getElementById('mlabel').textContent = monthLabel(cur);
+  document.getElementById('m-next').disabled = abs(cur) >= MAX_ABS;
+}
+
+/* ── data ── */
+let data = null;                                    // {config, submissions}
+function cfgOf(){ return (data && data.config) || {metros:[],courses:[]}; }
+function subsFor(metroId, locId, courseId){
+  return ((data && data.submissions) || []).filter(s => s.metroId===metroId && s.locId===locId && s.courseId===courseId);
+}
+function courseName(cid){
+  const c = (cfgOf().courses||[]).find(c=>c.id===cid);
+  return c ? c.name : cid;
+}
+
+async function load(){
+  const err = document.getElementById('err'), board = document.getElementById('board');
+  if(!board) return;                                // gated
+  err.style.display = 'none';
+  board.innerHTML = '<div class="loading">Loading ' + esc(monthLabel(cur)) + '…</div>';
+  try{
+    const r = await fetch(`${API}/api/atlas?month=${monthStr(cur)}&pass=${encodeURIComponent(pass())}`);
+    if(r.status===401){ return unauth(); }
+    if(!r.ok){
+      const d = await r.json().catch(()=>({error:'HTTP '+r.status}));
+      board.innerHTML=''; err.textContent = d.error || ('HTTP '+r.status); err.style.display='block'; return;
+    }
+    data = await r.json();
+    render();
+    if(!document.getElementById('g-overlay').hidden && gCtx) renderGallery();
+  }catch(e){
+    board.innerHTML=''; err.textContent = e.message; err.style.display='block';
+  }
+}
+
+function render(){
+  const cfg = cfgOf();
+  const metros = cfg.metros || [];
+  let total = 0, covered = 0;
+  const cards = metros.map(m => {
+    let mt = 0, mc = 0;
+    const locRows = (m.locations||[]).map(loc => {
+      const cells = (loc.courses||[]).map(cid => {
+        const subs = subsFor(m.id, loc.id, cid);
+        const ok = subs.length > 0;
+        mt++; total++; if(ok){ mc++; covered++; }
+        const ids = `data-metro="${esc(m.id)}" data-loc="${esc(loc.id)}" data-course="${esc(cid)}"`;
+        return `<div class="cell ${ok?'ok':''}"><span class="dot"></span>`
+          + `<span class="cname">${esc(courseName(cid))}</span>`
+          + `<span class="ccount">${subs.length}</span>`
+          + (ok ? `<button class="cell-btn" data-act="view" ${ids}>View</button>` : '')
+          + `<button class="cell-btn" data-act="up" ${ids}>+ Upload</button></div>`;
+      }).join('');
+      const type = loc.type==='virtual' ? 'virtual' : 'street';
+      return `<div class="loc-row"><div class="loc-head"><span class="loc-name">${esc(loc.name)}</span>`
+        + `<span class="badge ${type}">${type.toUpperCase()}</span></div>`
+        + `<div class="cells">${cells || '<span class="nocourse">No courses assigned</span>'}</div></div>`;
+    }).join('');
+    return `<div class="metro-card"><div class="metro-head"><span class="metro-name">${esc(m.name)}</span>`
+      + `<span class="cov-chip ${mt>0&&mc>=mt?'full':''}">${mc}/${mt}</span></div>`
+      + (locRows || '<div class="loc-row"><span class="nocourse">No locations yet</span></div>')
+      + `</div>`;
+  }).join('');
+  document.getElementById('board').innerHTML = metros.length ? cards
+    : '<div class="empty">No metros configured yet. Open ⚙ Manage to add the first one.</div>';
+  document.getElementById('intro').innerHTML =
+    '<b>Monthly proof-of-listing.</b> Each location and course needs at least one screenshot per month. '
+    + `<b>${covered} of ${total} covered</b> for ${esc(monthLabel(cur))}.`;
+}
+
+/* ── upload modal ── */
+let upCtx = null;                                   // {metroId, locId, courseId}
+function openUpload(metroId, locId, courseId){
+  upCtx = { metroId, locId, courseId };
+  const cfg = cfgOf();
+  const m = (cfg.metros||[]).find(x=>x.id===metroId) || {name:metroId};
+  const l = ((m.locations)||[]).find(x=>x.id===locId) || {name:locId};
+  document.getElementById('up-ctx').textContent =
+    `${m.name} · ${l.name} · ${courseName(courseId)} · ${monthLabel(cur)}`;
+  let saved=''; try{ saved = localStorage.getItem('atlas_name')||''; }catch(e){}
+  document.getElementById('up-name').value = saved;
+  document.getElementById('up-note').value = '';
+  document.getElementById('up-files').value = '';
+  document.getElementById('up-progress').innerHTML = '';
+  const ue = document.getElementById('up-err'); ue.style.display='none'; ue.textContent='';
+  document.getElementById('up-go').disabled = false;
+  document.getElementById('up-overlay').hidden = false;
+}
+function closeUpload(){ document.getElementById('up-overlay').hidden = true; upCtx = null; }
+
+function fileToDataURL(f){
+  return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(new Error('Could not read file')); r.readAsDataURL(f); });
+}
+async function prepFile(f){
+  if(f.type === 'application/pdf'){
+    if(f.size > 4*1024*1024) throw new Error('PDF over 4MB, compress it first');
+    const d = await fileToDataURL(f);
+    return { filename:f.name, contentType:'application/pdf', dataBase64:d.split(',')[1] };
+  }
+  if(!/^image\//.test(f.type)) throw new Error('Not an image or PDF');
+  const d = await fileToDataURL(f);
+  const img = await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error('Could not decode image')); i.src=d; });
+  if(!img.naturalWidth || !img.naturalHeight) throw new Error('Could not decode image');
+  // server only accepts these image types; anything else (heic, bmp, tiff…) must be re-encoded
+  const SERVER_TYPES = ['image/png','image/jpeg','image/webp','image/gif'];
+  const needsWork = f.size > 1.5*1024*1024 || img.naturalWidth > 2200 || !SERVER_TYPES.includes(f.type);
+  if(!needsWork) return { filename:f.name, contentType:f.type, dataBase64:d.split(',')[1] };
+  const scale = Math.min(1, 2200/img.naturalWidth);
+  const w = Math.max(1, Math.round(img.naturalWidth*scale)), h = Math.max(1, Math.round(img.naturalHeight*scale));
+  const c = document.createElement('canvas'); c.width=w; c.height=h;
+  c.getContext('2d').drawImage(img, 0, 0, w, h);
+  const out = c.toDataURL('image/jpeg', 0.85);
+  return { filename:f.name.replace(/\.[^.]+$/,'')+'.jpg', contentType:'image/jpeg', dataBase64:out.split(',')[1] };
+}
+
+async function doUpload(){
+  const ue = document.getElementById('up-err'); ue.style.display='none';
+  const name = document.getElementById('up-name').value.trim();
+  const note = document.getElementById('up-note').value.trim();
+  const files = Array.from(document.getElementById('up-files').files);
+  if(!name){ ue.textContent='Enter your name.'; ue.style.display='block'; return; }
+  if(!files.length){ ue.textContent='Pick at least one file.'; ue.style.display='block'; return; }
+  try{ localStorage.setItem('atlas_name', name); }catch(e){}
+  const go = document.getElementById('up-go'); go.disabled = true;
+  const progress = document.getElementById('up-progress'); progress.innerHTML='';
+  let allOk = true;
+  for(const f of files){
+    const line = document.createElement('div');
+    line.textContent = f.name + ': preparing…';
+    progress.appendChild(line);
+    try{
+      const p = await prepFile(f);
+      line.textContent = f.name + ': uploading…';
+      const r = await fetch(API + '/api/atlas', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          action:'upload', pass:pass(), month:monthStr(cur),
+          metroId:upCtx.metroId, locId:upCtx.locId, courseId:upCtx.courseId,
+          uploadedBy:name, note:note,
+          filename:p.filename, contentType:p.contentType, dataBase64:p.dataBase64
+        })
+      });
+      if(r.status===401){ return unauth(); }
+      if(!r.ok){ const d = await r.json().catch(()=>({})); throw new Error(d.error || ('HTTP '+r.status)); }
+      line.textContent = '✓ ' + f.name + ': uploaded'; line.className='ok';
+    }catch(e){
+      allOk = false;
+      line.textContent = '✗ ' + f.name + ': ' + e.message; line.className='bad';
+    }
+  }
+  await load();
+  go.disabled = false;
+  if(allOk) closeUpload();
+}
+
+/* ── gallery modal ── */
+let gCtx = null;                                    // {metroId, locId, courseId}
+function openGallery(metroId, locId, courseId){
+  gCtx = { metroId, locId, courseId };
+  renderGallery();
+  document.getElementById('g-overlay').hidden = false;
+}
+function closeGallery(){ document.getElementById('g-overlay').hidden = true; gCtx = null; }
+function renderGallery(){
+  if(!gCtx) return;
+  const cfg = cfgOf();
+  const m = (cfg.metros||[]).find(x=>x.id===gCtx.metroId) || {name:gCtx.metroId};
+  const l = ((m.locations)||[]).find(x=>x.id===gCtx.locId) || {name:gCtx.locId};
+  document.getElementById('g-ctx').textContent =
+    `${m.name} · ${l.name} · ${courseName(gCtx.courseId)} · ${monthLabel(cur)}`;
+  const subs = subsFor(gCtx.metroId, gCtx.locId, gCtx.courseId)
+    .slice().sort((a,b)=>String(b.uploadedAt||'').localeCompare(String(a.uploadedAt||'')));
+  if(!subs.length){ closeGallery(); return; }
+  document.getElementById('g-grid').innerHTML = subs.map(s => {
+    const isPdf = s.contentType === 'application/pdf' || /\.pdf$/i.test(s.path||'');
+    const when = s.uploadedAt ? new Date(s.uploadedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '';
+    const thumb = isPdf
+      ? `<a class="pdf-tile" href="${esc(s.url)}" target="_blank" rel="noopener">📄</a>`
+      : `<a href="${esc(s.url)}" target="_blank" rel="noopener"><img src="${esc(s.url)}" alt="${esc(s.uploadedBy||'screenshot')}" loading="lazy"></a>`;
+    return `<div class="gitem">${thumb}`
+      + `<div class="gmeta"><b>${esc(s.uploadedBy||'—')}</b> · ${esc(when)}${s.note ? '<br>'+esc(s.note) : ''}</div>`
+      + `<button class="gdel" data-path="${esc(s.path)}">Delete</button></div>`;
+  }).join('');
+}
+async function deleteSub(path, btn){
+  if(!confirm('Delete this screenshot? This cannot be undone.')) return;
+  btn.disabled = true; btn.textContent = 'Deleting…';
+  try{
+    const r = await fetch(API + '/api/atlas', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ action:'delete', pass:pass(), path })
+    });
+    if(r.status===401){ return unauth(); }
+    if(!r.ok){ const d = await r.json().catch(()=>({})); throw new Error(d.error || ('HTTP '+r.status)); }
+    await load();                                   // load() re-renders the open gallery
+  }catch(e){
+    btn.disabled = false; btn.textContent = 'Delete';
+    alert('Delete failed: ' + e.message);
+  }
+}
+
+/* ── manage panel ── */
+let mcfg = null;                                    // working copy while panel open
+function slugify(name, existing){
+  let s = String(name).toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-_]/g,'').slice(0,40);
+  if(!s) s = 'item';
+  let out = s, n = 2;
+  while(existing.includes(out)){
+    const suf = '-' + n;
+    out = s.slice(0, 40 - suf.length) + suf;
+    n++;
+  }
+  return out;
+}
+function toggleManage(){
+  const panel = document.getElementById('manage-panel');
+  const btn = document.getElementById('manage-toggle');
+  if(panel.hidden){
+    if(!data){ return; }
+    mcfg = JSON.parse(JSON.stringify(cfgOf()));
+    mcfg.metros = mcfg.metros || []; mcfg.courses = mcfg.courses || [];
+    renderManage();
+    panel.hidden = false; btn.classList.add('on');
+  }else{
+    panel.hidden = true; btn.classList.remove('on'); mcfg = null;
+  }
+}
+function courseCbsHTML(checkedIds, extraAttrs){
+  return (mcfg.courses||[]).map(c =>
+    `<label><input type="checkbox" ${extraAttrs} data-cid="${esc(c.id)}" ${checkedIds.includes(c.id)?'checked':''}> ${esc(c.name)}</label>`
+  ).join('');
+}
+function renderManage(){
+  const panel = document.getElementById('manage-panel');
+  let html = '<div class="mgr"><div class="mgr-h">Metros & locations</div>';
+  mcfg.metros.forEach((m, mi) => {
+    html += `<div class="mrow metro"><input class="min name" data-mn="${mi}" value="${esc(m.name)}">`
+      + `<span class="slug-hint">${esc(m.id)}</span>`
+      + `<button class="xbtn" data-del-metro="${mi}" title="Delete metro">✕</button></div>`;
+    (m.locations||[]).forEach((loc, li) => {
+      html += `<div class="mrow loc"><input class="min name" data-ln="${mi},${li}" value="${esc(loc.name)}">`
+        + `<select class="msel" data-lt="${mi},${li}"><option value="street" ${loc.type!=='virtual'?'selected':''}>street</option><option value="virtual" ${loc.type==='virtual'?'selected':''}>virtual</option></select>`
+        + `<span class="cbs">${courseCbsHTML(loc.courses||[], `data-lc="${mi},${li}"`)}</span>`
+        + `<button class="xbtn" data-del-loc="${mi},${li}" title="Delete location">✕</button></div>`;
+    });
+    html += `<div class="mrow addloc add"><input class="min name" placeholder="New location name" data-newloc-name="${mi}">`
+      + `<select class="msel" data-newloc-type="${mi}"><option value="street">street</option><option value="virtual">virtual</option></select>`
+      + `<span class="cbs">${courseCbsHTML([], `data-newloc-c="${mi}"`)}</span>`
+      + `<button class="sm-btn" data-add-loc="${mi}">+ Add location</button></div>`;
+  });
+  html += `<div class="mrow add"><input class="min name" placeholder="New metro name" id="new-metro-name">`
+    + `<button class="sm-btn" id="add-metro">+ Add metro</button></div>`;
+
+  html += '<div class="mgr-h">Course catalog</div>';
+  mcfg.courses.forEach((c, ci) => {
+    html += `<div class="mrow"><input class="min name" data-cn="${ci}" value="${esc(c.name)}">`
+      + `<span class="slug-hint">${esc(c.id)}</span>`
+      + `<button class="xbtn" data-del-course="${ci}" title="Delete course">✕</button></div>`;
+  });
+  html += `<div class="mrow add"><input class="min name" placeholder="New course name" id="new-course-name">`
+    + `<button class="sm-btn" id="add-course">+ Add course</button></div>`;
+
+  html += `<div class="mgr-actions"><button class="btn primary" id="mgr-save">Save changes</button>`
+    + `<button class="btn" id="mgr-cancel">Cancel</button></div></div>`;
+  panel.innerHTML = html;
+
+  /* wiring — names update the working copy in place, structure changes re-render */
+  panel.querySelectorAll('[data-mn]').forEach(inp => inp.addEventListener('input', () => { mcfg.metros[+inp.dataset.mn].name = inp.value; }));
+  panel.querySelectorAll('[data-ln]').forEach(inp => inp.addEventListener('input', () => {
+    const [mi,li] = inp.dataset.ln.split(',').map(Number); mcfg.metros[mi].locations[li].name = inp.value;
+  }));
+  panel.querySelectorAll('[data-cn]').forEach(inp => inp.addEventListener('input', () => { mcfg.courses[+inp.dataset.cn].name = inp.value; }));
+  panel.querySelectorAll('[data-lt]').forEach(sel => sel.addEventListener('change', () => {
+    const [mi,li] = sel.dataset.lt.split(',').map(Number); mcfg.metros[mi].locations[li].type = sel.value;
+  }));
+  panel.querySelectorAll('[data-lc]').forEach(cb => cb.addEventListener('change', () => {
+    const [mi,li] = cb.dataset.lc.split(',').map(Number);
+    const loc = mcfg.metros[mi].locations[li];
+    loc.courses = loc.courses || [];
+    if(cb.checked){ if(!loc.courses.includes(cb.dataset.cid)) loc.courses.push(cb.dataset.cid); }
+    else loc.courses = loc.courses.filter(id => id !== cb.dataset.cid);
+  }));
+  panel.querySelectorAll('[data-del-metro]').forEach(b => b.addEventListener('click', () => {
+    const mi = +b.dataset.delMetro; const m = mcfg.metros[mi];
+    if(!confirm(`Delete metro "${m.name}" and its ${(m.locations||[]).length} location(s)?`)) return;
+    mcfg.metros.splice(mi,1); renderManage();
+  }));
+  panel.querySelectorAll('[data-del-loc]').forEach(b => b.addEventListener('click', () => {
+    const [mi,li] = b.dataset.delLoc.split(',').map(Number);
+    const loc = mcfg.metros[mi].locations[li];
+    if(!confirm(`Delete location "${loc.name}"?`)) return;
+    mcfg.metros[mi].locations.splice(li,1); renderManage();
+  }));
+  panel.querySelectorAll('[data-add-loc]').forEach(b => b.addEventListener('click', () => {
+    const mi = +b.dataset.addLoc;
+    const nameInp = panel.querySelector(`[data-newloc-name="${mi}"]`);
+    const name = nameInp.value.trim(); if(!name) return;
+    const m = mcfg.metros[mi]; m.locations = m.locations || [];
+    const id = slugify(name, m.locations.map(l=>l.id));
+    const type = panel.querySelector(`[data-newloc-type="${mi}"]`).value;
+    const courses = Array.from(panel.querySelectorAll(`[data-newloc-c="${mi}"]`)).filter(cb=>cb.checked).map(cb=>cb.dataset.cid);
+    m.locations.push({ id, name, type, courses });
+    renderManage();
+  }));
+  panel.querySelector('#add-metro').addEventListener('click', () => {
+    const name = panel.querySelector('#new-metro-name').value.trim(); if(!name) return;
+    const id = slugify(name, mcfg.metros.map(m=>m.id));
+    mcfg.metros.push({ id, name, locations: [] });
+    renderManage();
+  });
+  panel.querySelectorAll('[data-del-course]').forEach(b => b.addEventListener('click', () => {
+    const ci = +b.dataset.delCourse; const c = mcfg.courses[ci];
+    if(!confirm(`Delete course "${c.name}"? It will also be removed from every location.`)) return;
+    mcfg.courses.splice(ci,1);
+    mcfg.metros.forEach(m => (m.locations||[]).forEach(loc => { loc.courses = (loc.courses||[]).filter(id => id !== c.id); }));
+    renderManage();
+  }));
+  panel.querySelector('#add-course').addEventListener('click', () => {
+    const name = panel.querySelector('#new-course-name').value.trim(); if(!name) return;
+    const id = slugify(name, mcfg.courses.map(c=>c.id));
+    mcfg.courses.push({ id, name });
+    renderManage();
+  });
+  panel.querySelector('#mgr-cancel').addEventListener('click', toggleManage);
+  panel.querySelector('#mgr-save').addEventListener('click', saveConfig);
+}
+async function saveConfig(){
+  const btn = document.getElementById('mgr-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try{
+    mcfg.metros.forEach(m => { m.name = m.name.trim() || m.id; (m.locations||[]).forEach(l => { l.name = l.name.trim() || l.id; }); });
+    mcfg.courses.forEach(c => { c.name = c.name.trim() || c.id; });
+    const r = await fetch(API + '/api/atlas', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ action:'saveConfig', pass:pass(), config:mcfg })
+    });
+    if(r.status===401){ return unauth(); }
+    if(!r.ok){ const d = await r.json().catch(()=>({})); throw new Error(d.error || ('HTTP '+r.status)); }
+    toggleManage();
+    await load();
+  }catch(e){
+    btn.disabled = false; btn.textContent = 'Save changes';
+    alert('Save failed: ' + e.message);
+  }
+}
+
+/* ── gate (same as disputes.html) ── */
+function unauth(){
+  sessionStorage.removeItem('board_pass');
+  document.querySelectorAll('.overlay').forEach(o => o.hidden = true);
+  gate('Wrong passcode');
+}
+function gate(errMsg){
+  document.getElementById('content').innerHTML=`<div class="gate"><h2>🔒 Atlas</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${errMsg?`<div class="err">${esc(errMsg)}</div>`:''}</div>`;
+  const submit=()=>{const v=document.getElementById('pc').value.trim();if(v){sessionStorage.setItem('board_pass',v);location.reload();}};
+  document.getElementById('go').onclick=submit; document.getElementById('pc').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+}
+
+/* ── init ── */
+if(new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
+updateSwitcher();
+document.getElementById('m-prev').addEventListener('click', () => shiftMonth(-1));
+document.getElementById('m-next').addEventListener('click', () => shiftMonth(1));
+document.getElementById('manage-toggle').addEventListener('click', toggleManage);
+document.getElementById('board').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if(!b) return;
+  if(b.dataset.act === 'view') openGallery(b.dataset.metro, b.dataset.loc, b.dataset.course);
+  else if(b.dataset.act === 'up') openUpload(b.dataset.metro, b.dataset.loc, b.dataset.course);
+});
+document.getElementById('up-cancel').addEventListener('click', closeUpload);
+document.getElementById('up-go').addEventListener('click', doUpload);
+document.getElementById('up-overlay').addEventListener('click', e => { if(e.target === e.currentTarget) closeUpload(); });
+document.getElementById('g-close').addEventListener('click', closeGallery);
+document.getElementById('g-overlay').addEventListener('click', e => { if(e.target === e.currentTarget) closeGallery(); });
+document.getElementById('g-grid').addEventListener('click', e => {
+  const b = e.target.closest('button[data-path]'); if(!b) return;
+  deleteSub(b.dataset.path, b);
+});
+if(!pass()) gate(''); else load();
+</script>
+</body>
+</html>
