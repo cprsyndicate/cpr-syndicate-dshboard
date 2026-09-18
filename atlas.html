@@ -192,6 +192,8 @@ function updateSwitcher(){
 
 /* ── data ── */
 let data = null;                                    // {config, submissions}
+let dataAt = 0;                                     // when data was fetched; its signed urls expire
+const STALE_MS = 10*60*1000;
 function cfgOf(){ return (data && data.config) || {metros:[],courses:[]}; }
 function subsFor(metroId, locId, courseId){
   return ((data && data.submissions) || []).filter(s => s.metroId===metroId && s.locId===locId && s.courseId===courseId);
@@ -201,19 +203,25 @@ function courseName(cid){
   return c ? c.name : cid;
 }
 
+// Fetches the current month into `data`. Returns false after a 401 (gate shown), throws on other failures.
+async function fetchMonth(){
+  const r = await fetch(`${API}/api/atlas?month=${monthStr(cur)}&pass=${encodeURIComponent(pass())}`);
+  if(r.status===401){ unauth(); return false; }
+  if(!r.ok){
+    const d = await r.json().catch(()=>({error:'HTTP '+r.status}));
+    throw new Error(d.error || ('HTTP '+r.status));
+  }
+  data = await r.json(); dataAt = Date.now();
+  return true;
+}
+
 async function load(){
   const err = document.getElementById('err'), board = document.getElementById('board');
   if(!board) return;                                // gated
   err.style.display = 'none';
   board.innerHTML = '<div class="loading">Loading ' + esc(monthLabel(cur)) + '…</div>';
   try{
-    const r = await fetch(`${API}/api/atlas?month=${monthStr(cur)}&pass=${encodeURIComponent(pass())}`);
-    if(r.status===401){ return unauth(); }
-    if(!r.ok){
-      const d = await r.json().catch(()=>({error:'HTTP '+r.status}));
-      board.innerHTML=''; err.textContent = d.error || ('HTTP '+r.status); err.style.display='block'; return;
-    }
-    data = await r.json();
+    if(!(await fetchMonth())) return;
     render();
     if(!document.getElementById('g-overlay').hidden && gCtx) renderGallery();
   }catch(e){
@@ -343,19 +351,34 @@ async function doUpload(){
 
 /* ── gallery modal ── */
 let gCtx = null;                                    // {metroId, locId, courseId}
-function openGallery(metroId, locId, courseId){
+async function openGallery(metroId, locId, courseId){
   gCtx = { metroId, locId, courseId };
-  renderGallery();
   document.getElementById('g-overlay').hidden = false;
+  // The tile urls are signed with an expiry; a board left open long enough would show broken images.
+  if(Date.now() - dataAt > STALE_MS){
+    galleryTitle();
+    document.getElementById('g-grid').innerHTML = '<div class="loading" style="grid-column:1/-1">Refreshing…</div>';
+    try{ if(!(await fetchMonth())) return; }
+    catch(e){
+      document.getElementById('g-grid').innerHTML = `<div class="err" style="grid-column:1/-1">Could not refresh: ${esc(e.message)}. Close and try again.</div>`;
+      return;
+    }
+    if(!gCtx) return;                               // closed while refreshing
+    render();
+  }
+  renderGallery();
 }
 function closeGallery(){ document.getElementById('g-overlay').hidden = true; gCtx = null; }
-function renderGallery(){
-  if(!gCtx) return;
+function galleryTitle(){
   const cfg = cfgOf();
   const m = (cfg.metros||[]).find(x=>x.id===gCtx.metroId) || {name:gCtx.metroId};
   const l = ((m.locations)||[]).find(x=>x.id===gCtx.locId) || {name:gCtx.locId};
   document.getElementById('g-ctx').textContent =
     `${m.name} · ${l.name} · ${courseName(gCtx.courseId)} · ${monthLabel(cur)}`;
+}
+function renderGallery(){
+  if(!gCtx) return;
+  galleryTitle();
   const subs = subsFor(gCtx.metroId, gCtx.locId, gCtx.courseId)
     .slice().sort((a,b)=>String(b.uploadedAt||'').localeCompare(String(a.uploadedAt||'')));
   if(!subs.length){ closeGallery(); return; }
