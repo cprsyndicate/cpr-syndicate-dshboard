@@ -203,15 +203,20 @@ function courseName(cid){
   return c ? c.name : cid;
 }
 
-// Fetches the current month into `data`. Returns false after a 401 (gate shown), throws on other failures.
+let fetchSeq = 0;
+// Fetches the current month into `data`. Returns true when stored, false after a 401 (gate shown),
+// null when a newer fetch or a month switch superseded it. Throws on other failures.
 async function fetchMonth(){
-  const r = await fetch(`${API}/api/atlas?month=${monthStr(cur)}&pass=${encodeURIComponent(pass())}`);
+  const seq = ++fetchSeq, month = monthStr(cur);
+  const r = await fetch(`${API}/api/atlas?month=${month}&pass=${encodeURIComponent(pass())}`);
   if(r.status===401){ unauth(); return false; }
   if(!r.ok){
     const d = await r.json().catch(()=>({error:'HTTP '+r.status}));
     throw new Error(d.error || ('HTTP '+r.status));
   }
-  data = await r.json(); dataAt = Date.now();
+  const d = await r.json();
+  if(seq !== fetchSeq || monthStr(cur) !== month) return null;
+  data = d; dataAt = Date.now();
   return true;
 }
 
@@ -289,7 +294,7 @@ function fileToDataURL(f){
 }
 async function prepFile(f){
   if(f.type === 'application/pdf'){
-    if(f.size > 4*1024*1024) throw new Error('PDF over 4MB, compress it first');
+    if(f.size > 3*1024*1024) throw new Error('PDF over 3MB, compress it first');
     const d = await fileToDataURL(f);
     return { filename:f.name, contentType:'application/pdf', dataBase64:d.split(',')[1] };
   }
@@ -358,13 +363,16 @@ async function openGallery(metroId, locId, courseId){
   if(Date.now() - dataAt > STALE_MS){
     galleryTitle();
     document.getElementById('g-grid').innerHTML = '<div class="loading" style="grid-column:1/-1">Refreshing…</div>';
-    try{ if(!(await fetchMonth())) return; }
+    let ok;
+    try{ ok = await fetchMonth(); }
     catch(e){
       document.getElementById('g-grid').innerHTML = `<div class="err" style="grid-column:1/-1">Could not refresh: ${esc(e.message)}. Close and try again.</div>`;
       return;
     }
+    if(ok === null){ closeGallery(); return; }      // month switched meanwhile; its own load() renders
+    if(!ok) return;                                 // 401: gate is up
+    render();                                       // fresh data must reach the board even if the gallery was closed
     if(!gCtx) return;                               // closed while refreshing
-    render();
   }
   renderGallery();
 }
