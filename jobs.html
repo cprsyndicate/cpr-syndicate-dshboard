@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jobs · CPR Syndicate</title>
+<style>
+  :root{--purple:#6D3BF5;--purple-dim:#EEEAFE;--purple-dim-2:#F4F1FF;--bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;
+    --green:#16A34A;--green-bg:#F0FDF4;--amber:#D97706;--amber-bg:#FFFBEB;--red:#EF4444;--red-bg:#FEF2F2;--grey-bg:#F1F1F5}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  h2{font-size:20px;font-weight:800;letter-spacing:-.02em}
+  body.embed .head h2{display:none}
+  .sub{font-size:12.5px;color:var(--muted);font-weight:600;margin-top:3px;max-width:720px}
+  .pills{display:flex;gap:6px;flex-wrap:wrap}
+  .pill{font-size:11px;font-weight:800;padding:4px 10px;border-radius:100px;background:var(--purple-dim);color:var(--purple)}
+  .pill.warn{background:var(--amber-bg);color:var(--amber)}
+  .refresh{border:1px solid var(--border);background:#fff;border-radius:100px;padding:4px 10px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;color:var(--ink)}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .tile{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;cursor:pointer}
+  .tl{font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .tv{font-size:24px;font-weight:800;margin-top:2px}
+  .tile.r .tv{color:var(--red)} .tile.a .tv{color:var(--amber)} .tile.g .tv{color:var(--green)}
+  .alert{border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:13px;line-height:1.6;background:var(--red-bg);border:1px solid #FECACA}
+  .alert.ok{background:var(--green-bg);border-color:#BBF7D0}
+  .alert .t{display:block;font-weight:800;margin-bottom:3px}
+  .filters{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .filters button{border:1px solid var(--border);background:#fff;border-radius:100px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink)}
+  .filters button.on{background:var(--purple);color:#fff;border-color:var(--purple)}
+  .group{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:14px}
+  .gh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 16px;background:var(--purple-dim-2);border-bottom:1px solid var(--border)}
+  .gn{font-size:14px;font-weight:800}
+  .gd{font-size:11.5px;color:var(--muted);font-weight:600;text-align:right}
+  .colh,.row{display:grid;grid-template-columns:22px 1.6fr 1.1fr 1.4fr 1fr;gap:10px;padding:10px 16px}
+  .colh{padding:8px 16px;font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+  .row{align-items:center;border-top:1px solid var(--border);font-size:12.5px}
+  .colh+.row{border-top:0}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .dot.ok{background:var(--green)} .dot.late{background:var(--amber)} .dot.fail{background:var(--red)} .dot.none,.dot.off{background:#C9C9D6} .dot.run{background:var(--purple)}
+  .jn{font-weight:800} .jd{color:var(--muted);font-size:11.5px;font-weight:600;margin-top:1px}
+  .sch{color:#444;font-weight:600}
+  .why{color:var(--muted);font-size:11.5px;font-weight:600;word-break:break-word}
+  .st{font-weight:700}
+  .st.fail{color:var(--red)} .st.late{color:var(--amber)} .st.ok{color:var(--green)} .st.none,.st.off{color:var(--muted)} .st.run{color:var(--purple)}
+  .brand{font-size:10px;font-weight:800;padding:2px 7px;border-radius:100px;background:var(--grey-bg);color:#555;margin-left:6px;vertical-align:1px;white-space:nowrap}
+  .foot{font-size:12px;color:var(--muted);font-weight:600;line-height:1.6;margin-top:6px}
+  .gate{max-width:340px;margin:80px auto;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;text-align:center}
+  .gate h2{font-size:17px;margin-bottom:6px} .gate p{font-size:12.5px;color:var(--muted);margin-bottom:16px}
+  .gate input{width:100%;border:1px solid var(--border);border-radius:10px;padding:11px;font-size:15px;text-align:center;letter-spacing:.1em;margin-bottom:12px}
+  .gate button{width:100%;background:var(--purple);color:#fff;border:none;border-radius:10px;padding:11px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+  .err{color:var(--red);font-size:12px;font-weight:600;margin-top:8px}
+  .loading{padding:60px;text-align:center;color:var(--muted);font-weight:600}
+  @media (max-width:720px){
+    .tiles{grid-template-columns:repeat(2,1fr)}
+    .colh{display:none}
+    .row{grid-template-columns:16px 1fr;row-gap:3px}
+    .row>div:nth-child(n+3){grid-column:2}
+    .gh{flex-direction:column;align-items:flex-start;gap:2px} .gd{text-align:left}
+  }
+</style></head><body>
+<div class="wrap" id="content"><div class="loading">Loading jobs…</div></div>
+<script>
+const API = 'https://cpr-syndicate-renewals.vercel.app';
+const GROUPS = [
+  ['laptop', 'Laptop: background agents', 'Only run while the Mac is awake and logged in'],
+  ['claude', 'Laptop: Claude scheduled tasks', 'Run inside the Claude app, only while it is open'],
+  ['cloud', 'Cloud: Vercel crons', 'Always on, laptop not needed'],
+];
+const ORDER = {fail:0, late:1, run:2, ok:3, off:4, none:5};
+function pass(){ return sessionStorage.getItem('board_pass') || ''; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+let board = null, filter = 'All';
+
+function timeIn(iso, tz){
+  if(!iso) return '';
+  return new Date(iso).toLocaleString('en-US',{timeZone:tz,weekday:'short',hour:'numeric',minute:'2-digit'});
+}
+function short(s){ s = String(s||''); return s.length > 120 ? s.slice(0, 117) + '…' : s; }
+function tzName(tz){ return ({'Asia/Manila':'Manila','America/Los_Angeles':'Pacific'})[tz] || tz; }
+
+async function load(){
+  const r = await fetch(`${API}/api/jobs?pass=${encodeURIComponent(pass())}`).catch(()=>null);
+  if(!r){ document.getElementById('content').innerHTML = '<div class="loading">Could not reach the jobs API. Retrying in a minute.</div>'; return; }
+  if(r.status===401){ sessionStorage.removeItem('board_pass'); return gate('Wrong passcode'); }
+  if(!r.ok){ document.getElementById('content').innerHTML = `<div class="loading">Jobs API error (HTTP ${r.status}).</div>`; return; }
+  board = await r.json();
+  render();
+}
+
+function render(){
+  const jobs = board.jobs, tz = board.displayTz;
+  const count = s => jobs.filter(j=>j.result.status===s).length;
+  const problems = jobs.filter(j=>j.result.alert).sort((a,b)=>ORDER[a.result.status]-ORDER[b.result.status]);
+  const lap = board.laptop;
+  const lapAge = lap ? (Date.now()-Date.parse(lap.reportedAt))/60000 : null;
+  const brands = ['All', ...[...new Set(jobs.map(j=>j.brand))].sort(), 'Problems only'];
+
+  let html = `<div class="head"><div><h2>Jobs</h2>
+    <div class="sub">Every scheduled job, when it should have run, and whether it did. A cloud watchdog checks every hour and emails cprsyndicate@gmail.com once when something breaks and once when it recovers. Times are ${esc(tzName(tz))} time.</div></div>
+    <div class="pills"><span class="pill">Checked ${esc(timeIn(board.generatedAt, tz))}</span>
+    <span class="pill ${!lap||lapAge>30?'warn':''}">${lap ? `Laptop reported ${lapAge<2?'just now':Math.round(lapAge)+' min ago'}` : 'Laptop has not reported'}</span>
+    <button class="refresh" onclick="load()">Refresh</button></div></div>`;
+
+  html += `<div class="tiles">${[['Failed or missed',count('fail'),'r','Problems only'],['Late or unconfirmed',count('late'),'a','Problems only'],['Healthy',count('ok')+count('run'),'g','All'],['Not tracked yet',count('none'),'','All']]
+    .map(([l,v,c,f])=>`<div class="tile ${c}" onclick="setFilter('${f}')"><div class="tl">${l}</div><div class="tv">${v}</div></div>`).join('')}</div>`;
+
+  html += problems.length
+    ? `<div class="alert"><span class="t">Needs a look</span>${problems.map(j=>`<b>${esc(j.name)}</b> (${esc(j.brand)}): ${esc(j.result.label)}. ${esc(j.result.why)}${j.note ? '. ' + esc(short(j.note)) : ''}`).join('<br>')}</div>`
+    : `<div class="alert ok"><span class="t">All clear</span>Every tracked job ran on time.</div>`;
+
+  html += `<div class="filters">${brands.map(b=>`<button class="${b===filter?'on':''}" onclick="setFilter('${esc(b)}')">${esc(b)}</button>`).join('')}</div>`;
+
+  for(const [where, title, desc] of GROUPS){
+    const js = jobs.filter(j => (j.where===where || (where==='laptop' && j.id==='laptop-reporter'))
+      && (filter==='All' || j.brand===filter || (filter==='Problems only' && (j.result.status==='fail'||j.result.status==='late'))))
+      .sort((a,b)=>ORDER[a.result.status]-ORDER[b.result.status] || a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
+    if(!js.length) continue;
+    html += `<div class="group"><div class="gh"><span class="gn">${title}</span><span class="gd">${desc}</span></div>
+      <div class="colh"><span></span><span>Job</span><span>Schedule</span><span>Last result</span><span>Status</span></div>` +
+      js.map(j=>`<div class="row"><span class="dot ${j.result.status}"></span>
+        <div><div class="jn">${esc(j.name)}<span class="brand">${esc(j.brand)}</span></div>${j.desc?`<div class="jd">${esc(j.desc)}</div>`:''}</div>
+        <div class="sch">${esc(j.scheduleText)}</div>
+        <div class="why">${esc(j.result.why)}${j.note ? `<br>${esc(short(j.note))}` : ''}</div>
+        <div class="st ${j.result.status}">${esc(j.result.label)}</div></div>`).join('') + `</div>`;
+  }
+  html += `<div class="foot">Laptop jobs are read from launchd and the Claude app every 10 minutes by a small reporter on the Mac (com.cprsyndicate.job-reporter). Cloud jobs check in when they run. "Unconfirmed" means the last run time is only a guess from a shared log file; it becomes exact after the job's next run.</div>`;
+  document.getElementById('content').innerHTML = html;
+}
+function setFilter(f){ filter = f; render(); }
+
+function gate(errMsg){
+  document.getElementById('content').innerHTML=`<div class="gate"><h2>🔒 Jobs</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${errMsg?`<div class="err">${esc(errMsg)}</div>`:''}</div>`;
+  const submit=()=>{const v=document.getElementById('pc').value.trim();if(v){sessionStorage.setItem('board_pass',v);document.getElementById('content').innerHTML='<div class="loading">Loading jobs…</div>';load();}};
+  document.getElementById('go').onclick=submit; document.getElementById('pc').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+}
+
+if(new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
+if(!pass()) gate(''); else load();
+setInterval(()=>{ if(pass() && !document.hidden) load(); }, 5*60*1000);
+</script>
+</body></html>

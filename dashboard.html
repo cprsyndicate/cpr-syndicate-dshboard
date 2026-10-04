@@ -273,6 +273,7 @@
   <button class="nav-item" data-view="disputes"><span class="icon">🛡️</span> Disputes</button>
   <button class="nav-item" data-view="atlas"><span class="icon">🗺️</span> Atlas</button>
   <button class="nav-item" data-view="compliance"><span class="icon">🛡️</span> Compliance</button>
+  <button class="nav-item" data-view="jobs"><span class="icon">⏱️</span> Jobs</button>
   <div class="sidebar-footer">
     <div class="avatar-row">
       <div class="avatar">CS</div>
@@ -336,6 +337,11 @@
     <!-- ============ ATLAS (embedded monthly verification board) ============ -->
     <section class="view" id="view-atlas" style="margin:-22px -26px -40px;">
       <iframe src="atlas.html?embed=1" title="Atlas" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    </section>
+
+    <!-- ============ JOBS (embedded job watchdog: every cron + laptop job, missed runs) ============ -->
+    <section class="view" id="view-jobs" style="margin:-22px -26px -40px;">
+      <iframe src="jobs.html?embed=1" title="Jobs" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
     <!-- ============ COMPLIANCE (embedded — AI instructor-compliance app) ============ -->
@@ -549,6 +555,7 @@ const titles = {
   disputes:['Disputes','Chargeback evidence dossiers from booking + email records'],
   atlas:['Atlas','Monthly listing verification, screenshots per city and course'],
   compliance:['Compliance','AI audit of instructor class transcripts'],
+  jobs:['Jobs','Every scheduled job, and whether it ran'],
   leads:['Leads','Pending leads moving through follow-up'],
   renewals:['Renewals','Customers within 90 days of cert expiry'],
 };
@@ -561,7 +568,7 @@ document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('clic
   document.getElementById('page-title').textContent = titles[v][0];
   document.getElementById('page-sub').textContent = titles[v][1];
   // the schedule tab brings its own controls; hide the global ones there
-  document.querySelector('.topbar-right').style.display = (v==='schedule'||v==='instructors'||v==='locations'||v==='analytics'||v==='automations'||v==='renewals'||v==='pipeline'||v==='students'||v==='disputes'||v==='atlas'||v==='compliance') ? 'none' : 'flex';
+  document.querySelector('.topbar-right').style.display = (v==='schedule'||v==='instructors'||v==='locations'||v==='analytics'||v==='automations'||v==='renewals'||v==='pipeline'||v==='students'||v==='disputes'||v==='atlas'||v==='compliance'||v==='jobs') ? 'none' : 'flex';
 }));
 // default tab is Schedule -> hide global controls on load
 document.querySelector('.topbar-right').style.display = 'none';
