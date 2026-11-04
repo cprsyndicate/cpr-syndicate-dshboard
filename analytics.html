@@ -125,7 +125,7 @@ const feedErrors=new Set();
 const LOC_TZ={'Tempe':'America/Phoenix','Long Beach':'America/Los_Angeles','DTLA':'America/Los_Angeles','Los Angeles (DTLA)':'America/Los_Angeles','San Francisco':'America/Los_Angeles','Pasadena':'America/Los_Angeles','Houston':'America/Chicago','Manhattan':'America/New_York','Columbus':'America/New_York','Atlanta':'America/New_York','Indianapolis':'America/New_York','Philadelphia':'America/New_York','Virginia Beach':'America/New_York','Rancho Cucamonga':'America/Los_Angeles'};
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const CERTCOLOR={'BLS':'var(--bls)','Red Cross FA':'var(--rc)','Heartsaver':'var(--hs)','ACLS':'var(--acls)','PALS':'var(--pals)','Other':'var(--other)'};
+const CERTCOLOR={'BLS':'var(--bls)','Red Cross FA':'var(--rc)','Heartsaver':'var(--hs)','ACLS':'var(--acls)','PALS':'var(--pals)','ACLS + BLS':'var(--acls)','ACLS + PALS':'var(--acls)','ACLS + PALS + BLS':'var(--acls)','PALS + BLS':'var(--pals)','Other':'var(--other)'};
 function zoneLabel(tz){return ({'America/New_York':'Eastern','America/Chicago':'Central','America/Phoenix':'Arizona','America/Los_Angeles':'Pacific'})[tz]||'Other';}
 function parseTitle(s=''){
   const m=s.match(/^\s*(.+?)\s*[—–-]\s*(.*)$/); let loc=s.trim(),rest='';
@@ -280,7 +280,7 @@ function renderLocBreakdown(evs){
 
 /* Course x location matrix — the "how did each course do at each location" table. */
 let lastEvs=[];
-const CERT_ORDER=['Red Cross FA','BLS','Heartsaver','ACLS','PALS','Other'];
+const CERT_ORDER=['Red Cross FA','BLS','Heartsaver','ACLS','PALS','ACLS + BLS','ACLS + PALS','ACLS + PALS + BLS','PALS + BLS','Other'];
 function renderMatrix(evs){
   lastEvs=evs;
   const el=document.getElementById('matrix');
