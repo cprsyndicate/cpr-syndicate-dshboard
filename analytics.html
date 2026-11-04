@@ -263,7 +263,7 @@ function kpi(l,v,s){return '<div class="kpi"><div class="l">'+l+'</div><div clas
 /* By location, itemized by certification: stacked bar + exact counts per cert */
 function renderLocBreakdown(evs){
   const el=document.getElementById('byLoc');
-  const order=['Red Cross FA','BLS','Heartsaver','Other'];
+  const order=CERT_ORDER;
   const map={}, locTot={};
   evs.forEach(e=>{ (map[e.location]=map[e.location]||{})[e.cert]=((map[e.location]||{})[e.cert]||0)+1; locTot[e.location]=(locTot[e.location]||0)+1; });
   const locs=Object.keys(locTot).sort((a,b)=>locTot[b]-locTot[a]);
