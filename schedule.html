@@ -259,8 +259,9 @@ const LOC_TZ = {
   'Houston':'America/Chicago',
   'Manhattan':'America/New_York','Columbus':'America/New_York','Atlanta':'America/New_York',
   'Indianapolis':'America/New_York','Philadelphia':'America/New_York','Virginia Beach':'America/New_York',
+  'Rancho Cucamonga':'America/Los_Angeles','Rancho C':'America/Los_Angeles',
 };
-const LOCATIONS = Object.keys(LOC_TZ).filter(l => l!=='DTLA');
+const LOCATIONS = Object.keys(LOC_TZ).filter(l => l!=='DTLA' && l!=='Rancho C');
 
 function zoneOf(tz){
   if (tz==='America/New_York') return 'et';
@@ -375,16 +376,30 @@ const INSTRUCTORS = [
   { name:'Marcela Luna',     initials:'ML',  color:'#0D9488', windows:[[15,23]] },  // 3p–11p ET (M–F)
   { name:'Reimund Sagansay', initials:'RS',  color:'#CA8A04', windows:[[17,23]] },  // 5p–11p ET (Sun–Thu)
   { name:'Diego Ramirez',    initials:'DR',  color:'#2563EB', windows:[[16,24]] },  // 1p–9p PST = 4p–12a ET (placeholder)
+  // CPR Rancho Cucamonga is in person with ONE dedicated instructor (owner, 2026-11-19):
+  // its classes go only to Bernardo, and Bernardo is never given another location.
+  { name:'Bernardo',         initials:'B',   color:'#EA580C', windows:[[0,24]], only:['Rancho C','Rancho Cucamonga'] },
 ];
+/* location -> its dedicated instructor's index, for in-person locations */
+const DEDICATED = {};
+INSTRUCTORS.forEach((ins,i)=> (ins.only||[]).forEach(l=> DEDICATED[l]=i));
+/* may instructor `ins` teach a session at ET hour `etH` for location `loc`
+   (loc = a dedicated in-person location, or null for the shared Zoom pool)? */
+function canTeach(ins, etH, loc){
+  if (ins.only) return !!loc && ins.only.includes(loc);
+  return !loc && isAvailable(ins, etH);
+}
+/* remote Zoom sessions only: in-person locations don't use the Zoom pool's capacity */
+function remoteSessions(list){ return list.filter(s=> !s.loc); }
 function fmtH(h){ const ap=h>=12?'p':'a'; return (h%12||12)+ap; }
 function etHourOf(date){ return minutesInTz(date,'America/New_York')/60; }
 function isAvailable(instr, etH){ return instr.windows.some(w=> etH>=w[0] && etH<w[1]); }
-function instructorsAtETHour(h){ return INSTRUCTORS.filter(i=>isAvailable(i,h)).length; }
+function instructorsAtETHour(h){ return INSTRUCTORS.filter(i=>!i.only && isAvailable(i,h)).length; }
 function instructorsAt(date){ return instructorsAtETHour(etHourOf(date)); }
 function maxInstructors(){ let m=0; for(let h=0;h<24;h++) m=Math.max(m,instructorsAtETHour(h)); return m; }
 function minInstructors(){ let m=Infinity; for(let h=0;h<24;h++){ const n=instructorsAtETHour(h); if(n>0) m=Math.min(m,n); } return m===Infinity?0:m; }
 function shiftsLabel(){
-  const g={}; INSTRUCTORS.forEach(i=>i.windows.forEach(w=>{ const k=w[0]+'-'+w[1]; g[k]=(g[k]||0)+1; }));
+  const g={}; INSTRUCTORS.filter(i=>!i.only).forEach(i=>i.windows.forEach(w=>{ const k=w[0]+'-'+w[1]; g[k]=(g[k]||0)+1; }));
   return Object.entries(g).map(([k,n])=>{ const [a,b]=k.split('-'); return n+' ('+fmtH(+a)+'–'+fmtH(+b)+' ET)'; }).join(' · ');
 }
 
@@ -393,12 +408,12 @@ function shiftsLabel(){
    every (same course + same start instant) booking into ONE session, then assign each
    session to a free on-shift instructor. A conflict (-1) only happens when a session
    (a distinct course/time) has no free instructor — e.g. a different cert overlapping. */
-function sessionKeyOf(ev){ return (courseKey(ev.course)||'?')+'@'+ev.start.getTime(); }
+function sessionKeyOf(ev){ const own = (ev.location in DEDICATED) ? ev.location+'|' : ''; return own+(courseKey(ev.course)||'?')+'@'+ev.start.getTime(); }
 /* first free on-shift instructor for a session, given current busy intervals (-1 if none) */
 function freeInstructorFor(s, busy){
   const etH = etHourOf(s.start);
   for(let i=0;i<INSTRUCTORS.length;i++){
-    if(!isAvailable(INSTRUCTORS[i], etH)) continue;
+    if(!canTeach(INSTRUCTORS[i], etH, s.loc)) continue;
     if(busy[i].some(([bs,be])=> bs<s.end && be>s.start)) continue;
     return i;
   }
@@ -412,7 +427,7 @@ function assignInstructors(evs){
   evs.forEach(ev=>{
     const k = sessionKeyOf(ev);
     let g = groups.get(k);
-    if(!g){ g = { start:ev.start, end:ev.end, cert:courseKey(ev.course), members:[] }; groups.set(k,g); }
+    if(!g){ g = { start:ev.start, end:ev.end, cert:courseKey(ev.course), loc:(ev.location in DEDICATED) ? ev.location : null, members:[] }; groups.set(k,g); }
     g.members.push(ev);
     if(ev.end > g.end) g.end = ev.end;     // session runs as long as its longest booking
   });
@@ -433,7 +448,7 @@ function assignInstructors(evs){
       const etH = etHourOf(S.start);
       let best = null;
       for(let i=0;i<INSTRUCTORS.length;i++){
-        if(!isAvailable(INSTRUCTORS[i], etH)) continue;
+        if(!canTeach(INSTRUCTORS[i], etH, S.loc)) continue;
         const blockers = sessions.filter(x=> x.instr===i && x.start<S.end && x.end>S.start);
         if(!blockers.length) continue;                       // instructor i is free (shouldn't happen for a conflict)
         const cost = blockers.reduce((n,b)=>n+b.members.length,0);
@@ -488,8 +503,9 @@ function suggestSlots(ev, busy, max=5){
       if(out.length>=max) break;
       const ns = localSlotInstant(dayOff, m, locTz), ne = new Date(ns.getTime()+dur);
       const etH = etHourOf(ns);
+      const evLoc = (ev.location in DEDICATED) ? ev.location : null;
       for(let i=0;i<INSTRUCTORS.length;i++){
-        if(!isAvailable(INSTRUCTORS[i], etH)) continue;
+        if(!canTeach(INSTRUCTORS[i], etH, evLoc)) continue;
         if(busy[i].some(([s,e])=> s<ne && e>ns)) continue;
         out.push({ time:ns, instr:i, dayOff }); break;
       }
@@ -507,10 +523,10 @@ function renderSplit(sessionList){
   let rows = '';
   INSTRUCTORS.forEach((ins,i)=>{
     const count = sessionList.filter(s=> s.instr===i).length;
-    const wins = ins.windows.map(w=>fmtH(w[0])+'–'+fmtH(w[1])).join(', ');
+    const wins = ins.only ? null : ins.windows.map(w=>fmtH(w[0])+'–'+fmtH(w[1])).join(', ');
     rows += '<div class="split-row"><span class="split-name"><span class="split-dot" style="background:'+ins.color+'">'+ins.initials+'</span>'+esc(ins.name)+'</span>'
          + '<span class="split-meta">'+count+' session'+(count===1?'':'s')+'</span></div>'
-         + '<div class="split-hint" style="margin:-4px 0 6px 24px">on '+wins+' ET</div>';
+         + '<div class="split-hint" style="margin:-4px 0 6px 24px">'+(wins ? 'on '+wins+' ET' : 'Rancho Cucamonga only, in person')+'</div>';
   });
   body.innerHTML = rows;
 }
@@ -520,7 +536,7 @@ function cheapestFreeUp(S, daySessions){
   const etH = etHourOf(S.start);
   let best = null;
   for(let i=0;i<INSTRUCTORS.length;i++){
-    if(!isAvailable(INSTRUCTORS[i], etH)) continue;
+    if(!canTeach(INSTRUCTORS[i], etH, S.loc)) continue;
     const blockers = daySessions.filter(x=> x.instr===i && x.start<S.end && x.end>S.start);
     if(!blockers.length) continue;                       // this instructor is actually free (shouldn't happen for a real conflict)
     const cost = blockers.reduce((n,b)=>n+b.members.length,0);
@@ -642,7 +658,8 @@ function renderMonth(){
 
   document.getElementById('k-total').textContent=events.length;
   // peak concurrent = merged Zoom sessions overlapping at once (instructor demand), not raw bookings
-  let peak=0; mSessions.forEach(s=>{ const n=mSessions.filter(x=>x.start<s.end&&x.end>s.start).length; if(n>peak)peak=n; });
+  const mRemote = remoteSessions(mSessions);
+  let peak=0; mRemote.forEach(s=>{ const n=mRemote.filter(x=>x.start<s.end&&x.end>s.start).length; if(n>peak)peak=n; });
   document.getElementById('k-peak').textContent=peak; document.getElementById('k-cap').textContent=minInstructors()+'–'+maxInstructors();
   const ko=document.getElementById('k-over'); ko.textContent=mConflicts?('Yes — '+mConflicts):'No'; ko.style.color=mConflicts?'var(--red)':'var(--green)';
   renderConverter();
@@ -732,7 +749,7 @@ function render(){
   const minCap = minInstructors(), maxCap = maxInstructors();
   document.getElementById('k-cap').textContent = minCap+'–'+maxCap;
   // concurrency = merged Zoom sessions running at once (NOT raw bookings — one instructor covers a whole same-cert session)
-  const disp = daySessions.map(s=>{ const mn=minutesInTz(s.start,tz); return {s:mn, e:mn+(s.end-s.start)/60000}; });
+  const disp = remoteSessions(daySessions).map(s=>{ const mn=minutesInTz(s.start,tz); return {s:mn, e:mn+(s.end-s.start)/60000}; });
   let peak = 0, over = false;
   for (let t=startMin; t<endMin; t+=15){
     const n = disp.filter(d=> d.s < t+15 && d.e > t).length;
@@ -866,7 +883,7 @@ function renderConverter(){
   ).join('');
   // overlap check — count merged Zoom sessions running then (instructor demand), not raw bookings
   const end = new Date(instant.getTime()+90*60000);
-  const n = viewSessions.filter(s=> s.start < end && s.end > instant).length;
+  const n = remoteSessions(viewSessions).filter(s=> s.start < end && s.end > instant).length;
   const cap = instructorsAt(instant) || maxInstructors();
   const v = document.getElementById('conv-verdict');
   if (n>=cap){ v.style.background='var(--red-bg)'; v.style.color='var(--red)'; v.textContent='🔴 '+n+' already running — at capacity ('+cap+'). Reschedule needed.'; }
