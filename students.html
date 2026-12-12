@@ -261,12 +261,14 @@ function openCard(c){
     <div class="sec"><h4>Actions</h4><div class="acts">
       <button class="btn pri" id="remindBtn">${isExpired(c)?'Send expired email':'Send renewal reminder'}</button>
       <button class="btn" id="bookBtn">${(c.np||c.old)?'Book renewal':'Book a class'}</button>
+      ${c.next&&c.next.loc!=='Rancho Cucamonga'?'<button class="btn" id="confirmBtn">Resend confirmation</button>':''}
       <a class="btn" href="mailto:${esc(c.e)}">Email</a>${tel?`<a class="btn" href="tel:${esc(tel)}">Call</a><a class="btn" href="sms:${esc(tel)}">Text</a>`:''}
     </div><div id="remindBox"></div></div>`;
   document.getElementById('cardwrap').classList.add('open');
   document.getElementById('closeCard').onclick=closeCard;
   document.getElementById('remindBtn').onclick=()=>remindCheck(c);
   document.getElementById('bookBtn').onclick=()=>bookPanel(c);
+  const cb=document.getElementById('confirmBtn'); if(cb) cb.onclick=()=>confirmCheck(c);
 }
 // Send renewal reminder: check first (dry run, shows exactly what goes out), then send on confirm.
 // The server re-checks every rule at send time (api/renewal-remind.js).
@@ -293,6 +295,35 @@ async function remindCheck(c){
       try{
         const s=await remindCall(c.e,false);
         box.innerHTML=s.sent?`<div class="remind sent">Sent ${new Date(s.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} to ${esc(s.email)}</div>`
+          :`<div class="remind no"><b>Not sent.</b> ${esc(s.reason||s.error||'Unknown error')}</div>`;
+      }catch(err){ box.innerHTML=`<div class="remind no"><b>Not sent.</b> ${esc(err.message)}</div>`; }
+    };
+  }catch(err){ box.innerHTML=`<div class="remind no"><b>Could not check.</b> ${esc(err.message)}</div>`; btn.disabled=false; }
+}
+// Resend confirmation: the booking confirmation email (same as GoHighLevel sends on payment)
+// for their next paid class, via cpr-syndicate-renewals /api/resend-confirmation, which asks
+// the booking site to send it. Email only, the text message is not re-sent.
+async function confirmCall(email,dry){
+  const r=await fetch(`${API}/api/resend-confirmation`,{method:'POST',headers:{authorization:'Bearer '+pass(),'content-type':'application/json'},body:JSON.stringify({email,dry})});
+  if(r.status===401) throw new Error('Wrong passcode, reload the page');
+  return r.json();
+}
+async function confirmCheck(c){
+  const box=document.getElementById('remindBox'), btn=document.getElementById('confirmBtn');
+  btn.disabled=true; box.innerHTML='<div class="remind no">Checking</div>';
+  try{
+    const d=await confirmCall(c.e,true);
+    if(!d.ok){ box.innerHTML=`<div class="remind no"><b>Not sent.</b> ${esc(d.reason||d.error||'Could not check')}</div>`; btn.disabled=false; return; }
+    const preview=d.html||'';
+    box.innerHTML=`<div class="remind ok"><b>Ready to send to ${esc(d.to)}</b><br>Subject: ${esc(d.subject)}<br>Class: ${esc(d.classLabel)}. Same email they got when they paid, with their reschedule link. Email only, no text.
+      <div class="btns"><button class="btn pri" id="cfSend">Send now</button><button class="btn" id="cfPrev">Preview email</button><button class="btn" id="cfCancel">Cancel</button></div></div>`;
+    document.getElementById('cfPrev').onclick=()=>{const w=window.open('','_blank');if(w){w.document.open();w.document.write(preview);w.document.close();}};
+    document.getElementById('cfCancel').onclick=()=>{box.innerHTML='';btn.disabled=false;};
+    document.getElementById('cfSend').onclick=async(e)=>{
+      e.target.disabled=true; e.target.textContent='Sending';
+      try{
+        const s=await confirmCall(c.e,false);
+        box.innerHTML=s.sent?`<div class="remind sent">Confirmation sent ${new Date(s.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} to ${esc(s.to)}</div>`
           :`<div class="remind no"><b>Not sent.</b> ${esc(s.reason||s.error||'Unknown error')}</div>`;
       }catch(err){ box.innerHTML=`<div class="remind no"><b>Not sent.</b> ${esc(err.message)}</div>`; }
     };
