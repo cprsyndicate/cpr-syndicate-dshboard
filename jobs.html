@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Jobs · CPR Syndicate</title>
+<title>Automations · CPR Syndicate</title>
 <style>
   :root{--purple:#6D3BF5;--purple-dim:#EEEAFE;--purple-dim-2:#F4F1FF;--bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;
     --green:#16A34A;--green-bg:#F0FDF4;--amber:#D97706;--amber-bg:#FFFBEB;--red:#EF4444;--red-bg:#FEF2F2;--grey-bg:#F1F1F5}
@@ -94,7 +94,7 @@ function render(){
   const lapAge = lap ? (Date.now()-Date.parse(lap.reportedAt))/60000 : null;
   const brands = ['All', ...[...new Set(jobs.map(j=>j.brand))].sort(), 'Problems only'];
 
-  let html = `<div class="head"><div><h2>Jobs</h2>
+  let html = `<div class="head"><div><h2>Automations</h2>
     <div class="sub">Every scheduled job, when it should have run, and whether it did. A cloud watchdog checks every hour and emails cprsyndicate@gmail.com once when something breaks and once when it recovers. Times are ${esc(tzName(tz))} time.</div></div>
     <div class="pills"><span class="pill">Checked ${esc(timeIn(board.generatedAt, tz))}</span>
     <span class="pill ${!lap||lapAge>30?'warn':''}">${lap ? `Laptop reported ${lapAge<2?'just now':Math.round(lapAge)+' min ago'}` : 'Laptop has not reported'}</span>
@@ -128,7 +128,7 @@ function render(){
 function setFilter(f){ filter = f; render(); }
 
 function gate(errMsg){
-  document.getElementById('content').innerHTML=`<div class="gate"><h2>🔒 Jobs</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${errMsg?`<div class="err">${esc(errMsg)}</div>`:''}</div>`;
+  document.getElementById('content').innerHTML=`<div class="gate"><h2>🔒 Automations</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${errMsg?`<div class="err">${esc(errMsg)}</div>`:''}</div>`;
   const submit=()=>{const v=document.getElementById('pc').value.trim();if(v){sessionStorage.setItem('board_pass',v);document.getElementById('content').innerHTML='<div class="loading">Loading jobs…</div>';load();}};
   document.getElementById('go').onclick=submit; document.getElementById('pc').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
 }

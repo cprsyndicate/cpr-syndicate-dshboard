@@ -213,7 +213,7 @@
 <header class="topbar">
   <div class="brand">
     <div class="logo-icon">+</div>
-    <div><h1>Master Schedule</h1><p>All 12 locations on one clock</p></div>
+    <div><h1>Calendar</h1><p>Every location on one clock</p></div>
   </div>
   <div class="controls">
     <span class="ctl">📅
@@ -232,7 +232,7 @@
       </select>
     </span>
     <span class="ctl">Instructors <b id="shift-label" style="color:var(--ink)"></b></span>
-    <span class="vswitch" id="vswitch"><button data-cv="month" class="active">Month</button><button data-cv="week">Week</button><button data-cv="day">Day</button></span>
+    <span class="vswitch" id="vswitch"><button data-cv="month" class="active">Month</button><button data-cv="week">Week</button><button data-cv="day">Day</button><button data-cv="shifts" title="Who is on shift each day">Shifts</button></span>
     <span class="addwrap"><button class="add-grp" id="add-btn">➕ Add ▾</button>
       <div class="addmenu" id="addmenu"><div data-add="booking">🎓 Booking</div><div data-add="task">✅ Task</div><div data-add="event">📌 Event</div><div data-add="group">🏢 Group training</div></div></span>
   </div>
@@ -1122,6 +1122,7 @@ function weekStartOf(d){ const x=new Date(d); x.setHours(0,0,0,0); x.setDate(x.g
 function syncViewSwitch(){ document.querySelectorAll('#vswitch [data-cv]').forEach(b=>b.classList.toggle('active', b.dataset.cv===viewMode)); }
 document.getElementById('vswitch').addEventListener('click', e=>{
   const b=e.target.closest('[data-cv]'); if(!b || b.dataset.cv===viewMode) return;
+  if(b.dataset.cv==='shifts'){ location.href='instructors.html?from=calendar'+(new URLSearchParams(location.search).get('embed')?'&embed=1':''); return; }
   if(viewMode==='month' && b.dataset.cv!=='month'){ const t=new Date(); refDay = (t.getMonth()===refDay.getMonth()&&t.getFullYear()===refDay.getFullYear()) ? new Date(t.getFullYear(),t.getMonth(),t.getDate(),12) : new Date(refDay.getFullYear(),refDay.getMonth(),1,12); }
   viewMode=b.dataset.cv; load();
 });

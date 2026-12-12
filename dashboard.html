@@ -5,10 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CPR Syndicate — Dashboard</title>
 <style>
-  /* ============================================================
-     CONFIG is in the <script> at the bottom — paste your Google
-     Calendar API key + public calendar ID there.
-     ============================================================ */
+  /* CPR Syndicate team dashboard shell: sidebar + one iframe per tab (pages live next to this file). */
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
@@ -105,147 +102,17 @@
   .topbar-left p { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
   .topbar-right { display: flex; align-items: center; gap: 10px; }
 
-  .select {
-    appearance: none; -webkit-appearance: none;
-    background: var(--bg) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%238A8A99' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>") no-repeat right 12px center;
-    border: 1px solid var(--border); border-radius: 10px;
-    padding: 8px 30px 8px 12px; font-size: 13px; color: var(--ink);
-    font-weight: 600; cursor: pointer;
-  }
-  .btn-primary {
-    background: var(--purple); color: #fff; border: none;
-    padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
-    cursor: pointer; transition: background .15s;
-  }
-  .btn-primary:hover { background: var(--purple-2); }
+  .back-btn { display:none; border:1px solid var(--border); background:#fff; border-radius:9px; padding:7px 13px; font:inherit; font-size:12.5px; font-weight:700; color:var(--ink); cursor:pointer; }
+  .back-btn:hover { border-color:var(--purple); color:var(--purple); }
+  /* sidebar count badges (CPR West Covina parity) */
+  .nav-badge { margin-left:auto; font-size:11px; font-weight:800; background:#ECECF3; color:var(--ink); border-radius:100px; padding:1px 8px; }
+  .nav-badge.red { background:#FDECEA; color:#B91C1C; }
+  .nav-badge:empty { display:none; }
+  button.tool-card { font:inherit; text-align:left; cursor:pointer; width:100%; }
 
   .content { padding: 22px 26px 40px; flex: 1; }
   .view { display: none; }
   .view.active { display: block; }
-
-  /* ── BANNER ── */
-  .banner {
-    display: flex; align-items: center; gap: 10px;
-    border-radius: 12px; padding: 11px 16px; font-size: 13px; font-weight: 500;
-    margin-bottom: 18px;
-  }
-  .banner.ok { background: var(--green-bg); color: var(--green); }
-  .banner.warn { background: var(--amber-bg); color: var(--amber); }
-  .banner.err { background: var(--red-bg); color: var(--red); }
-  .banner code { background: rgba(0,0,0,.06); padding: 1px 6px; border-radius: 5px; font-size: 12px; }
-
-  /* ── CALENDAR ── */
-  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
-  .cal-nav { display: flex; align-items: center; gap: 8px; }
-  .cal-month { font-size: 17px; font-weight: 800; letter-spacing: -.02em; min-width: 170px; }
-  .icon-btn {
-    width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border);
-    background: #fff; display: flex; align-items: center; justify-content: center;
-    font-size: 15px; cursor: pointer; color: var(--ink);
-  }
-  .icon-btn:hover { background: var(--purple-dim-2); border-color: var(--purple); color: var(--purple); }
-  .pill-group { display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
-  .pill {
-    font-size: 12px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
-    color: var(--muted); font-weight: 600; border: none; background: none;
-  }
-  .pill.active { background: #fff; color: var(--purple); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-
-  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
-  .cal-dow {
-    font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase;
-    letter-spacing: .06em; text-align: center; padding: 4px 0;
-  }
-  .cal-cell {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-    min-height: 116px; padding: 8px; display: flex; flex-direction: column; gap: 5px;
-  }
-  .cal-cell.empty { background: transparent; border: none; }
-  .cal-cell.today { border-color: var(--purple); box-shadow: 0 0 0 1px var(--purple); }
-  .cal-date { font-size: 12px; font-weight: 700; color: var(--ink); display: flex; justify-content: space-between; align-items: center; }
-  .cal-cell.today .cal-date .num {
-    background: var(--purple); color: #fff; width: 20px; height: 20px;
-    border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
-  }
-  .seats { font-size: 10px; color: var(--muted); font-weight: 600; }
-  .evt {
-    font-size: 10.5px; padding: 3px 6px; border-radius: 6px; line-height: 1.25;
-    background: var(--purple-dim); color: var(--purple); font-weight: 600;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default;
-  }
-  .evt .t { opacity: .7; font-weight: 700; margin-right: 3px; }
-  .cap-bar { height: 4px; border-radius: 3px; background: var(--border); overflow: hidden; margin-top: auto; }
-  .cap-bar > i { display: block; height: 100%; background: var(--purple-2); border-radius: 3px; }
-  .cap-bar.full > i { background: var(--red); }
-  .more { font-size: 10px; color: var(--purple); font-weight: 700; cursor: pointer; }
-
-  .legend { display: flex; gap: 18px; margin-top: 16px; flex-wrap: wrap; }
-  .legend span { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-  .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-
-  /* ── KANBAN ── */
-  .filters { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
-  .filter-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 4px; }
-  .chip {
-    font-size: 12px; padding: 6px 13px; border-radius: 100px; cursor: pointer;
-    border: 1px solid var(--border); background: #fff; color: var(--muted); font-weight: 600;
-  }
-  .chip.active { background: var(--purple-dim); color: var(--purple); border-color: transparent; }
-
-  .kanban { display: grid; grid-auto-flow: column; grid-auto-columns: 270px; gap: 14px; overflow-x: auto; padding-bottom: 12px; }
-  .col { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
-  .col-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 0 2px; }
-  .col-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
-  .col-count { font-size: 11px; font-weight: 700; color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 100px; padding: 1px 8px; }
-  .col-body { display: flex; flex-direction: column; gap: 9px; min-height: 30px; }
-
-  .lead-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-    padding: 12px; cursor: default; transition: box-shadow .15s, transform .15s;
-  }
-  .lead-card:hover { box-shadow: 0 6px 18px -10px rgba(27,27,46,.35); transform: translateY(-1px); }
-  .lc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-  .lc-name { font-size: 13.5px; font-weight: 700; }
-  .lc-amt { font-size: 13px; font-weight: 800; color: var(--ink); }
-  .lc-meta { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
-  .lc-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-  .tag { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 100px; }
-  .tag-bls { background: var(--purple-dim); color: var(--purple); }
-  .tag-hs  { background: #FFF7ED; color: #EA7C1E; }
-  .tag-arc { background: var(--red-bg); color: #E11D48; }
-  .tag-acls{ background: #FEF2F2; color: #E11D48; }
-  .src { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 100px; }
-  .src-paid { background: #FEF3C7; color: #B45309; }
-  .src-organic { background: var(--green-bg); color: var(--green); }
-  .src-manual { background: #EEF2FF; color: #4F46E5; }
-  .lc-time { font-size: 10.5px; color: var(--muted); margin-top: 8px; }
-  .lc-actions { display: flex; gap: 6px; margin-top: 10px; }
-  .mini-btn {
-    flex: 1; font-size: 11.5px; font-weight: 700; padding: 6px; border-radius: 8px;
-    border: 1px solid var(--border); background: #fff; color: var(--muted); cursor: pointer;
-  }
-  .mini-btn:hover { border-color: var(--purple); color: var(--purple); }
-  .mini-btn.win:hover { border-color: var(--green); color: var(--green); background: var(--green-bg); }
-  .mini-btn.lose:hover { border-color: var(--red); color: var(--red); background: var(--red-bg); }
-
-  /* touch strip */
-  .strip { display: flex; gap: 4px; margin-top: 10px; }
-  .strip-cell { flex: 1; text-align: center; }
-  .strip-dot {
-    width: 100%; height: 4px; border-radius: 2px; background: var(--border); margin-bottom: 3px;
-  }
-  .strip-dot.sent { background: var(--green); }
-  .strip-dot.skipped { background: #D1D5DB; }
-  .strip-dot.due { background: var(--amber); }
-  .strip-lbl { font-size: 8.5px; color: var(--muted); font-weight: 700; }
-  .strip-cell.due .strip-lbl { color: var(--amber); }
-
-  .scoreboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
-  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px 17px; }
-  .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 7px; }
-  .stat-value { font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
-  .stat-value.purple { color: var(--purple); }
-  .stat-sub { font-size: 11.5px; color: var(--green); font-weight: 600; margin-top: 6px; }
 
   /* ── TOOLS ── */
   .tools-wrap { max-width: 1080px; }
@@ -287,22 +154,20 @@
     <div class="logo-icon">+</div>
     <div class="logo-text">CPR Syndicate<span>Team Dashboard</span></div>
   </div>
-  <span class="nav-label">Operations</span>
   <button class="nav-item active" data-view="today"><span class="icon">☀️</span> Today</button>
-  <button class="nav-item" data-view="schedule"><span class="icon">🗓️</span> Schedule</button>
-  <button class="nav-item" data-view="instructors"><span class="icon">👤</span> Instructors</button>
-  <button class="nav-item" data-view="locations"><span class="icon">📍</span> Locations</button>
-  <button class="nav-item" data-view="analytics"><span class="icon">📊</span> Analytics</button>
-  <button class="nav-item" data-view="automations"><span class="icon">⚡</span> Automations</button>
-  <button class="nav-item" data-view="pipeline"><span class="icon">🎯</span> Pipeline</button>
+  <span class="nav-label">Schedule</span>
+  <button class="nav-item" data-view="schedule"><span class="icon">🗓️</span> Calendar</button>
   <button class="nav-item" data-view="students"><span class="icon">👥</span> Students</button>
+  <button class="nav-item" data-view="group"><span class="icon">🏢</span> Group Training <span class="nav-badge red" id="badge-group" title="Group renewals due to contact"></span></button>
+  <span class="nav-label">Sales</span>
+  <button class="nav-item" data-view="leads"><span class="icon">🛒</span> Leads <span class="nav-badge" id="badge-leads" title="Still getting follow-up emails"></span></button>
   <button class="nav-item" data-view="renewals"><span class="icon">🔁</span> Renewals</button>
-  <button class="nav-item" data-view="group"><span class="icon">🏢</span> Group Training</button>
-  <button class="nav-item" data-view="disputes"><span class="icon">🛡️</span> Disputes</button>
-  <button class="nav-item" data-view="atlas"><span class="icon">🗺️</span> Atlas</button>
-  <button class="nav-item" data-view="compliance"><span class="icon">🛡️</span> Compliance</button>
-  <button class="nav-item" data-view="jobs"><span class="icon">⏱️</span> Jobs</button>
+  <span class="nav-label">Insights</span>
+  <button class="nav-item" data-view="analytics"><span class="icon">📊</span> Analytics</button>
+  <span class="nav-label">Growth</span>
   <button class="nav-item" data-view="tools"><span class="icon">🧰</span> Tools</button>
+  <span class="nav-label">System</span>
+  <button class="nav-item" data-view="automations"><span class="icon">⚡</span> Automations</button>
   <div class="sidebar-footer">
     <div class="avatar-row">
       <div class="avatar">CS</div>
@@ -319,13 +184,12 @@
       <p id="page-sub">Classes, new bookings and what needs attention</p>
     </div>
     <div class="topbar-right">
-      <button class="btn-primary">+ Manual Booking</button>
+      <button class="back-btn" id="back-tools">‹ Back to Tools</button>
     </div>
   </header>
 
   <div class="content">
 
-    <!-- ============ MASTER SCHEDULE (embedded) ============ -->
     <!-- ============ TODAY (CPR West Covina parity: the landing tab) ============ -->
     <section class="view active" id="view-today" style="margin:-22px -26px -40px;">
       <iframe src="students.html?embed=1&view=today" title="Today" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
@@ -345,29 +209,14 @@
       <iframe src="schedule.html?embed=1" title="Master Schedule" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
-    <!-- ============ INSTRUCTOR SCHEDULE (embedded) ============ -->
-    <section class="view" id="view-instructors" style="margin:-22px -26px -40px;">
-      <iframe src="instructors.html?embed=1" title="Instructor Schedule" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
-    </section>
-
-    <!-- ============ LOCATIONS (embedded) ============ -->
-    <section class="view" id="view-locations" style="margin:-22px -26px -40px;">
-      <iframe src="locations.html?embed=1" title="Certifications by Location" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
-    </section>
-
     <!-- ============ ANALYTICS (embedded) ============ -->
     <section class="view" id="view-analytics" style="margin:-22px -26px -40px;">
       <iframe src="analytics.html?embed=1" title="Analytics" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
-    <!-- ============ AUTOMATIONS (embedded) ============ -->
-    <section class="view" id="view-automations" style="margin:-22px -26px -40px;">
-      <iframe src="automations.html?embed=1" title="Automations" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
-    </section>
-
-    <!-- ============ PIPELINE (embedded kanban) ============ -->
-    <section class="view" id="view-pipeline" style="margin:-22px -26px -40px;">
-      <iframe src="board.html?embed=1" title="Pipeline" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    <!-- ============ LEADS (abandoned checkouts + their follow-up emails; was "Pipeline") ============ -->
+    <section class="view" id="view-leads" style="margin:-22px -26px -40px;">
+      <iframe src="board.html?embed=1" loading="lazy" title="Leads" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
     <!-- ============ STUDENTS (embedded directory) ============ -->
@@ -375,29 +224,54 @@
       <iframe src="students.html?embed=1" loading="lazy" title="Students" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
     <section class="view" id="view-disputes" style="margin:-22px -26px -40px;">
-      <iframe src="disputes.html?embed=1" title="Disputes" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+      <iframe src="disputes.html?embed=1" loading="lazy" title="Disputes" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
     <!-- ============ ATLAS (embedded monthly verification board) ============ -->
     <section class="view" id="view-atlas" style="margin:-22px -26px -40px;">
-      <iframe src="atlas.html?embed=1" title="Atlas" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+      <iframe src="atlas.html?embed=1" loading="lazy" title="Atlas" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
-    <!-- ============ JOBS (embedded job watchdog: every cron + laptop job, missed runs) ============ -->
-    <section class="view" id="view-jobs" style="margin:-22px -26px -40px;">
-      <iframe src="jobs.html?embed=1" title="Jobs" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    <!-- ============ AUTOMATIONS (the job watchdog: every scheduled and laptop job, and whether it ran) ============ -->
+    <section class="view" id="view-automations" style="margin:-22px -26px -40px;">
+      <iframe src="jobs.html?embed=1" loading="lazy" title="Automations" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
-    <!-- ============ COMPLIANCE (embedded — AI instructor-compliance app) ============ -->
+    <!-- ============ COMPLIANCE (opened from Tools: AI instructor-compliance app) ============ -->
     <!-- Deployed on Vercel. The app requires a password (cookie login) since it holds
          instructor HR data; the embed shows the login form on first load, then the dashboard. -->
     <section class="view" id="view-compliance" style="margin:-22px -26px -40px;">
-      <iframe src="https://cpr-compliance.vercel.app" title="Compliance" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+      <iframe data-src="https://cpr-compliance.vercel.app" title="Compliance" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
-    <!-- ============ TOOLS (every Syndicate app, one card each; opens in a new tab) ============ -->
+    <!-- ============ TOOLS (every Syndicate app, one card each) ============ -->
+    <!-- Operations cards open inside the dashboard (with "Back to Tools"); the rest open in a new tab. -->
     <section class="view" id="view-tools">
       <div class="tools-wrap">
+
+        <div class="tools-group">
+          <h2>Operations</h2>
+          <div class="tools-grid">
+            <button class="tool-card" data-open="atlas">
+              <div class="tool-ico"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg></div>
+              <div class="tool-name">Atlas</div>
+              <div class="tool-desc">Monthly proof-of-listing screenshots</div>
+              <div class="tool-url">Opens here</div>
+            </button>
+            <button class="tool-card" data-open="compliance">
+              <div class="tool-ico"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div>
+              <div class="tool-name">Compliance</div>
+              <div class="tool-desc">Instructor class grading from Zoom transcripts</div>
+              <div class="tool-url">Opens here (own login)</div>
+            </button>
+            <button class="tool-card" data-open="disputes">
+              <div class="tool-ico"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></div>
+              <div class="tool-name">Dispute record</div>
+              <div class="tool-desc">Chargeback evidence for one student</div>
+              <div class="tool-url">Opens here · also on every customer card</div>
+            </button>
+          </div>
+        </div>
 
         <div class="tools-group">
           <h2>Outreach</h2>
@@ -443,242 +317,64 @@
 </div>
 
 <script>
-/* ============================================================
-   1) CONFIG — paste your Google Calendar credentials here.
-   Leave blank to run on demo data.
-
-   How to get these:
-   - GCAL_ID:  In Google Calendar → Settings → (your calendar) →
-               "Integrate calendar" → copy the "Calendar ID"
-               (looks like  xxxx@group.calendar.google.com).
-               The calendar MUST be set to public:
-               Settings → Access permissions → "Make available to public".
-   - API_KEY:  console.cloud.google.com → create a project →
-               enable "Google Calendar API" → Credentials →
-               Create credentials → API key. (Optionally restrict it
-               to the Calendar API + your dashboard's domain.)
-   ============================================================ */
-const CONFIG = {
-  GCAL_API_KEY: '',                       // <-- paste API key
-  GCAL_ID: '',                            // <-- paste calendar ID
-  CAPACITY_PER_DAY: 8,                    // seats per location per day
-  // Map words found in an event title/location to a course tag class.
-  // Used only for the colored pill on calendar/lead cards.
-};
-
-/* ---- LOCATIONS (from your booking widget) ---- */
-const LOCATIONS = ['Tempe','Long Beach','Los Angeles (DTLA)','Pasadena','San Francisco','Atlanta','Indianapolis'];
-
-/* ---- COURSE helpers ---- */
-function courseTag(text='') {
-  const t = text.toLowerCase();
-  if (t.includes('bls')) return {cls:'tag-bls', label:'BLS'};
-  if (t.includes('acls') || t.includes('pals')) return {cls:'tag-acls', label: t.includes('pals')?'PALS':'ACLS'};
-  if (t.includes('red cross') || t.includes('arc')) return {cls:'tag-arc', label:'Red Cross'};
-  return {cls:'tag-hs', label:'Heartsaver'};
-}
-
-function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-
-/* ============================================================
-   4) LEADS PIPELINE (kanban) — demo data on the West Covina model
-   ============================================================ */
-const LEAD_STAGES = [
-  {key:'new',     title:'New Lead'},
-  {key:'nudged',  title:'Followed Up'},
-  {key:'lastchance', title:'Last Chance'},
-  {key:'won',     title:'Won'},
-  {key:'lost',    title:'Lost'},
-];
-let leads = [
-  {name:'Olivia Chen',   course:'AHA BLS Provider',          loc:'Long Beach',         amt:89, src:'paid_ad', age:'2h ago',  stage:'new'},
-  {name:'Marcus Bell',   course:'Heartsaver First Aid',      loc:'Pasadena',           amt:89, src:'organic', age:'5h ago',  stage:'new'},
-  {name:'Priya Nair',    course:'Red Cross First Aid',       loc:'San Francisco',      amt:55, src:'paid_ad', age:'1d ago',  stage:'nudged'},
-  {name:'Diego Ramirez', course:'AHA BLS Provider',          loc:'Los Angeles (DTLA)', amt:89, src:'manual',  age:'2d ago',  stage:'nudged'},
-  {name:'Hannah Park',   course:'Heartsaver First Aid',      loc:'Tempe',              amt:89, src:'organic', age:'5d ago',  stage:'lastchance'},
-  {name:'Tyrone Davis',  course:'AHA ACLS Provider',         loc:'Atlanta',            amt:129,src:'paid_ad', age:'6d ago',  stage:'lastchance'},
-  {name:'Grace Liu',     course:'AHA BLS Provider',          loc:'Long Beach',         amt:89, src:'organic', age:'won',     stage:'won'},
-  {name:'Sam Whitfield',  course:'Red Cross First Aid',      loc:'Indianapolis',       amt:55, src:'paid_ad', age:'won',     stage:'won'},
-  {name:'Kevin Brooks',  course:'Heartsaver First Aid',      loc:'Pasadena',           amt:89, src:'organic', age:'lost',    stage:'lost'},
-];
-
-const srcMeta = {paid_ad:{cls:'src-paid',label:'💰 Paid Ad'}, organic:{cls:'src-organic',label:'🌱 Organic'}, manual:{cls:'src-manual',label:'✋ Manual'}};
-let leadSrcFilter = 'all';
-
-function renderLeads() {
-  const board = document.getElementById('leads-kanban');
-  if(!board) return;   // demo Leads tab removed — real leads live in the Pipeline tab
-  board.innerHTML = '';
-  const view = leads.filter(l => leadSrcFilter==='all' || l.src===leadSrcFilter);
-
-  LEAD_STAGES.forEach(stage => {
-    const items = view.filter(l => l.stage===stage.key);
-    const col = document.createElement('div'); col.className = 'col';
-    col.innerHTML = '<div class="col-head"><span class="col-title">'+stage.title+'</span><span class="col-count">'+items.length+'</span></div>';
-    const body = document.createElement('div'); body.className = 'col-body';
-    items.forEach(l => body.appendChild(leadCard(l, stage.key)));
-    col.appendChild(body); board.appendChild(col);
-  });
-  // KPIs
-  const pending = leads.filter(l => ['new','nudged','lastchance'].includes(l.stage));
-  const won = leads.filter(l => l.stage==='won');
-  document.getElementById('kpi-pending').textContent = pending.length;
-  document.getElementById('kpi-won').textContent = won.length;
-  const decided = leads.filter(l => ['won','lost'].includes(l.stage)).length;
-  document.getElementById('kpi-conv').textContent = decided ? Math.round(won.length/decided*100)+'%' : '0%';
-  document.getElementById('kpi-risk').textContent = '$' + pending.reduce((s,l)=>s+l.amt,0).toLocaleString();
-}
-
-function leadCard(l, stageKey) {
-  const c = courseTag(l.course);
-  const card = document.createElement('div'); card.className = 'lead-card';
-  let actions = '';
-  if (!['won','lost'].includes(stageKey)) {
-    actions = '<div class="lc-actions">'
-      + '<button class="mini-btn" data-act="next">Next →</button>'
-      + '<button class="mini-btn win" data-act="won">🏆 Won</button>'
-      + '<button class="mini-btn lose" data-act="lost">✕ Lost</button></div>';
-  }
-  card.innerHTML =
-    '<div class="lc-top"><span class="lc-name">'+esc(l.name)+'</span><span class="lc-amt">$'+l.amt+'</span></div>'
-    + '<div class="lc-meta">📍 '+esc(l.loc)+'</div>'
-    + '<div class="lc-tags"><span class="tag '+c.cls+'">'+c.label+'</span><span class="src '+srcMeta[l.src].cls+'">'+srcMeta[l.src].label+'</span></div>'
-    + (['won','lost'].includes(stageKey) ? '' : '<div class="lc-time">⏱ Pay-click '+l.age+'</div>')
-    + actions;
-  card.querySelectorAll('.mini-btn').forEach(b => b.addEventListener('click', () => {
-    const act = b.dataset.act;
-    if (act==='won') l.stage='won';
-    else if (act==='lost') l.stage='lost';
-    else { const order=['new','nudged','lastchance','won']; l.stage = order[Math.min(order.indexOf(l.stage)+1, order.length-1)]; }
-    renderLeads();
-  }));
-  return card;
-}
-
-/* ============================================================
-   5) RENEWALS PIPELINE (kanban) — 90-day cadence + touch strip
-   ============================================================ */
-const RENEWAL_COLS = [
-  {key:90, title:'T-90'}, {key:60, title:'T-60'}, {key:30, title:'T-30'},
-  {key:15, title:'T-15'}, {key:7, title:'T-7'}, {key:0, title:'Day-of'},
-];
-const MILESTONES = [90,60,30,15,7,0];
-// daysLeft = days until cert expiry. touches[] records which milestones fired.
-let renewals = [
-  {name:'Angela Foster', course:'AHA BLS Provider',     loc:'Long Beach',         daysLeft:84, sent:[90]},
-  {name:'Brandon Cole',  course:'Heartsaver First Aid', loc:'Tempe',              daysLeft:58, sent:[90,60]},
-  {name:'Nadia Hassan',  course:'AHA BLS Provider',     loc:'San Francisco',      daysLeft:27, sent:[90,60,30], skipped:[]},
-  {name:'Owen Pierce',   course:'AHA ACLS Provider',    loc:'Atlanta',            daysLeft:13, sent:[90,60,30,15]},
-  {name:'Lucia Mendes',  course:'Red Cross First Aid',  loc:'Los Angeles (DTLA)', daysLeft:5,  sent:[90,60,30,15,7]},
-  {name:'Derek Shaw',    course:'AHA BLS Provider',     loc:'Pasadena',           daysLeft:0,  sent:[90,60,30,15,7]},
-  {name:'Tara Quinn',    course:'Heartsaver First Aid', loc:'Indianapolis',       daysLeft:22, sent:[30], skipped:[90,60]}, // backfill: entered late
-];
-
-function bucketFor(daysLeft) {
-  // assign to the nearest upcoming milestone column
-  for (const m of MILESTONES) { if (daysLeft >= m) return m; }
-  return 0;
-}
-
-function renderRenewals() {
-  const board = document.getElementById('renewals-kanban');
-  if(!board) return;   // Renewals is now an embedded page (renewals.html); demo board removed
-  board.innerHTML = '';
-  let dueNow = 0;
-  RENEWAL_COLS.forEach(col => {
-    const items = renewals.filter(r => bucketFor(r.daysLeft)===col.key);
-    const c = document.createElement('div'); c.className = 'col';
-    c.innerHTML = '<div class="col-head"><span class="col-title">'+col.title+'</span><span class="col-count">'+items.length+'</span></div>';
-    const body = document.createElement('div'); body.className='col-body';
-    items.forEach(r => { body.appendChild(renewalCard(r)); if (isDue(r)) dueNow++; });
-    c.appendChild(body); board.appendChild(c);
-  });
-  document.getElementById('kpi-renew').textContent = renewals.length;
-  document.getElementById('kpi-renewed').textContent = 4;
-  document.getElementById('kpi-renewrate').textContent = '36%';
-  document.getElementById('kpi-due').textContent = dueNow;
-}
-
-function isDue(r) {
-  const target = bucketFor(r.daysLeft);
-  return !(r.sent||[]).includes(target) && !(r.skipped||[]).includes(target);
-}
-
-function renewalCard(r) {
-  const c = courseTag(r.course);
-  const card = document.createElement('div'); card.className = 'lead-card';
-  // touch strip
-  let strip = '<div class="strip">';
-  MILESTONES.forEach(m => {
-    let st = '';
-    if ((r.sent||[]).includes(m)) st = 'sent';
-    else if ((r.skipped||[]).includes(m)) st = 'skipped';
-    else if (m === bucketFor(r.daysLeft)) st = 'due';
-    strip += '<div class="strip-cell '+(st==='due'?'due':'')+'"><div class="strip-dot '+st+'"></div><div class="strip-lbl">'+(m===0?'0':m)+'</div></div>';
-  });
-  strip += '</div>';
-  const dueLabel = r.daysLeft===0 ? 'expires TODAY' : 'expires in '+r.daysLeft+' days';
-  card.innerHTML =
-    '<div class="lc-top"><span class="lc-name">'+esc(r.name)+'</span></div>'
-    + '<div class="lc-meta">📍 '+esc(r.loc)+'</div>'
-    + '<div class="lc-tags"><span class="tag '+c.cls+'">'+c.label+'</span></div>'
-    + '<div class="lc-time" style="color:'+(r.daysLeft<=7?'var(--amber)':'var(--muted)')+'">🔔 '+dueLabel+(isDue(r)?' · touch due now':'')+'</div>'
-    + strip;
-  return card;
-}
-
-/* ============================================================
-   6) WIRING
-   ============================================================ */
-// nav
 const titles = {
   today:['Today','Classes, new bookings and what needs attention'],
-  schedule:['Schedule','All 12 locations on one clock'],
-  instructors:['Instructor Schedule',"Who's on shift, by day"],
-  locations:['Locations','Certifications sold per location, by month'],
-  analytics:['Analytics','Bookings by cert, location, day & hour'],
-  automations:['Automations','Everything the dashboard runs on autopilot'],
-  pipeline:['Pipeline','Leads & renewals moving through the cadence'],
+  schedule:['Calendar','Every location on one clock, plus instructor shifts'],
   students:['Students','One card per student: bookings, renewals, and actions'],
-  disputes:['Disputes','Chargeback evidence dossiers from booking + email records'],
+  group:['Group Training','On-site and group classes, with a renewal reminder 23 months later'],
+  leads:['Leads','People who started checkout and never paid, and their follow-up emails'],
+  renewals:['Renewals','Every student by renewal date, plus the expired-email queue'],
+  analytics:['Analytics','Bookings by course, location, day and hour'],
+  tools:['Tools','Every Syndicate app, one click away'],
+  automations:['Automations','Every automatic job, and whether it ran on time'],
+  // opened from Tools (no sidebar item of their own)
   atlas:['Atlas','Monthly listing verification, screenshots per city and course'],
   compliance:['Compliance','AI audit of instructor class transcripts'],
-  jobs:['Jobs','Every scheduled job, and whether it ran'],
-  tools:['Tools','Outreach and referral apps, one click away'],
-  leads:['Leads','Pending leads moving through follow-up'],
-  renewals:['Renewals','Every student by renewal date, plus the expired-email queue'],
-  group:['Group Training','On-site and group classes, with a renewal reminder 23 months later'],
+  disputes:['Dispute record','Chargeback evidence from the booking and email records'],
 };
-document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => {
-  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-  btn.classList.add('active');
-  const v = btn.dataset.view;
-  document.getElementById('view-'+v).classList.add('active');
+const TOOL_VIEWS = ['atlas','compliance','disputes'];
+function showView(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  const sec = document.getElementById('view-'+v); if(!sec) return;
+  sec.classList.add('active');
+  const fr = sec.querySelector('iframe[data-src]'); if(fr && !fr.src) fr.src = fr.dataset.src;   // load on first open
   document.getElementById('page-title').textContent = titles[v][0];
   document.getElementById('page-sub').textContent = titles[v][1];
-  // the schedule tab brings its own controls; hide the global ones there
-  document.querySelector('.topbar-right').style.display = (v==='today'||v==='schedule'||v==='instructors'||v==='locations'||v==='analytics'||v==='automations'||v==='renewals'||v==='group'||v==='pipeline'||v==='students'||v==='disputes'||v==='atlas'||v==='compliance'||v==='jobs'||v==='tools') ? 'none' : 'flex';
-}));
-// Schedule tab "Open customer card": switch to Students and open that student's card
+  document.getElementById('back-tools').style.display = TOOL_VIEWS.includes(v) ? 'inline-block' : 'none';
+}
+function setNav(v){ document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); }
+document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => { setNav(btn.dataset.view); showView(btn.dataset.view); }));
+document.querySelectorAll('.tool-card[data-open]').forEach(c => c.addEventListener('click', () => { setNav('tools'); showView(c.dataset.open); }));
+document.getElementById('back-tools').addEventListener('click', () => { setNav('tools'); showView('tools'); });
+
+// Calendar's "Open customer card": switch to Students and open that student's card
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data || e.data.type !== 'open-card' || !e.data.email) return;
-  const btn = document.querySelector('.nav-item[data-view="students"]'); if (btn) btn.click();
+  setNav('students'); showView('students');
   const fr = document.querySelector('#view-students iframe');
   if (fr) fr.src = 'students.html?embed=1&open=' + encodeURIComponent(e.data.email);
 });
-// default tab is Today -> hide global controls on load
-document.querySelector('.topbar-right').style.display = 'none';
 
-// lead filters
-document.querySelectorAll('[data-leadsrc]').forEach(c => c.addEventListener('click', ()=>{
-  document.querySelectorAll('[data-leadsrc]').forEach(x=>x.classList.remove('active'));
-  c.classList.add('active'); leadSrcFilter = c.dataset.leadsrc; renderLeads();
-}));
-
-// init
-renderLeads();
-renderRenewals();
+// Sidebar counts (CPR West Covina parity). Need the team passcode, which the Today tab stores
+// for this browser tab; refreshed every 10 minutes and as soon as the passcode is entered.
+const API = 'https://cpr-syndicate-renewals.vercel.app';
+async function loadBadges(){
+  const pass = sessionStorage.getItem('board_pass'); if(!pass) return;
+  const set = (id, n, tip) => { const el=document.getElementById(id); if(!el) return; el.textContent = n>0 ? String(n) : ''; if(tip) el.title = tip; };
+  try{
+    const b = await (await fetch(`${API}/api/board?pass=${encodeURIComponent(pass)}`)).json();
+    const inFollowUp = (b.leads||[]).filter(l => ['new','email1','email2','email3'].includes(l.stage)).length;
+    set('badge-leads', inFollowUp, inFollowUp+' still getting follow-up emails');
+  }catch(e){}
+  try{
+    const g = await (await fetch(`${API}/api/group`, {headers:{authorization:'Bearer '+pass}})).json();
+    const today = new Date().toISOString().slice(0,10);
+    const due = (g.events||[]).filter(e => e.reminder && e.reminder.state==='open' && e.reminder.nextAt<=today).length;
+    set('badge-group', due, due+' group renewal'+(due===1?'':'s')+' to contact');
+  }catch(e){}
+}
+window.addEventListener('storage', e => { if(e.key==='board_pass' && e.newValue) loadBadges(); });
+loadBadges(); setInterval(loadBadges, 10*60*1000);
 </script>
 </body>
 </html>

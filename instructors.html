@@ -58,6 +58,7 @@
 </head>
 <body>
 <header class="topbar">
+  <a class="back-cal" id="back-cal" href="schedule.html" style="display:none;margin-right:auto;font-size:13px;font-weight:700;color:#6D3BF5;text-decoration:none;border:1px solid #E6E6F0;border-radius:9px;padding:6px 12px;background:#fff">‹ Back to calendar</a>
   <div class="brand"><div class="logo-icon">+</div><div><h1>Instructor Schedule</h1><p>Who's on shift, by day</p></div></div>
   <div class="nav">
     <button class="icon-btn" id="prev">‹</button>
@@ -163,6 +164,8 @@ document.getElementById('today').addEventListener('click',()=>{ ref=new Date(); 
 document.getElementById('back').addEventListener('click',()=>{ mode='month'; render(); });
 document.getElementById('month').addEventListener('click',e=>{ const c=e.target.closest('.mcell'); if(!c||c.classList.contains('empty'))return; ref=new Date(ref.getFullYear(),ref.getMonth(),+c.dataset.day); mode='day'; render(); });
 if(new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
+// Opened from the Calendar tab's "Shifts" button (this page used to be its own Instructors tab)
+{ const q=new URLSearchParams(location.search); if(q.get('from')==='calendar'){ const b=document.getElementById('back-cal'); b.href='schedule.html'+(q.get('embed')?'?embed=1':''); b.style.display='inline-block'; } }
 renderLegend(); render();
 </script>
 </body>
