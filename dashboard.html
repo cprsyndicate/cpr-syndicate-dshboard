@@ -297,6 +297,7 @@
   <button class="nav-item" data-view="pipeline"><span class="icon">🎯</span> Pipeline</button>
   <button class="nav-item" data-view="students"><span class="icon">👥</span> Students</button>
   <button class="nav-item" data-view="renewals"><span class="icon">🔁</span> Renewals</button>
+  <button class="nav-item" data-view="group"><span class="icon">🏢</span> Group Training</button>
   <button class="nav-item" data-view="disputes"><span class="icon">🛡️</span> Disputes</button>
   <button class="nav-item" data-view="atlas"><span class="icon">🗺️</span> Atlas</button>
   <button class="nav-item" data-view="compliance"><span class="icon">🛡️</span> Compliance</button>
@@ -333,6 +334,11 @@
     <!-- ============ RENEWALS (CPR West Covina parity: pipeline, tiles, filters, wins, table) ============ -->
     <section class="view" id="view-renewals" style="margin:-22px -26px -40px;">
       <iframe src="students.html?embed=1&view=renewals" loading="lazy" title="Renewals" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    </section>
+
+    <!-- ============ GROUP TRAINING (CPR West Covina parity: 23-month renewal reminders) ============ -->
+    <section class="view" id="view-group" style="margin:-22px -26px -40px;">
+      <iframe src="students.html?embed=1&view=group" loading="lazy" title="Group Training" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
     <section class="view" id="view-schedule" style="margin:-22px -26px -40px;">
@@ -641,6 +647,7 @@ const titles = {
   tools:['Tools','Outreach and referral apps, one click away'],
   leads:['Leads','Pending leads moving through follow-up'],
   renewals:['Renewals','Every student by renewal date, plus the expired-email queue'],
+  group:['Group Training','On-site and group classes, with a renewal reminder 23 months later'],
 };
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
@@ -651,7 +658,7 @@ document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('clic
   document.getElementById('page-title').textContent = titles[v][0];
   document.getElementById('page-sub').textContent = titles[v][1];
   // the schedule tab brings its own controls; hide the global ones there
-  document.querySelector('.topbar-right').style.display = (v==='today'||v==='schedule'||v==='instructors'||v==='locations'||v==='analytics'||v==='automations'||v==='renewals'||v==='pipeline'||v==='students'||v==='disputes'||v==='atlas'||v==='compliance'||v==='jobs'||v==='tools') ? 'none' : 'flex';
+  document.querySelector('.topbar-right').style.display = (v==='today'||v==='schedule'||v==='instructors'||v==='locations'||v==='analytics'||v==='automations'||v==='renewals'||v==='group'||v==='pipeline'||v==='students'||v==='disputes'||v==='atlas'||v==='compliance'||v==='jobs'||v==='tools') ? 'none' : 'flex';
 }));
 // default tab is Today -> hide global controls on load
 document.querySelector('.topbar-right').style.display = 'none';
