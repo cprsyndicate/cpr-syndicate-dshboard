@@ -115,12 +115,25 @@
   </div>
 </div>
 
+<script src="auth.js"></script>
 <script>
-const CONFIG={ API_BASE:'https://booking.cprsyndicate.com', SEATS:10 };
+// Numbers come through the dashboard's own API (/api/analytics, owner only).
+// The booking feeds themselves are locked with a key only that server holds.
+const CONFIG={ SEATS:10 };
+const API=window.SYN_API; // '' = /api on dashboard.cprsyndicate.com
+function pass(){ return sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : ''); }
+class AuthError extends Error {}
+async function feed(src,key){
+  const r=await fetch(API+'/api/analytics?src='+src+'&month='+key,{headers:{authorization:'Bearer '+pass()}});
+  if(r.status===401) throw new AuthError('signed out');
+  if(r.status===403) throw new AuthError('owner only');
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
 // Rancho Cucamonga books on its own platform (book.cprranchocucamonga.com).
 // Its feed has the same format and no personal data; its events are added to
 // the Syndicate's. If it is down, the page still shows the Syndicate's numbers.
-const EXTRA_FEEDS=[{ name:'Rancho Cucamonga', url:'https://book.cprranchocucamonga.com/api/v1/analytics', rename:{'CPR Rancho Cucamonga':'Rancho Cucamonga'} }];
+const EXTRA_FEEDS=[{ name:'Rancho Cucamonga', src:'rancho', rename:{'CPR Rancho Cucamonga':'Rancho Cucamonga'} }];
 const feedErrors=new Set();
 const LOC_TZ={'Tempe':'America/Phoenix','Long Beach':'America/Los_Angeles','DTLA':'America/Los_Angeles','Los Angeles (DTLA)':'America/Los_Angeles','San Francisco':'America/Los_Angeles','Pasadena':'America/Los_Angeles','Houston':'America/Chicago','Manhattan':'America/New_York','Columbus':'America/New_York','Atlanta':'America/New_York','Indianapolis':'America/New_York','Philadelphia':'America/New_York','Virginia Beach':'America/New_York','Rancho Cucamonga':'America/Los_Angeles'};
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -160,16 +173,12 @@ function toEvents(d,rename){
 }
 async function fetchExtra(f,key){
   try{
-    const r=await fetch(f.url+'?month='+key);
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    return toEvents(await r.json(),f.rename);
-  }catch(err){ feedErrors.add(f.name); return []; }
+    return toEvents(await feed(f.src,key),f.rename);
+  }catch(err){ if(err instanceof AuthError) throw err; feedErrors.add(f.name); return []; }
 }
 async function fetchMonth(key){
   const extra=Promise.all(EXTRA_FEEDS.map(f=>fetchExtra(f,key)));
-  const r=await fetch(CONFIG.API_BASE+'/api/analytics?month='+key);
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const d=await r.json();
+  const d=await feed('syndicate',key);
   return toEvents(d).concat(...(await extra));
 }
 function feedNote(){ return feedErrors.size ? ' <span style="color:var(--amber)">⚠️ '+[...feedErrors].join(', ')+' feed unavailable, not counted.</span>' : ''; }
@@ -181,7 +190,6 @@ async function load(){
   document.getElementById('sub').textContent =
     mode==='sold' ? 'Bookings purchased this month' : 'Classes taught this month';
   let evs=[]; feedErrors.clear();
-  if(!CONFIG.API_BASE){ banner.className='banner warn'; banner.innerHTML='⚠️ Set API_BASE in CONFIG.'; render([]); return; }
   try{
     if(mode==='taught'){
       evs=await fetchMonth(mKey(y,m));
@@ -198,7 +206,13 @@ async function load(){
       banner.className='banner ok';
       banner.innerHTML='🟢 Live — <b>'+evs.length+'</b> bookings sold in '+MONTHS[m]+' (by purchase date).'+feedNote();
     }
-  }catch(err){ banner.className='banner err'; banner.innerHTML='🔴 Booking API error ('+err.message+').'; }
+  }catch(err){
+    if(err instanceof AuthError && err.message==='signed out' && window.SYN_ON_VERCEL) return synSignedOut();
+    banner.className='banner err';
+    banner.innerHTML = err instanceof AuthError
+      ? (err.message==='owner only' ? '🔒 Analytics is for the owner only.' : '🔒 Sign in to see analytics.')
+      : '🔴 Booking API error ('+err.message+').';
+  }
   render(evs);
 }
 
