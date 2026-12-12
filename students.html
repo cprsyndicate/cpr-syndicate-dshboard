@@ -77,6 +77,13 @@
   .ev.paid::before{background:var(--green);} .ev.next::before{background:var(--blue);} .ev.unpaid::before,.ev.cancelled::before,.ev.refunded::before{background:var(--red);}
   .ev .t{font-weight:700;font-size:13px;} .ev .s{font-size:12px;color:var(--muted);margin-top:2px;}
   .acts{display:flex;flex-wrap:wrap;gap:8px;}
+  .btn.pri{background:var(--purple);border-color:var(--purple);color:#fff;}
+  .btn.pri:hover{color:#fff;opacity:.9;}
+  .remind{margin-top:12px;border-radius:11px;padding:12px 14px;font-size:13px;line-height:1.45;border:1px solid var(--border);background:var(--bg);}
+  .remind.ok{background:var(--purple-dim-2);border-color:#C4B5FD;}
+  .remind.sent{background:var(--green-bg);border-color:#A7E3BC;color:var(--green);font-weight:700;}
+  .remind.no{background:var(--bg);color:var(--ink);}
+  .remind .btns{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;}
   .gate{max-width:340px;margin:80px auto;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;text-align:center;}
   .gate h2{font-size:17px;margin-bottom:6px;} .gate p{font-size:12.5px;color:var(--muted);margin-bottom:16px;}
   .gate input{width:100%;border:1px solid var(--border);border-radius:10px;padding:11px;font-size:15px;text-align:center;letter-spacing:.1em;margin-bottom:12px;}
@@ -242,11 +249,43 @@ function openCard(c){
       <div class="row"><span>Renewal emails</span><span>${renewalLine(c)}</span></div>
     </div>
     <div class="sec"><h4>History</h4><div class="tl">${ev||'<div class="ev"><div class="s">Nothing on file</div></div>'}</div></div>
-    <div class="sec"><h4>Contact them</h4><div class="acts">
+    <div class="sec"><h4>Actions</h4><div class="acts">
+      <button class="btn pri" id="remindBtn">Send renewal reminder</button>
       <a class="btn" href="mailto:${esc(c.e)}">Email</a>${tel?`<a class="btn" href="tel:${esc(tel)}">Call</a><a class="btn" href="sms:${esc(tel)}">Text</a>`:''}
-    </div></div>`;
+    </div><div id="remindBox"></div></div>`;
   document.getElementById('cardwrap').classList.add('open');
   document.getElementById('closeCard').onclick=closeCard;
+  document.getElementById('remindBtn').onclick=()=>remindCheck(c);
+}
+// Send renewal reminder: check first (dry run, shows exactly what goes out), then send on confirm.
+// The server re-checks every rule at send time (api/renewal-remind.js).
+let remindPreview='';
+async function remindCall(email,dry){
+  const r=await fetch(`${API}/api/renewal-remind`,{method:'POST',headers:{authorization:'Bearer '+pass(),'content-type':'application/json'},body:JSON.stringify({email,dry})});
+  if(r.status===401) throw new Error('Wrong passcode, reload the page');
+  return r.json();
+}
+async function remindCheck(c){
+  const box=document.getElementById('remindBox'), btn=document.getElementById('remindBtn');
+  if((c.src||[]).length===1 && c.src[0]==='rc'){ box.innerHTML='<div class="remind no">Rancho Cucamonga students get renewal emails from the Rancho Cucamonga booking system.</div>'; return; }
+  btn.disabled=true; box.innerHTML='<div class="remind no">Checking</div>';
+  try{
+    const d=await remindCall(c.e,true);
+    if(!d.ok){ box.innerHTML=`<div class="remind no"><b>Not sent.</b> ${esc(d.reason||d.error||'Could not check')}</div>`; btn.disabled=false; return; }
+    remindPreview=d.html||'';
+    box.innerHTML=`<div class="remind ok"><b>Ready to send to ${esc(d.email)}</b><br>Subject: ${esc(d.subject)}<br>Certification expires ${esc(fmtDate(d.expires))} (${d.days===0?'today':d.days+' days'}). Includes code RENEW25 and the booking link.
+      <div class="btns"><button class="btn pri" id="remindSend">Send now</button><button class="btn" id="remindPrev">Preview email</button><button class="btn" id="remindCancel">Cancel</button></div></div>`;
+    document.getElementById('remindPrev').onclick=()=>{const w=window.open('','_blank');if(w){w.document.open();w.document.write(remindPreview);w.document.close();}};
+    document.getElementById('remindCancel').onclick=()=>{box.innerHTML='';btn.disabled=false;};
+    document.getElementById('remindSend').onclick=async(e)=>{
+      e.target.disabled=true; e.target.textContent='Sending';
+      try{
+        const s=await remindCall(c.e,false);
+        box.innerHTML=s.sent?`<div class="remind sent">Sent ${new Date(s.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} to ${esc(s.email)}</div>`
+          :`<div class="remind no"><b>Not sent.</b> ${esc(s.reason||s.error||'Unknown error')}</div>`;
+      }catch(err){ box.innerHTML=`<div class="remind no"><b>Not sent.</b> ${esc(err.message)}</div>`; }
+    };
+  }catch(err){ box.innerHTML=`<div class="remind no"><b>Could not check.</b> ${esc(err.message)}</div>`; btn.disabled=false; }
 }
 function closeCard(){ document.getElementById('cardwrap').classList.remove('open'); }
 document.getElementById('scrim').onclick=closeCard;
