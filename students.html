@@ -225,7 +225,8 @@ function openCard(c){
   const paid=(c.b||[]).filter(x=>x.s==='paid');
   const phone=c.p?String(c.p):'';
   const tel=phone.replace(/[^\d+]/g,'');
-  const dup=c.dup?`<div class="flag"><b>Shared phone number</b>${esc(phone)} is also on ${c.dup.length===1?'another card':c.dup.length+' other cards'}: ${c.dup.map(d=>`${esc(d.n||'No name')} (${esc(d.e)})`).join(', ')}. Family members often share a phone, so cards are never merged on their own.</div>`:'';
+  const dup=c.dup?`<div class="flag"><b>Shared phone number</b>${esc(phone)} is also on ${c.dup.length===1?'another card':c.dup.length+' other cards'}. Family members often share a phone, so cards are never merged on their own.
+    ${c.dup.map((d,i)=>`<div style="margin-top:8px;color:var(--ink)">${esc(d.n||'No name')} (${esc(d.e)})<div class="btns" style="margin-top:6px"><button class="btn pri" data-dup="merge" data-i="${i}">Same person, merge cards</button><button class="btn" data-dup="different" data-i="${i}">Different people</button></div></div>`).join('')}</div>`:'';
   const ab=(!c.np && (c.b||[]).length)?`<div class="flag red"><b>Never finished checkout</b>Started booking ${c.b.length===1?'a class':c.b.length+' times'} and never paid.${c.lead&&c.lead.last?` The ${LEAD_TOUCH(c.lead.last)} follow-up email went out.`:''}</div>`:'';
   const older=isOlderOnly(c)?`<div class="flag grey"><b>Older student list</b>Imported from past Square customer exports. No booking details on file${c.old&&c.old.cert?`, course listed as ${esc(c.old.cert)}`:''}.</div>`:'';
   const ev=(c.b||[]).map(x=>{
@@ -250,6 +251,7 @@ function openCard(c){
       <div class="row"><span>Email</span><span><a href="mailto:${esc(c.e)}">${esc(c.e)}</a></span></div>
       <div class="row"><span>Phone</span><span>${phone?`<a href="tel:${esc(tel)}">${esc(phone)}</a>`:'Not on file'}</span></div>
       <div class="row"><span>Home location</span><span>${esc(c.loc)||'Not on file'}</span></div>
+      ${(c.alt||[]).length?`<div class="row"><span>Also used</span><span>${c.alt.map((e,i)=>`${esc(e)} <a href="#" data-unmerge="${i}">Unmerge</a>`).join('<br>')}</span></div>`:''}
       <div class="row"><span>GoHighLevel contact</span><span>${c.ghl?`<a target="_blank" rel="noopener" href="https://app.gohighlevel.com/v2/location/${GHL_LOCATION}/contacts/detail/${encodeURIComponent(c.ghl)}">Open in GoHighLevel</a>`:'None'}</span></div>
     </div>
     <div class="sec"><h4>Right now</h4>
@@ -262,6 +264,8 @@ function openCard(c){
       <button class="btn pri" id="remindBtn">${isExpired(c)?'Send expired email':'Send renewal reminder'}</button>
       <button class="btn" id="bookBtn">${(c.np||c.old)?'Book renewal':'Book a class'}</button>
       ${c.next&&c.next.loc!=='Rancho Cucamonga'?'<button class="btn" id="confirmBtn">Resend confirmation</button>':''}
+      ${(c.b||[]).some(x=>x.lid)?'<button class="btn" id="disputeBtn">Build dispute record</button>':''}
+      ${(c.src||[]).some(x=>x==='booking'||x==='older')?'<button class="btn" id="editBtn">Edit details</button>':''}
       <a class="btn" href="mailto:${esc(c.e)}">Email</a>${tel?`<a class="btn" href="tel:${esc(tel)}">Call</a><a class="btn" href="sms:${esc(tel)}">Text</a>`:''}
     </div><div id="remindBox"></div></div>`;
   document.getElementById('cardwrap').classList.add('open');
@@ -269,6 +273,10 @@ function openCard(c){
   document.getElementById('remindBtn').onclick=()=>remindCheck(c);
   document.getElementById('bookBtn').onclick=()=>bookPanel(c);
   const cb=document.getElementById('confirmBtn'); if(cb) cb.onclick=()=>confirmCheck(c);
+  const db=document.getElementById('disputeBtn'); if(db) db.onclick=()=>disputeRecord(c);
+  const eb=document.getElementById('editBtn'); if(eb) eb.onclick=()=>editPanel(c);
+  document.querySelectorAll('[data-dup]').forEach(b=>b.onclick=()=>crmDecide(c,b.dataset.dup,c.dup[+b.dataset.i].e,b));
+  document.querySelectorAll('[data-unmerge]').forEach(a=>a.onclick=(e)=>{e.preventDefault();crmDecide(c,'unmerge',c.alt[+a.dataset.unmerge],a);});
 }
 // Send renewal reminder: check first (dry run, shows exactly what goes out), then send on confirm.
 // The server re-checks every rule at send time (api/renewal-remind.js).
@@ -299,6 +307,56 @@ async function remindCheck(c){
       }catch(err){ box.innerHTML=`<div class="remind no"><b>Not sent.</b> ${esc(err.message)}</div>`; }
     };
   }catch(err){ box.innerHTML=`<div class="remind no"><b>Could not check.</b> ${esc(err.message)}</div>`; btn.disabled=false; }
+}
+// Data-changing card actions (cpr-syndicate-renewals /api/crm): merge decisions for shared
+// phones (bookings never change), and Edit details (name / phone on their booking records).
+async function crmCall(payload){
+  const r=await fetch(`${API}/api/crm`,{method:'POST',headers:{authorization:'Bearer '+pass(),'content-type':'application/json'},body:JSON.stringify(payload)});
+  if(r.status===401) throw new Error('Wrong passcode, reload the page');
+  return r.json();
+}
+async function refreshAndOpen(email){
+  await load();
+  const c=ALL.find(x=>x.e===email||(x.alt||[]).includes(email));
+  if(c) openCard(c);
+}
+async function crmDecide(c,action,other,el){
+  const words={merge:`Show ${other} inside this card? Bookings are not changed, and you can unmerge later.`,different:`Mark ${other} as a different person? The shared-phone flag goes away for this pair.`,unmerge:`Split ${other} back into its own card?`};
+  if(!confirm(words[action])) return;
+  el.disabled=true;
+  try{ const d=await crmCall({action,a:c.e,b:other}); if(!d.ok) throw new Error(d.reason||'Not saved'); await refreshAndOpen(c.e); }
+  catch(err){ alert('Not saved: '+err.message); el.disabled=false; }
+}
+async function disputeRecord(c){
+  const w=window.open('','_blank'); if(w) w.document.write('<p style="font-family:sans-serif;padding:20px">Building the dispute record. This takes up to a minute.</p>');
+  try{
+    const r=await fetch(`${API}/api/dispute?q=${encodeURIComponent(c.e)}`,{headers:{authorization:'Bearer '+pass()}});
+    const t=await r.text();
+    if(!r.ok){ let m=t; try{m=JSON.parse(t).error||t;}catch{} if(w){w.document.open();w.document.write(`<p style="font-family:sans-serif;padding:20px">Could not build it: ${esc(m)}</p>`);w.document.close();} return; }
+    if(w){ w.document.open(); w.document.write(t); w.document.close(); }
+  }catch(err){ if(w){w.document.open();w.document.write(`<p style="font-family:sans-serif;padding:20px">Could not build it: ${esc(err.message)}</p>`);w.document.close();} }
+}
+function editPanel(c){
+  const box=document.getElementById('remindBox');
+  const parts=String(c.n||'').trim().split(/\s+/), first=parts.shift()||'', last=parts.join(' ');
+  const onlyOlder=isOlderOnly(c);
+  const inp='font:inherit;border:1px solid var(--border);border-radius:7px;padding:6px 8px;width:100%';
+  box.innerHTML=`<div class="remind ok"><b>Edit details</b>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <label>First name<input id="edF" style="${inp}" value="${esc(first)}"></label>
+      <label>Last name<input id="edL" style="${inp}" value="${esc(last)}"${onlyOlder?' disabled':''}></label>
+      <label style="grid-column:1/3">Phone<input id="edP" style="${inp}" value="${esc(c.p||'')}"${onlyOlder?' disabled':''}></label>
+    </div>
+    <div style="margin-top:8px">${onlyOlder?'Older-list students have no booking records: this fixes the name shown on this card (their emails go out without a first name).':'Changes the name and phone on every Syndicate booking for this email, and the first name used in renewal emails. GoHighLevel is not changed. Email changes are not done here.'}</div>
+    <div class="btns"><button class="btn pri" id="edSave">Save</button><button class="btn" id="edCancel">Cancel</button></div><div id="edMsg" style="margin-top:6px;font-weight:700"></div></div>`;
+  document.getElementById('edCancel').onclick=()=>{box.innerHTML='';};
+  document.getElementById('edSave').onclick=async(e)=>{
+    const payload={action:'edit',email:c.e,firstName:document.getElementById('edF').value};
+    if(!onlyOlder){ payload.lastName=document.getElementById('edL').value; const ph=document.getElementById('edP').value.trim(); if(ph!==String(c.p||'')) payload.phone=ph; }
+    e.target.disabled=true; document.getElementById('edMsg').textContent='Saving';
+    try{ const d=await crmCall(payload); if(!d.ok) throw new Error(d.reason||'Not saved'); document.getElementById('edMsg').textContent=`Saved (${d.updated} booking${d.updated===1?'':'s'} updated). Refreshing`; await refreshAndOpen(c.e); }
+    catch(err){ document.getElementById('edMsg').textContent='Not saved: '+err.message; e.target.disabled=false; }
+  };
 }
 // Resend confirmation: the booking confirmation email (same as GoHighLevel sends on payment)
 // for their next paid class, via cpr-syndicate-renewals /api/resend-confirmation, which asks
