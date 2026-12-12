@@ -247,6 +247,31 @@
   .stat-value.purple { color: var(--purple); }
   .stat-sub { font-size: 11.5px; color: var(--green); font-weight: 600; margin-top: 6px; }
 
+  /* ── TOOLS ── */
+  .tools-wrap { max-width: 1080px; }
+  .tools-group { margin-bottom: 26px; }
+  .tools-group h2 {
+    font-size: 11px; font-weight: 800; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .09em; margin: 0 0 10px 2px;
+  }
+  .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .tool-card {
+    display: flex; flex-direction: column; gap: 3px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; text-decoration: none; color: var(--ink);
+    transition: box-shadow .15s, transform .15s, border-color .15s;
+  }
+  .tool-card:hover { border-color: var(--purple); box-shadow: 0 8px 22px -14px rgba(109,59,245,.55); transform: translateY(-1px); }
+  .tool-ico {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--purple-dim);
+    color: var(--purple); display: flex; align-items: center; justify-content: center; margin-bottom: 9px;
+  }
+  .tool-ico svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tool-name { font-size: 14.5px; font-weight: 800; letter-spacing: -.01em; }
+  .tool-desc { font-size: 12.5px; color: var(--ink); opacity: .75; }
+  .tool-url { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .tool-card:hover .tool-url { color: var(--purple); }
+
   @media (max-width: 900px) {
     .sidebar { display: none; }
     .scoreboard { grid-template-columns: 1fr 1fr; }
@@ -263,17 +288,20 @@
     <div class="logo-text">CPR Syndicate<span>Team Dashboard</span></div>
   </div>
   <span class="nav-label">Operations</span>
-  <button class="nav-item active" data-view="schedule"><span class="icon">🗓️</span> Schedule</button>
+  <button class="nav-item active" data-view="today"><span class="icon">☀️</span> Today</button>
+  <button class="nav-item" data-view="schedule"><span class="icon">🗓️</span> Schedule</button>
   <button class="nav-item" data-view="instructors"><span class="icon">👤</span> Instructors</button>
   <button class="nav-item" data-view="locations"><span class="icon">📍</span> Locations</button>
   <button class="nav-item" data-view="analytics"><span class="icon">📊</span> Analytics</button>
   <button class="nav-item" data-view="automations"><span class="icon">⚡</span> Automations</button>
   <button class="nav-item" data-view="pipeline"><span class="icon">🎯</span> Pipeline</button>
   <button class="nav-item" data-view="students"><span class="icon">👥</span> Students</button>
+  <button class="nav-item" data-view="renewals"><span class="icon">🔁</span> Renewals</button>
   <button class="nav-item" data-view="disputes"><span class="icon">🛡️</span> Disputes</button>
   <button class="nav-item" data-view="atlas"><span class="icon">🗺️</span> Atlas</button>
   <button class="nav-item" data-view="compliance"><span class="icon">🛡️</span> Compliance</button>
   <button class="nav-item" data-view="jobs"><span class="icon">⏱️</span> Jobs</button>
+  <button class="nav-item" data-view="tools"><span class="icon">🧰</span> Tools</button>
   <div class="sidebar-footer">
     <div class="avatar-row">
       <div class="avatar">CS</div>
@@ -286,8 +314,8 @@
 <div class="main">
   <header class="topbar">
     <div class="topbar-left">
-      <h1 id="page-title">Schedule</h1>
-      <p id="page-sub">All 12 locations on one clock</p>
+      <h1 id="page-title">Today</h1>
+      <p id="page-sub">Classes, new bookings and what needs attention</p>
     </div>
     <div class="topbar-right">
       <button class="btn-primary">+ Manual Booking</button>
@@ -297,7 +325,17 @@
   <div class="content">
 
     <!-- ============ MASTER SCHEDULE (embedded) ============ -->
-    <section class="view active" id="view-schedule" style="margin:-22px -26px -40px;">
+    <!-- ============ TODAY (CPR West Covina parity: the landing tab) ============ -->
+    <section class="view active" id="view-today" style="margin:-22px -26px -40px;">
+      <iframe src="students.html?embed=1&view=today" title="Today" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    </section>
+
+    <!-- ============ RENEWALS (CPR West Covina parity: pipeline, tiles, filters, wins, table) ============ -->
+    <section class="view" id="view-renewals" style="margin:-22px -26px -40px;">
+      <iframe src="students.html?embed=1&view=renewals" loading="lazy" title="Renewals" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    </section>
+
+    <section class="view" id="view-schedule" style="margin:-22px -26px -40px;">
       <iframe src="schedule.html?embed=1" title="Master Schedule" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
@@ -328,7 +366,7 @@
 
     <!-- ============ STUDENTS (embedded directory) ============ -->
     <section class="view" id="view-students" style="margin:-22px -26px -40px;">
-      <iframe src="students.html?embed=1" title="Students" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+      <iframe src="students.html?embed=1" loading="lazy" title="Students" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
     <section class="view" id="view-disputes" style="margin:-22px -26px -40px;">
       <iframe src="disputes.html?embed=1" title="Disputes" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
@@ -349,6 +387,49 @@
          instructor HR data; the embed shows the login form on first load, then the dashboard. -->
     <section class="view" id="view-compliance" style="margin:-22px -26px -40px;">
       <iframe src="https://cpr-compliance.vercel.app" title="Compliance" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    </section>
+
+    <!-- ============ TOOLS (every Syndicate app, one card each; opens in a new tab) ============ -->
+    <section class="view" id="view-tools">
+      <div class="tools-wrap">
+
+        <div class="tools-group">
+          <h2>Outreach</h2>
+          <div class="tools-grid">
+            <a class="tool-card" href="https://outreach.cprsyndicate.com" target="_blank" rel="noopener">
+              <div class="tool-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+              <div class="tool-name">Cold Email</div>
+              <div class="tool-desc">Sends, replies, booked jobs</div>
+              <div class="tool-url">outreach.cprsyndicate.com</div>
+            </a>
+            <a class="tool-card" href="https://outreach.cprsyndicate.com" target="_blank" rel="noopener"><!-- calls.cprsyndicate.com once the Syndicate Call Sheet is deployed -->
+              <div class="tool-ico"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></div>
+              <div class="tool-name">Cold Calls</div>
+              <div class="tool-desc">The Call list on the outreach board</div>
+              <div class="tool-url">outreach.cprsyndicate.com</div>
+            </a>
+          </div>
+        </div>
+
+        <div class="tools-group">
+          <h2>Referrals</h2>
+          <div class="tools-grid">
+            <a class="tool-card" href="https://cpr-syndicate-referrals.vercel.app/referrals" target="_blank" rel="noopener">
+              <div class="tool-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg></div>
+              <div class="tool-name">Referral Admin</div>
+              <div class="tool-desc">Approve and pay referrers</div>
+              <div class="tool-url">cpr-syndicate-referrals.vercel.app</div>
+            </a>
+            <a class="tool-card" href="https://referral.cprsyndicate.com" target="_blank" rel="noopener">
+              <div class="tool-ico"><svg viewBox="0 0 24 24"><path d="M20 12v8H4v-8"/><rect x="2.5" y="7.5" width="19" height="4.5" rx="1"/><path d="M12 20V7.5M12 7.5C10.5 4 7 3.5 7 6s5 1.5 5 1.5ZM12 7.5C13.5 4 17 3.5 17 6s-5 1.5-5 1.5Z"/></svg></div>
+              <div class="tool-name">Referral Portal</div>
+              <div class="tool-desc">Where students share their code</div>
+              <div class="tool-url">referral.cprsyndicate.com</div>
+            </a>
+          </div>
+        </div>
+
+      </div>
     </section>
 
 
@@ -545,19 +626,21 @@ function renewalCard(r) {
    ============================================================ */
 // nav
 const titles = {
+  today:['Today','Classes, new bookings and what needs attention'],
   schedule:['Schedule','All 12 locations on one clock'],
   instructors:['Instructor Schedule',"Who's on shift, by day"],
   locations:['Locations','Certifications sold per location, by month'],
   analytics:['Analytics','Bookings by cert, location, day & hour'],
   automations:['Automations','Everything the dashboard runs on autopilot'],
   pipeline:['Pipeline','Leads & renewals moving through the cadence'],
-  students:['Students','All students — previous, future & imported'],
+  students:['Students','One card per student: bookings, renewals, and actions'],
   disputes:['Disputes','Chargeback evidence dossiers from booking + email records'],
   atlas:['Atlas','Monthly listing verification, screenshots per city and course'],
   compliance:['Compliance','AI audit of instructor class transcripts'],
   jobs:['Jobs','Every scheduled job, and whether it ran'],
+  tools:['Tools','Outreach and referral apps, one click away'],
   leads:['Leads','Pending leads moving through follow-up'],
-  renewals:['Renewals','Customers within 90 days of cert expiry'],
+  renewals:['Renewals','Every student by renewal date, plus the expired-email queue'],
 };
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
@@ -568,9 +651,9 @@ document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('clic
   document.getElementById('page-title').textContent = titles[v][0];
   document.getElementById('page-sub').textContent = titles[v][1];
   // the schedule tab brings its own controls; hide the global ones there
-  document.querySelector('.topbar-right').style.display = (v==='schedule'||v==='instructors'||v==='locations'||v==='analytics'||v==='automations'||v==='renewals'||v==='pipeline'||v==='students'||v==='disputes'||v==='atlas'||v==='compliance'||v==='jobs') ? 'none' : 'flex';
+  document.querySelector('.topbar-right').style.display = (v==='today'||v==='schedule'||v==='instructors'||v==='locations'||v==='analytics'||v==='automations'||v==='renewals'||v==='pipeline'||v==='students'||v==='disputes'||v==='atlas'||v==='compliance'||v==='jobs'||v==='tools') ? 'none' : 'flex';
 }));
-// default tab is Schedule -> hide global controls on load
+// default tab is Today -> hide global controls on load
 document.querySelector('.topbar-right').style.display = 'none';
 
 // lead filters

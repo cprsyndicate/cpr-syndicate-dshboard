@@ -84,6 +84,31 @@
   .remind.sent{background:var(--green-bg);border-color:#A7E3BC;color:var(--green);font-weight:700;}
   .remind.no{background:var(--bg);color:var(--ink);}
   .remind .btns{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;}
+  /* Renewals + Today views (CPR West Covina parity) */
+  .seg{display:inline-flex;flex-wrap:wrap;background:#ECECF3;border-radius:9px;padding:4px;gap:2px;margin:0 8px 12px 0}
+  .seg button{all:unset;cursor:pointer;padding:7px 13px;border-radius:6px;font-weight:700;font-size:12.5px;color:#4A4A5A}
+  .seg button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1);color:var(--ink)}
+  .seg em{font-style:normal;color:var(--muted);font-weight:600;margin-left:4px}
+  .kanban{display:grid;grid-template-columns:repeat(6,minmax(200px,1fr));gap:10px;overflow-x:auto}
+  .kb-col{background:#ECECF3;border-radius:12px;padding:10px;min-height:120px}
+  .kb-col h3{font-size:12.5px;font-weight:800;display:flex;justify-content:space-between;margin:2px 4px 10px}
+  .kb-col h3 em{font-style:normal;color:var(--muted)}
+  .kb-list{display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow-y:auto}
+  .rcard{background:#fff;border:1px solid var(--border);border-left:4px solid #16A085;border-radius:10px;padding:10px 12px;font-size:12.5px}
+  .rcard .nm{cursor:pointer}
+  .pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+  .strip{display:flex;gap:3px;flex-wrap:wrap;margin:6px 0}
+  .strip span{font-size:10px;font-weight:700;padding:2px 5px;border-radius:4px;min-width:20px;text-align:center;background:#F3F4F6;color:#9CA3AF}
+  .strip .sent{background:#DCFCE7;color:#15803D}.strip .due{background:#FEF3C7;color:#92400E}
+  .kb-btns{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+  .kb-btns button{border:1px solid var(--border);background:#fff;border-radius:7px;padding:4px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+  .kb-btns .won{color:var(--green)}.kb-btns .lost{color:#B91C1C}
+  .daylist{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .daylist h3{font-size:13px;font-weight:800;margin-bottom:8px}
+  .daylist .cls{padding:8px 0;border-top:1px solid var(--bg);font-size:13px}
+  .daylist .cls:first-of-type{border-top:0}
+  .attn{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--bg);font-size:13px}
+  .attn:first-of-type{border-top:0}
   .gate{max-width:340px;margin:80px auto;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;text-align:center;}
   .gate h2{font-size:17px;margin-bottom:6px;} .gate p{font-size:12.5px;color:var(--muted);margin-bottom:16px;}
   .gate input{width:100%;border:1px solid var(--border);border-radius:10px;padding:11px;font-size:15px;text-align:center;letter-spacing:.1em;margin-bottom:12px;}
@@ -93,7 +118,7 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="logo-icon">+</div><h1>Students</h1></div>
+  <div class="brand"><div class="logo-icon">+</div><h1 id="pageTitle">Students</h1></div>
   <div class="right">
     <input class="search" id="search" placeholder="Search name, email, phone, location, course">
     <button class="btn" id="export">Download CSV</button>
@@ -157,7 +182,7 @@ function tags(c){
   if(!h) h='<span class="tag t-new">One class</span>';
   return h;
 }
-function render(){
+function renderStudents(){
   const locs=[...new Set(ALL.flatMap(c=>(c.b||[]).map(x=>x.loc)).filter(Boolean))].sort();
   const list=filtered(); const pages=Math.max(1,Math.ceil(list.length/PER)); if(page>=pages) page=0;
   const rows=list.slice(page*PER,page*PER+PER);
@@ -433,6 +458,140 @@ function gate(err){
   document.getElementById('content').innerHTML=`<div class="gate"><h2>Students</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${err?`<div class="err">${esc(err)}</div>`:''}</div>`;
   const submit=()=>{const v=document.getElementById('pc').value.trim();if(v){sessionStorage.setItem('board_pass',v);load();}};
   document.getElementById('go').onclick=submit; document.getElementById('pc').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+}
+
+// ---------------------------------------------------------------------------
+// Views: ?view=students (default) | renewals | today. All share the same data
+// (/api/customers) and the same customer card. Renewals + Today match CPR West
+// Covina's dashboard tabs (owner 2026-12-12: "finish replicating WC's dashboard").
+const VIEW = new URLSearchParams(location.search).get('view') || 'students';
+function render(){ if(VIEW==='renewals') return renderRenewals(); if(VIEW==='today') return renderToday(); return renderStudents(); }
+const daysTo = d => Math.round((Date.parse(d+'T00:00:00Z') - Date.parse(TODAY+'T00:00:00Z'))/86400000);
+const cameBack = c => (c.np||0)>=2 || ((c.src||[]).includes('older') && (c.np||0)>=1);
+const closedAs = c => c.rnw&&c.rnw.renewed ? 'won' : (c.rnw&&c.rnw.board) || '';
+const RTIERS=[{k:'up',l:'Upcoming',t:d=>d>90},{k:'90',l:'T-90',t:d=>d>=61&&d<=90},{k:'60',l:'T-60',t:d=>d>=31&&d<=60},{k:'30',l:'T-30',t:d=>d>=16&&d<=30},{k:'15',l:'T-15',t:d=>d>=8&&d<=15},{k:'7',l:'T-7',t:d=>d>=0&&d<=7}];
+let RVIEW = 'pipeline', RSEG = 'all', RLIMIT = 300;
+try{ RVIEW = localStorage.getItem('syn_rview') || 'pipeline'; }catch{}
+function strip(c,days){
+  if(days<0){ // expired: the one past-due email
+    const k=certKind(certOf(c));
+    if(c.pd) return `<div class="strip"><span class="sent" title="Expired email sent">✓ Expired email ${esc(fmtDate(c.pd))}</span></div>`;
+    return `<div class="strip"><span class="${k==='bls'||k==='hs'?'due':''}">${k==='bls'||k==='hs'?'Expired email queued':'No email (course not sold)'}</span></div>`;
+  }
+  const last=c.rnw&&(c.rnw.last===0||c.rnw.last)?c.rnw.last:null;
+  const reached=[90,60,30,15,7,0].filter(t=>t>=days);
+  const due=reached.length && (last===null || reached[reached.length-1]<last) ? reached[reached.length-1] : null;
+  return `<div class="strip">${[90,60,30,15,7,0].map(t=>{const lab=t===0?'Day':t; if(last!==null&&t===last) return `<span class="sent" title="${t}-day reminder sent">✓${lab}</span>`; if(last!==null&&t>last) return `<span title="Earlier window (sent or passed)">·${lab}</span>`; if(t===due) return `<span class="due" title="Goes out on the next daily run">${lab}</span>`; return `<span title="${t}-day reminder upcoming">${lab}</span>`;}).join('')}</div>`;
+}
+function rcard(c){
+  const d=c._days, closed=closedAs(c);
+  const due=d===0?'expires today':d<0?`expired ${-d}d ago`:`renews in ${d}d`;
+  const col=d<0?'#9CA3AF':d<=7?'#C0392B':d<=30?'#E67E22':'#16A085';
+  const course=certOf(c)||'Course';
+  return `<div class="rcard" style="border-left-color:${col}"><div class="nm" data-open="${esc(c.e)}">${esc(c.n||c.e)}</div>
+    <div>${cameBack(c)?`<span class="tag t-ret">Came back ${Math.max(1,(c.np||1)-1)}x</span>`:''}${c.dup?'<span class="tag t-flag">Shared phone</span>':''}${closed?`<span class="tag ${closed==='won'?'t-ret':'t-out'}">${closed==='won'?'Renewed':'Lost'}</span>`:''}</div>
+    <div style="margin:4px 0"><span style="background:#F3F4F6;padding:1px 6px;border-radius:3px;font-weight:600">${esc(course)}</span> <span style="color:${col};font-weight:700">${due}</span></div>
+    ${strip(c,d)}
+    <div style="color:var(--muted)">${c.exp?'Cert '+(d<0?'expired ':'expires ')+esc(fmtDate(c.exp)):''}</div>
+    <div style="margin-top:4px"><a href="mailto:${esc(c.e)}" style="color:var(--purple);text-decoration:none">${esc(c.e)}</a>${c.p?`<br><a href="tel:${esc(String(c.p).replace(/[^\d+]/g,''))}" style="color:var(--purple);text-decoration:none">${esc(c.p)}</a>`:''}</div>
+    <div class="kb-btns">${closed?`<button data-board="" data-e="${esc(c.e)}">Reopen</button>`:`<button class="won" data-board="won" data-e="${esc(c.e)}">Renewed</button><button class="lost" data-board="lost" data-e="${esc(c.e)}">Lost</button>`}<button data-open="${esc(c.e)}">Open card</button></div></div>`;
+}
+function renderRenewals(){
+  document.getElementById('pageTitle').textContent='Renewals';
+  let rows=ALL.filter(c=>c.exp && !((c.src||[]).length===1&&c.src[0]==='rc'));
+  rows.forEach(c=>c._days=daysTo(c.exp));
+  // Tiles (West Covina's four)
+  let ret=0,ret2=0,due=0,dueBack=0;
+  // "Due" = their first certification ran out (older-list expiry, or this card's expiry), like WC's
+  // "first class about 2 years ago or more"; came back = booked and paid again after that.
+  // Every older-list student's original card has expired (their Brevo expiry is overwritten if they book again).
+  const wasDue=c=>(c.src||[]).includes('older')||c._days<0;
+  rows.forEach(c=>{ if(cameBack(c)) ret++; if((c.np||0)>=3) ret2++; if(wasDue(c)){ due++; if(cameBack(c)) dueBack++; } });
+  const rate=due?Math.round(100*dueBack/due):0;
+  const n={all:rows.length,ret:0,new:0,flag:0};
+  rows.forEach(c=>{ if(cameBack(c)) n.ret++; else n.new++; if(c.dup) n.flag++; });
+  const segOk=c=>RSEG==='all'||(RSEG==='ret'&&cameBack(c))||(RSEG==='new'&&!cameBack(c))||(RSEG==='flag'&&c.dup);
+  if(q){ const t=q.toLowerCase().trim(); rows=rows.filter(c=>c._q.includes(t)); }
+  if(loc) rows=rows.filter(c=>(c.b||[]).some(x=>x.loc===loc));
+  const segRows=rows.filter(segOk);
+  const views=[['pipeline','Pipeline'],['expired','Expired'],['wins','Wins'],['table','Table']];
+  let body='';
+  const pooled=list=>{ const sorted=list.slice().sort((a,b)=>(a._days<0)-(b._days<0)||(a._days<0?b._days-a._days:a._days-b._days)); const shown=sorted.slice(0,RLIMIT);
+    return `<p class="sub" style="margin:0 0 10px">${sorted.length.toLocaleString()} students, soonest renewal first, expired cards last.</p><div class="pool">${shown.map(rcard).join('')}</div>${sorted.length>shown.length?`<div style="text-align:center;margin:16px"><button class="btn" id="rMore">Show ${Math.min(300,sorted.length-shown.length).toLocaleString()} more (${(sorted.length-shown.length).toLocaleString()} left)</button></div>`:''}`; };
+  if(RVIEW==='pipeline'){
+    if(RSEG!=='all') body=pooled(segRows);
+    else {
+      const up=segRows.filter(c=>c._days>=0&&c._days<=365&&!closedAs(c));
+      const by={}; RTIERS.forEach(t=>by[t.k]=[]); up.forEach(c=>{const t=RTIERS.find(t=>t.t(c._days)); if(t) by[t.k].push(c);});
+      const next=rows.filter(c=>c._days>365).sort((a,b)=>a._days-b._days)[0];
+      body=(up.length?`<p class="sub" style="margin:0 0 10px">${up.length} renewals in the next year, bucketed by days until their 2-year mark. Cards move columns as the date nears; the reminder emails go out automatically.</p>`
+        :`<div class="warn">No renewals in the next year. The first Syndicate card expires ${next?esc(fmtDate(next.exp)):'later'}, so this board fills from ${next?esc(fmtDate(addDays(next.exp,-365))):'then'}. The work right now is in <b>Expired</b>.</div>`)
+        +`<div class="kanban">${RTIERS.map(t=>`<div class="kb-col"><h3>${t.l}<em>${by[t.k].length}</em></h3><div class="kb-list">${by[t.k].sort((a,b)=>a._days-b._days).slice(0,200).map(rcard).join('')||'<div class="sub" style="text-align:center;padding:16px 0">empty</div>'}</div></div>`).join('')}</div>`;
+    }
+  } else if(RVIEW==='expired'){
+    const ex=segRows.filter(c=>c._days<0&&!closedAs(c));
+    const sent=ex.filter(c=>c.pd).length, held=ex.filter(c=>!['bls','hs'].includes(certKind(certOf(c)))).length;
+    body=`<p class="sub" style="margin:0 0 10px">${ex.length.toLocaleString()} students whose card expired. Each BLS or Heartsaver student gets one expired email (25 a day, most recently expired first): ${sent.toLocaleString()} sent so far, ${(ex.length-sent-held).toLocaleString()} queued, ${held.toLocaleString()} held (course not sold on the booking site).</p>`+pooled(ex.map(c=>c));
+  } else if(RVIEW==='wins'){
+    const w=segRows.filter(c=>cameBack(c)||closedAs(c)==='won').sort((a,b)=>String((b.b||[])[0]&&b.b[0].d||'').localeCompare(String((a.b||[])[0]&&a.b[0].d||'')));
+    body=`<p class="sub" style="margin:0 0 10px">${w.length} students who came back and booked again, newest first.</p><div class="pool">${w.slice(0,RLIMIT).map(rcard).join('')||'<div class="empty">No wins yet.</div>'}</div>`;
+  } else {
+    const t=segRows.slice().sort((a,b)=>a._days-b._days).slice(0,RLIMIT);
+    body=`<div class="tablewrap"><table><thead><tr><th>Student</th><th>Contact</th><th>Course</th><th>Renewal due</th><th>Status</th></tr></thead><tbody>${t.map(c=>{const col=c._days<0?'#9CA3AF':c._days<=90?'#C0392B':c._days<=365?'#E67E22':'#16A34A';return `<tr data-open="${esc(c.e)}" style="border-left:4px solid ${col}"><td><span class="nm">${esc(c.n||c.e)}</span></td><td>${esc(c.e)}${c.p?'<br>'+esc(c.p):''}</td><td>${esc(certOf(c))}</td><td>${esc(fmtDate(c.exp))}</td><td style="color:${col};font-weight:700">${c._days<0?(-c._days)+' days overdue':c._days===0?'Due today':c._days+' days'}</td></tr>`;}).join('')}</tbody></table></div>${segRows.length>RLIMIT?`<div style="text-align:center;margin:16px"><button class="btn" id="rMore">Show more</button></div>`:''}`;
+  }
+  document.getElementById('content').innerHTML=(WARN.length?`<div class="warn">${WARN.map(esc).join('<br>')}</div>`:'')+
+    `<div class="scoreboard">
+      <div class="stat good"><div class="l">Renewed with us</div><div class="v">${ret.toLocaleString()}</div><div class="d">came back at least once</div></div>
+      <div class="stat"><div class="l">Renewed 2+ times</div><div class="v">${ret2.toLocaleString()}</div><div class="d">your most loyal students</div></div>
+      <div class="stat"><div class="l">Due, never came back</div><div class="v">${(due-dueBack).toLocaleString()}</div><div class="d">certification already expired</div></div>
+      <div class="stat purple"><div class="l">Return rate</div><div class="v">${rate}%</div><div class="d">${dueBack.toLocaleString()} of ${due.toLocaleString()} due</div></div>
+    </div>
+    <div><span class="seg" id="rviews">${views.map(([k,l])=>`<button class="${RVIEW===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</span>
+    <span class="seg" id="rsegs">${[['all','Everyone'],['ret','Renewed with us before'],['new','First renewal'],['flag','Needs review']].map(([k,l])=>`<button class="${RSEG===k?'on':''}" data-s="${k}">${l} <em>${n[k].toLocaleString()}</em></button>`).join('')}</span></div>`+body;
+  document.querySelectorAll('#rviews button').forEach(b=>b.onclick=()=>{RVIEW=b.dataset.v;RLIMIT=300;try{localStorage.setItem('syn_rview',RVIEW)}catch{};render();});
+  document.querySelectorAll('#rsegs button').forEach(b=>b.onclick=()=>{RSEG=b.dataset.s;RLIMIT=300;render();});
+  const more=document.getElementById('rMore'); if(more) more.onclick=()=>{RLIMIT+=300;render();};
+  wireOpen(); wireBoard();
+}
+function wireOpen(){ document.querySelectorAll('#content [data-open]').forEach(el=>el.onclick=(e)=>{ if(e.target.closest('a,button:not([data-open])')) return; const c=ALL.find(x=>x.e===el.dataset.open); if(c) openCard(c); }); }
+function wireBoard(){ document.querySelectorAll('#content [data-board]').forEach(b=>b.onclick=async()=>{
+  const st=b.dataset.board, email=b.dataset.e;
+  if(!confirm(st==='won'?'Mark as renewed? Renewal emails stop for this student.':st==='lost'?'Mark as lost? Renewal emails stop for this student.':'Reopen? Renewal emails resume.')) return;
+  b.disabled=true;
+  try{ const r=await fetch(`${API}/api/board-update`,{method:'POST',headers:{authorization:'Bearer '+pass(),'content-type':'application/json'},body:JSON.stringify({email,status:st,type:'renewal'})}); const d=await r.json(); if(!d.ok) throw new Error(d.error||'not saved');
+    const c=ALL.find(x=>x.e===email); if(c){ c.rnw=c.rnw||{}; c.rnw.board=st; c.rnw.renewed=false; } render(); }
+  catch(err){ alert('Not saved: '+err.message); b.disabled=false; }
+});}
+function renderToday(){
+  document.getElementById('pageTitle').textContent='Today';
+  const paidToday=[], newToday=[], unpaidToday=[], next7=[];
+  ALL.forEach(c=>(c.b||[]).forEach(x=>{
+    if(x.s==='paid'&&x.d===TODAY) paidToday.push({c,x});
+    if(x.s==='paid'&&x.at===TODAY) newToday.push({c,x});
+    if(x.s==='unpaid'&&x.at===TODAY) unpaidToday.push({c,x});
+    if(x.s==='paid'&&x.d>TODAY&&x.d<=addDays(TODAY,7)) next7.push({c,x});
+  }));
+  const rev=newToday.reduce((s,o)=>s+(o.x.amt||0),0);
+  const groups={}; paidToday.forEach(o=>{const k=`${o.x.loc}|${o.x.t}|${o.x.c}`;(groups[k]=groups[k]||[]).push(o);});
+  const classes=Object.entries(groups).sort((a,b)=>a[0].split('|')[1].localeCompare(b[0].split('|')[1])||a[0].localeCompare(b[0]));
+  const queued=ALL.filter(c=>c.exp&&c.exp<TODAY&&!c.pd&&['bls','hs'].includes(certKind(certOf(c)))&&!closedAs(c)).length;
+  const dueSoon=ALL.filter(c=>c.exp&&c.exp>=TODAY&&c.exp<=addDays(TODAY,90)).length;
+  document.getElementById('content').innerHTML=(WARN.length?`<div class="warn">${WARN.map(esc).join('<br>')}</div>`:'')+
+   `<div class="scoreboard">
+      <div class="stat purple"><div class="l">Students in class today</div><div class="v">${paidToday.length}</div><div class="d">${classes.length} class${classes.length===1?'':'es'} across locations</div></div>
+      <div class="stat good"><div class="l">New paid bookings today</div><div class="v">${newToday.length}</div><div class="d">${money(rev)} (by UTC date)</div></div>
+      <div class="stat"><div class="l">Next 7 days</div><div class="v">${next7.length}</div><div class="d">students booked and paid</div></div>
+      <div class="stat"><div class="l">Started, not paid today</div><div class="v">${unpaidToday.length}</div><div class="d">abandoned checkout emails follow up</div></div>
+    </div>
+    <div class="daylist"><h3>Today's classes</h3>${classes.length?classes.map(([k,list])=>{const [l,t,crs]=k.split('|');return `<div class="cls"><b>${esc(fmtTime(t))} · ${esc(l)}</b> · ${esc(crs)} · ${list.length} student${list.length===1?'':'s'}<div class="sub">${list.map(o=>`<a href="#" data-open="${esc(o.c.e)}" style="color:var(--purple);text-decoration:none">${esc(o.c.n||o.c.e)}</a>`).join(', ')}</div></div>`;}).join(''):'<div class="sub">No classes today.</div>'}</div>
+    <div class="daylist"><h3>New bookings today</h3>${newToday.length?newToday.map(o=>`<div class="cls"><a href="#" data-open="${esc(o.c.e)}" style="color:var(--purple);text-decoration:none;font-weight:700">${esc(o.c.n||o.c.e)}</a> · ${esc(o.x.c)} · ${esc(o.x.loc)} · ${esc(fmtDate(o.x.d))} ${esc(fmtTime(o.x.t))} · ${money(o.x.amt)}</div>`).join(''):'<div class="sub">None yet today.</div>'}</div>
+    <div class="daylist"><h3>Needs attention</h3>
+      <div class="attn"><span>Shared phone numbers to review</span><b>${(COUNTS.sharedPhone||0).toLocaleString()}</b></div>
+      <div class="attn"><span>Renewals due in the next 90 days (reminders send automatically)</span><b>${dueSoon.toLocaleString()}</b></div>
+      <div class="attn"><span>Expired students still queued for their expired email (25 a day)</span><b>${queued.toLocaleString()}</b></div>
+      <div class="attn"><span>Unfinished checkouts today (follow-up emails send automatically)</span><b>${unpaidToday.length}</b></div>
+    </div>`;
+  document.querySelectorAll('#content [data-open]').forEach(el=>el.onclick=(e)=>{e.preventDefault();const c=ALL.find(x=>x.e===el.dataset.open);if(c)openCard(c);});
 }
 let qt; document.getElementById('search').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value;page=0;if(ALL.length)render();},150);});
 document.getElementById('refresh').addEventListener('click',load);
