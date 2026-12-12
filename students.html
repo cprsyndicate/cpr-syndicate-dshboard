@@ -110,7 +110,7 @@
 const API = 'https://cpr-syndicate-renewals.vercel.app';
 const GHL_LOCATION = 'DgUuNRdpEBVQgFzbKgH1'; // GHL sub-account the booking app writes contacts into
 const PER = 100;
-let ALL = [], COUNTS = {}, WARN = [], filter = 'all', loc = '', q = '', page = 0;
+let ALL = [], COUNTS = {}, WARN = [], BOOKING = null, filter = 'all', loc = '', q = '', page = 0;
 const TODAY = new Date().toISOString().slice(0, 10);
 
 function pass(){ return sessionStorage.getItem('board_pass') || ''; }
@@ -128,7 +128,7 @@ async function load(){
     const r=await fetch(`${API}/api/customers`,{headers:{authorization:'Bearer '+pass()}});
     if(r.status===401){ sessionStorage.removeItem('board_pass'); return gate('Wrong passcode'); }
     if(!r.ok) throw new Error('HTTP '+r.status);
-    const d=await r.json(); ALL=d.customers||[]; COUNTS=d.counts||{}; WARN=d.warnings||[];
+    const d=await r.json(); ALL=d.customers||[]; COUNTS=d.counts||{}; WARN=d.warnings||[]; BOOKING=d.booking||null;
     ALL.forEach(c=>{ c._q=[c.n,c.e,c.p,c.loc,(c.b||[]).map(x=>x.c+' '+x.loc).join(' '),c.old&&c.old.cert].join(' ').toLowerCase(); });
     render();
   }catch(e){ document.getElementById('content').innerHTML='<div class="empty">Could not load customers: '+esc(e.message)+'</div>'; }
@@ -260,11 +260,13 @@ function openCard(c){
     <div class="sec"><h4>History</h4><div class="tl">${ev||'<div class="ev"><div class="s">Nothing on file</div></div>'}</div></div>
     <div class="sec"><h4>Actions</h4><div class="acts">
       <button class="btn pri" id="remindBtn">${isExpired(c)?'Send expired email':'Send renewal reminder'}</button>
+      <button class="btn" id="bookBtn">${(c.np||c.old)?'Book renewal':'Book a class'}</button>
       <a class="btn" href="mailto:${esc(c.e)}">Email</a>${tel?`<a class="btn" href="tel:${esc(tel)}">Call</a><a class="btn" href="sms:${esc(tel)}">Text</a>`:''}
     </div><div id="remindBox"></div></div>`;
   document.getElementById('cardwrap').classList.add('open');
   document.getElementById('closeCard').onclick=closeCard;
   document.getElementById('remindBtn').onclick=()=>remindCheck(c);
+  document.getElementById('bookBtn').onclick=()=>bookPanel(c);
 }
 // Send renewal reminder: check first (dry run, shows exactly what goes out), then send on confirm.
 // The server re-checks every rule at send time (api/renewal-remind.js).
@@ -295,6 +297,38 @@ async function remindCheck(c){
       }catch(err){ box.innerHTML=`<div class="remind no"><b>Not sent.</b> ${esc(err.message)}</div>`; }
     };
   }catch(err){ box.innerHTML=`<div class="remind no"><b>Could not check.</b> ${esc(err.message)}</div>`; btn.disabled=false; }
+}
+// Book renewal: the student's booking page on booking.cprsyndicate.com with name, email
+// and phone filled in (#p=..., read by the booking page's lib/prefill.ts; a URL fragment
+// is never sent to a server). Staff open it while on the phone, or copy it to text.
+const COURSE_FOR_KIND = { bls:'bls', hs:'heartsaver', rc:'red-cross', instructor:'instructor' };
+function b64url(o){ const bytes=new TextEncoder().encode(JSON.stringify(o)); let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b)); return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function bookLink(c,lid,cid){
+  const parts=String(c.n||'').trim().split(/\s+/); const first=isOlderOnly(c)?'':(parts.shift()||''); const last=isOlderOnly(c)?'':parts.join(' ');
+  const pre={f:first,l:last,e:c.e,p:c.p||''};
+  return `${BOOKING.base}/${encodeURIComponent(lid)}/${encodeURIComponent(cid)}?src=dashboard#p=${b64url(pre)}`;
+}
+function bookPanel(c){
+  const box=document.getElementById('remindBox');
+  if((c.src||[]).length===1 && c.src[0]==='rc'){ box.innerHTML='<div class="remind no">Rancho Cucamonga students book on <a target="_blank" rel="noopener" href="https://cprranchocucamonga.com">cprranchocucamonga.com</a>.</div>'; return; }
+  if(!BOOKING||!BOOKING.locations.length){ box.innerHTML='<div class="remind no">Booking options did not load. Refresh the page.</div>'; return; }
+  const lastSyn=(c.b||[]).find(x=>x.lid);
+  const kind=certKind(certOf(c));
+  const defCid=(lastSyn&&lastSyn.cid)||COURSE_FOR_KIND[kind]||'';
+  const defLid=lastSyn?lastSyn.lid:'';
+  const courseOk=!!defCid || !['acls','pals'].includes(kind);
+  box.innerHTML=`<div class="remind ok"><b>Book ${esc(c.n||c.e)}</b>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <select id="bkLoc" style="font:inherit;border:1px solid var(--border);border-radius:7px;padding:5px 6px"><option value="">Pick a location</option>${BOOKING.locations.map(l=>`<option value="${esc(l.id)}"${l.id===defLid?' selected':''}>${esc(l.name)}</option>`).join('')}</select>
+      <select id="bkCourse" style="font:inherit;border:1px solid var(--border);border-radius:7px;padding:5px 6px"><option value="">Pick a course</option>${BOOKING.courses.map(k=>`<option value="${esc(k.id)}"${k.id===defCid?' selected':''}>${esc(k.name)}</option>`).join('')}</select>
+    </div>
+    <div style="margin-top:8px">${isOlderOnly(c)?'Their email is filled in (the older list has no reliable name or phone).':'Their name, email and phone are filled in.'} They pick a time and pay at checkout${c.np||c.old?'; code COMEBACK30 takes $30 off':''}.${courseOk?'':' Their course (ACLS or PALS) is not sold on the booking site.'}</div>
+    <div class="btns"><button class="btn pri" id="bkOpen">Open booking page</button><button class="btn" id="bkCopy">Copy link for the student</button><button class="btn" id="bkCancel">Cancel</button></div>
+    <div id="bkMsg" style="margin-top:6px;font-weight:700"></div></div>`;
+  const pick=()=>{ const lid=document.getElementById('bkLoc').value, cid=document.getElementById('bkCourse').value; if(!lid||!cid){ document.getElementById('bkMsg').textContent='Pick a location and a course first.'; return null; } return bookLink(c,lid,cid); };
+  document.getElementById('bkOpen').onclick=()=>{ const u=pick(); if(u) window.open(u,'_blank','noopener'); };
+  document.getElementById('bkCopy').onclick=async()=>{ const u=pick(); if(!u) return; try{ await navigator.clipboard.writeText(u); document.getElementById('bkMsg').textContent='Link copied. Paste it into a text or email to the student.'; }catch{ prompt('Copy this link:',u); } };
+  document.getElementById('bkCancel').onclick=()=>{ box.innerHTML=''; };
 }
 function closeCard(){ document.getElementById('cardwrap').classList.remove('open'); }
 document.getElementById('scrim').onclick=closeCard;
