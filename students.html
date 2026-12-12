@@ -3,49 +3,80 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CPR Syndicate — Students</title>
+<title>CPR Syndicate: Students</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;}
   :root{--purple:#6D3BF5;--purple-2:#7C3AED;--purple-dim:#EEEAFE;--purple-dim-2:#F4F1FF;
-    --bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;--green:#16A34A;--amber:#D97706;--blue:#2563EB;--red:#EF4444;}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);}
+    --bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;--green:#16A34A;--green-bg:#E8F8EE;
+    --amber:#B45309;--amber-bg:#FEF3C7;--amber-bd:#F59E0B;--blue:#2563EB;--blue-bg:#EFF6FF;--red:#EF4444;--red-bg:#FEECEC;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;}
   .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:30;}
   body.embed .brand{display:none;}
   .brand{display:flex;align-items:center;gap:10px;}
   .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--purple-2),var(--purple));border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:700;}
   .brand h1{font-size:16px;font-weight:800;letter-spacing:-.02em;}
-  .right{display:flex;align-items:center;gap:10px;}
-  .search{border:1px solid var(--border);border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;width:280px;max-width:48vw;}
-  .btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 11px;font:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;}
+  .right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .search{border:1px solid var(--border);border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;width:320px;max-width:60vw;}
+  .btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 11px;font:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;}
   .btn:hover{border-color:var(--purple);color:var(--purple);}
-
+  .btn[disabled]{opacity:.45;cursor:default;}
   .wrap{padding:16px 22px 60px;}
+  .warn{background:var(--amber-bg);border:1px solid var(--amber-bd);color:var(--amber);border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:600;margin-bottom:12px;}
   .scoreboard{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
   @media(max-width:760px){.scoreboard{grid-template-columns:1fr 1fr;}}
   .stat{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:13px 15px;}
   .stat .l{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
-  .stat .v{font-size:23px;font-weight:800;letter-spacing:-.02em;margin-top:5px;}
-  .stat .v.purple{color:var(--purple);}
-
+  .stat .v{font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:5px;}
+  .stat .d{font-size:12px;color:var(--muted);margin-top:2px;}
+  .stat.good{background:var(--green-bg);border-color:#A7E3BC;} .stat.good .v{color:var(--green);}
+  .stat.purple .v{color:var(--purple);}
   .filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;align-items:center;}
   .chip{border:1px solid var(--border);background:#fff;border-radius:100px;padding:6px 13px;font:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;}
+  .chip em{font-style:normal;font-weight:600;margin-left:3px;}
   .chip.active{background:var(--purple-dim);color:var(--purple);border-color:transparent;}
-
-  .tablewrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+  .locsel{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;}
+  .locsel select{font:inherit;border:1px solid var(--border);border-radius:7px;padding:4px 6px;background:#fff;color:var(--ink);}
+  .tablewrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:auto;}
   table{width:100%;border-collapse:collapse;font-size:13px;}
-  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px;}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  td.course{max-width:260px;overflow:hidden;text-overflow:ellipsis;}
   th{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg);font-weight:800;position:sticky;top:0;}
-  tbody tr:hover{background:var(--purple-dim-2);}
-  td.name{font-weight:700;}
-  td a{color:var(--purple);text-decoration:none;}
-  .tag{font-size:10px;font-weight:800;padding:2px 8px;border-radius:100px;}
-  .t-future{background:#E8F8EE;color:var(--green);} .t-previous{background:var(--bg);color:var(--muted);}
-  .s-booking{background:#EFF6FF;color:var(--blue);} .s-import{background:var(--purple-dim);color:var(--purple);}
-
+  tbody tr{cursor:pointer;} tbody tr:hover{background:var(--purple-dim-2);}
+  .nm{font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;}
+  .sub{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .tag{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:100px;margin:1px 4px 1px 0;}
+  .t-ret{background:var(--green-bg);color:var(--green);} .t-new{background:var(--bg);color:var(--muted);}
+  .t-up{background:var(--blue-bg);color:var(--blue);} .t-ab{background:var(--red-bg);color:#B91C1C;}
+  .t-flag{background:var(--amber-bg);color:var(--amber);} .t-imp{background:var(--purple-dim);color:var(--purple);}
+  .t-out{background:#1B1B2E;color:#fff;}
   .pager{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;font-size:12.5px;color:var(--muted);}
   .pager .btns{display:flex;gap:6px;}
   .empty,.loading{padding:40px;text-align:center;color:var(--muted);font-weight:600;}
-
+  /* card drawer */
+  .scrim{position:fixed;inset:0;background:rgba(27,27,46,.35);display:none;z-index:40;}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:100%;background:#fff;border-left:1px solid var(--border);box-shadow:-10px 0 30px rgba(0,0,0,.08);padding:22px 26px 40px;overflow-y:auto;display:none;z-index:41;}
+  .open .scrim,.open .drawer{display:block;}
+  .x{all:unset;cursor:pointer;float:right;font-size:13px;color:var(--muted);font-weight:700;}
+  .kicker{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:.08em;}
+  .drawer h2{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:4px 0 8px;word-break:break-word;}
+  .flag{background:var(--amber-bg);border:1px solid var(--amber-bd);border-radius:11px;padding:12px 14px;margin:14px 0 4px;color:var(--amber);font-size:13px;line-height:1.45;}
+  .flag b{display:block;margin-bottom:3px;}
+  .flag.red{background:var(--red-bg);border-color:#FCA5A5;color:#B91C1C;}
+  .flag.grey{background:var(--bg);border-color:var(--border);color:var(--ink);}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;}
+  .num{border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
+  .num .v{font-size:19px;font-weight:800;} .num .k{font-size:11px;color:var(--muted);margin-top:2px;}
+  .sec{margin-top:22px;}
+  .sec h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px;}
+  .row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--bg);font-size:13px;}
+  .row span:first-child{color:var(--muted);flex-shrink:0;} .row span:last-child{font-weight:600;text-align:right;word-break:break-word;}
+  .row a,.flag a{color:var(--purple);text-decoration:none;}
+  .tl{border-left:2px solid var(--border);margin-left:6px;padding-left:16px;}
+  .ev{position:relative;padding:0 0 14px;}
+  .ev::before{content:'';position:absolute;left:-23px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--muted);border:2px solid #fff;}
+  .ev.paid::before{background:var(--green);} .ev.next::before{background:var(--blue);} .ev.unpaid::before,.ev.cancelled::before,.ev.refunded::before{background:var(--red);}
+  .ev .t{font-weight:700;font-size:13px;} .ev .s{font-size:12px;color:var(--muted);margin-top:2px;}
+  .acts{display:flex;flex-wrap:wrap;gap:8px;}
   .gate{max-width:340px;margin:80px auto;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;text-align:center;}
   .gate h2{font-size:17px;margin-bottom:6px;} .gate p{font-size:12.5px;color:var(--muted);margin-bottom:16px;}
   .gate input{width:100%;border:1px solid var(--border);border-radius:10px;padding:11px;font-size:15px;text-align:center;letter-spacing:.1em;margin-bottom:12px;}
@@ -57,84 +88,182 @@
 <header class="topbar">
   <div class="brand"><div class="logo-icon">+</div><h1>Students</h1></div>
   <div class="right">
-    <input class="search" id="search" placeholder="Search name, email, cert, location…">
-    <button class="btn" id="export">⬇ CSV</button>
-    <button class="btn" id="refresh">↻</button>
+    <input class="search" id="search" placeholder="Search name, email, phone, location, course">
+    <button class="btn" id="export">Download CSV</button>
+    <button class="btn" id="refresh">Refresh</button>
   </div>
 </header>
-<div class="wrap"><div id="content"><div class="loading">—</div></div></div>
+<div class="wrap"><div id="content"><div class="loading">Loading</div></div></div>
+<div id="cardwrap"><div class="scrim" id="scrim"></div><aside class="drawer" id="drawer" aria-label="Customer card"></aside></div>
 
 <script>
+// Customer cards: one per person, from /api/customers on cpr-syndicate-renewals
+// (booking app + Rancho Cucamonga + older imported list + Brevo email state).
+// Read-only. Mockup approved 2026-12-12: docs/mockups/syndicate-customer-card.html
 const API = 'https://cpr-syndicate-renewals.vercel.app';
-let ALL = [], counts = {}, filter = 'all', q = '', page = 0;
+const GHL_LOCATION = 'DgUuNRdpEBVQgFzbKgH1'; // GHL sub-account the booking app writes contacts into
 const PER = 100;
+let ALL = [], COUNTS = {}, WARN = [], filter = 'all', loc = '', q = '', page = 0;
+const TODAY = new Date().toISOString().slice(0, 10);
+
 function pass(){ return sessionStorage.getItem('board_pass') || ''; }
-function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDate(d){ if(!d) return ''; const [y,m,dd]=String(d).slice(0,10).split('-'); return `${MON[+m-1]} ${+dd}, ${y}`; }
+function fmtMonth(d){ if(!d) return ''; const [y,m]=String(d).split('-'); return `${MON[+m-1]} ${y}`; }
+function fmtTime(t){ if(!t) return ''; let [h,mi]=t.split(':').map(Number); const ap=h>=12?'PM':'AM'; h=h%12||12; return `${h}:${String(mi).padStart(2,'0')} ${ap}`; }
+function money(c){ return '$'+((c||0)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function addDays(d,n){ const x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); }
 
 async function load(){
-  document.getElementById('content').innerHTML='<div class="loading">Loading students…</div>';
+  document.getElementById('content').innerHTML='<div class="loading">Loading customers. This takes about 10 seconds.</div>';
   try{
-    const r=await fetch(`${API}/api/students?pass=${encodeURIComponent(pass())}`);
+    const r=await fetch(`${API}/api/customers`,{headers:{authorization:'Bearer '+pass()}});
     if(r.status===401){ sessionStorage.removeItem('board_pass'); return gate('Wrong passcode'); }
     if(!r.ok) throw new Error('HTTP '+r.status);
-    const d=await r.json(); ALL=d.students||[]; counts=d.counts||{};
+    const d=await r.json(); ALL=d.customers||[]; COUNTS=d.counts||{}; WARN=d.warnings||[];
+    ALL.forEach(c=>{ c._q=[c.n,c.e,c.p,c.loc,(c.b||[]).map(x=>x.c+' '+x.loc).join(' '),c.old&&c.old.cert].join(' ').toLowerCase(); });
     render();
-  }catch(e){ document.getElementById('content').innerHTML='<div class="empty">Error: '+esc(e.message)+'</div>'; }
+  }catch(e){ document.getElementById('content').innerHTML='<div class="empty">Could not load customers: '+esc(e.message)+'</div>'; }
 }
+
+const isOlderOnly = c => (c.src||[]).length===1 && c.src[0]==='older';
 function filtered(){
   let list=ALL;
-  if(filter==='future') list=list.filter(s=>s.status==='future');
-  else if(filter==='previous') list=list.filter(s=>s.status==='previous');
-  else if(filter==='booking') list=list.filter(s=>s.source==='booking');
-  else if(filter==='import') list=list.filter(s=>s.source==='import');
-  if(q){ const t=q.toLowerCase(); list=list.filter(s=>(s.name+' '+s.email+' '+s.cert+' '+s.location).toLowerCase().includes(t)); }
+  if(filter==='ret') list=list.filter(c=>(c.np||0)>=2);
+  else if(filter==='up') list=list.filter(c=>c.next);
+  else if(filter==='ab') list=list.filter(c=>!c.np && (c.b||[]).length);
+  else if(filter==='flag') list=list.filter(c=>c.dup);
+  else if(filter==='older') list=list.filter(isOlderOnly);
+  if(loc) list=list.filter(c=>(c.b||[]).some(x=>x.loc===loc));
+  if(q){ const t=q.toLowerCase().trim(); const digits=t.replace(/\D/g,''); list=list.filter(c=>c._q.includes(t) || (digits.length>=4 && String(c.p||'').replace(/\D/g,'').includes(digits))); }
   return list;
 }
+function tags(c){
+  let h='';
+  if((c.np||0)>=2) h+=`<span class="tag t-ret">Came back ${c.np-1}x</span>`;
+  if(c.next) h+='<span class="tag t-up">Upcoming class</span>';
+  if(!c.np && (c.b||[]).length) h+='<span class="tag t-ab">Never paid</span>';
+  if(c.dup) h+='<span class="tag t-flag">Shared phone</span>';
+  if(isOlderOnly(c)) h+='<span class="tag t-imp">Older list</span>';
+  if(c.optout) h+='<span class="tag t-out">Unsubscribed</span>';
+  if(!h) h='<span class="tag t-new">One class</span>';
+  return h;
+}
 function render(){
-  const list=filtered(); const pages=Math.max(1,Math.ceil(list.length/PER)); if(page>=pages)page=0;
+  const locs=[...new Set(ALL.flatMap(c=>(c.b||[]).map(x=>x.loc)).filter(Boolean))].sort();
+  const list=filtered(); const pages=Math.max(1,Math.ceil(list.length/PER)); if(page>=pages) page=0;
   const rows=list.slice(page*PER,page*PER+PER);
-  const c=document.getElementById('content');
-  c.innerHTML =
+  const n=k=>(COUNTS[k]||0).toLocaleString();
+  document.getElementById('content').innerHTML =
+    (WARN.length?`<div class="warn">${WARN.map(esc).join('<br>')}</div>`:'') +
     `<div class="scoreboard">
-      <div class="stat"><div class="l">Total students</div><div class="v purple">${(counts.total||0).toLocaleString()}</div></div>
-      <div class="stat"><div class="l">Booking app</div><div class="v">${(counts.booking||0).toLocaleString()}</div></div>
-      <div class="stat"><div class="l">CSV imports</div><div class="v">${(counts.import||0).toLocaleString()}</div></div>
-      <div class="stat"><div class="l">Upcoming (future)</div><div class="v">${(counts.future||0).toLocaleString()}</div></div>
+      <div class="stat purple"><div class="l">Customers</div><div class="v">${n('customers')}</div><div class="d">one card per person</div></div>
+      <div class="stat"><div class="l">Paid at least once</div><div class="v">${n('paidPeople')}</div><div class="d">${money(COUNTS.revenueCents)} collected</div></div>
+      <div class="stat good"><div class="l">Came back</div><div class="v">${n('cameBack')}</div><div class="d">booked and paid 2+ times</div></div>
+      <div class="stat"><div class="l">Never finished checkout</div><div class="v">${n('neverPaid')}</div><div class="d">started, never paid</div></div>
     </div>
-    <div class="filters">
-      ${[['all','All'],['future','Future'],['previous','Previous'],['booking','Booking app'],['import','CSV imports']].map(([k,l])=>`<button class="chip${filter===k?' active':''}" data-f="${k}">${l}</button>`).join('')}
-      <span style="margin-left:auto;font-size:12px;color:var(--muted);font-weight:600">${list.length.toLocaleString()} shown</span>
+    <div class="filters" id="filters">
+      ${[['all','Everyone',''],['ret','Came back',n('cameBack')],['up','Upcoming class',n('upcoming')],['ab','Never finished checkout',n('neverPaid')],['flag','Shared phone, needs review',n('sharedPhone')],['older','Older list',n('older')]]
+        .map(([k,l,c])=>`<button class="chip${filter===k?' active':''}" data-f="${k}">${l}${c?` <em>${c}</em>`:''}</button>`).join('')}
+      <span class="locsel">Location: <select id="loc"><option value="">All locations</option>${locs.map(l=>`<option${l===loc?' selected':''}>${esc(l)}</option>`).join('')}</select></span>
     </div>
     <div class="tablewrap">
-      <table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Certification</th><th>Location</th><th>Class date</th><th>Status</th><th>Source</th></tr></thead>
-      <tbody>${rows.length?rows.map(rowHtml).join(''):'<tr><td colspan="8" class="empty">No students match.</td></tr>'}</tbody></table>
-      <div class="pager"><span>Page ${page+1} of ${pages} · ${rows.length} rows</span>
-        <div class="btns"><button class="btn" id="prev" ${page===0?'disabled':''}>← Prev</button><button class="btn" id="next" ${page>=pages-1?'disabled':''}>Next →</button></div>
-      </div>
+      <table><thead><tr><th>Customer</th><th>Last course</th><th>Location</th><th>Last activity</th><th>Classes paid</th><th>Total paid</th><th>Status</th></tr></thead>
+      <tbody id="rows">${rows.length?rows.map(rowHtml).join(''):'<tr><td colspan="7" class="empty">No customers match.</td></tr>'}</tbody></table>
+      <div class="pager"><span>${list.length.toLocaleString()} customers · page ${page+1} of ${pages}</span>
+        <div class="btns"><button class="btn" id="prev" ${page===0?'disabled':''}>Previous</button><button class="btn" id="next" ${page>=pages-1?'disabled':''}>Next</button></div></div>
     </div>`;
-  c.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.f;page=0;render();});
+  document.querySelectorAll('#filters .chip').forEach(b=>b.onclick=()=>{filter=b.dataset.f;page=0;render();});
+  document.getElementById('loc').onchange=e=>{loc=e.target.value;page=0;render();};
+  document.getElementById('rows').onclick=e=>{const tr=e.target.closest('tr[data-i]'); if(tr) openCard(rows[+tr.dataset.i]);};
   const pv=document.getElementById('prev'), nx=document.getElementById('next');
-  if(pv)pv.onclick=()=>{if(page>0){page--;render();}}; if(nx)nx.onclick=()=>{page++;render();};
+  pv.onclick=()=>{if(page>0){page--;render();}}; nx.onclick=()=>{if(page<pages-1){page++;render();}};
 }
-function rowHtml(s){
-  return `<tr><td class="name">${esc(s.name)}</td>`
-    + `<td><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></td>`
-    + `<td>${s.phone?`<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a>`:'—'}</td>`
-    + `<td>${esc(s.cert)||'—'}</td><td>${esc(s.location)||'—'}</td><td>${s.classDate?esc(s.classDate):'—'}</td>`
-    + `<td><span class="tag t-${s.status}">${s.status}</span></td>`
-    + `<td><span class="tag s-${s.source}">${s.source==='booking'?'Booking':'Import'}</span></td></tr>`;
+function rowHtml(c,i){
+  const last=(c.b||[])[0];
+  const course=last?last.c:(c.old&&c.old.cert)||'';
+  const when=last?(last.d||last.at):'';
+  return `<tr data-i="${i}"><td><span class="nm">${esc(c.n||c.e)}</span><div class="sub">${esc(c.e)}</div></td>
+    <td class="course">${esc(course)||'Not on file'}</td><td>${esc(c.loc)||'Not on file'}</td>
+    <td>${when?fmtDate(when):(isOlderOnly(c)?'Before May 2026':'')}</td><td>${c.np||0}</td><td>${c.tp?money(c.tp):(isOlderOnly(c)?'Not on file':'$0.00')}</td><td>${tags(c)}</td></tr>`;
 }
+
+const STATUS = { paid:'Paid', unpaid:'Started checkout, never paid', cancelled:'Paid, then cancelled', refunded:'Refunded', moved:'Replaced by a newer booking (reschedule or new price)' };
+const LEAD_TOUCH = h => ({24:'1st',48:'2nd',96:'3rd',168:'final'}[h]||'') ;
+function renewalLine(c){
+  const r=c.rnw;
+  if(c.optout) return 'Unsubscribed from emails';
+  if(r && r.renewed) return 'Renewed';
+  if(!r && (c.src||[]).includes('rc')) return 'Sent by the Rancho Cucamonga booking system';
+  if(r && r.board) return `Closed on the board (${esc(r.board)})`;
+  if(r && (r.last===0||r.last)) return r.last===0?'Day-of reminder sent':`${r.last}-day reminder sent`;
+  if(c.exp){
+    if(c.exp<TODAY) return r?`Expired ${fmtDate(c.exp)}, no reminder sent`:`Not in renewal emails, expired ${fmtDate(c.exp)}`;
+    const start=addDays(c.exp,-90);
+    return start<=TODAY?'Due now, next reminder goes out automatically':`Reminders start ${fmtDate(start)}`;
+  }
+  return 'Not in renewal emails yet';
+}
+function openCard(c){
+  const paid=(c.b||[]).filter(x=>x.s==='paid');
+  const phone=c.p?String(c.p):'';
+  const tel=phone.replace(/[^\d+]/g,'');
+  const dup=c.dup?`<div class="flag"><b>Shared phone number</b>${esc(phone)} is also on ${c.dup.length===1?'another card':c.dup.length+' other cards'}: ${c.dup.map(d=>`${esc(d.n||'No name')} (${esc(d.e)})`).join(', ')}. Family members often share a phone, so cards are never merged on their own.</div>`:'';
+  const ab=(!c.np && (c.b||[]).length)?`<div class="flag red"><b>Never finished checkout</b>Started booking ${c.b.length===1?'a class':c.b.length+' times'} and never paid.${c.lead&&c.lead.last?` The ${LEAD_TOUCH(c.lead.last)} follow-up email went out.`:''}</div>`:'';
+  const older=isOlderOnly(c)?`<div class="flag grey"><b>Older student list</b>Imported from past Square customer exports. No booking details on file${c.old&&c.old.cert?`, course listed as ${esc(c.old.cert)}`:''}.</div>`:'';
+  const ev=(c.b||[]).map(x=>{
+    const up=x.s==='paid' && x.d && x.d>=TODAY;
+    const title=[x.d?fmtDate(x.d)+(x.t?', '+fmtTime(x.t):''):'', x.loc, x.c].filter(Boolean).map(esc).join(' · ');
+    let sub=up?`Upcoming class, paid ${money(x.amt)}`:(x.s==='paid'?`Paid ${money(x.amt)}`:STATUS[x.s]||esc(x.s));
+    if((x.s==='unpaid'||x.s==='cancelled') && x.at) sub+=` (started ${fmtDate(x.at)})`;
+    return `<div class="ev ${up?'next':esc(x.s)}"><div class="t">${title}</div><div class="s">${sub}</div></div>`;
+  }).join('') + (c.old?`<div class="ev"><div class="t">Older student list${c.old.cert?' · '+esc(c.old.cert):''}</div><div class="s">${c.old.exp?'Certification expires '+fmtDate(c.old.exp):'No dates on file'}</div></div>`:'');
+  document.getElementById('drawer').innerHTML=`
+    <button class="x" id="closeCard">Close</button>
+    <div class="kicker">CUSTOMER</div>
+    <h2>${esc(c.n||c.e)}</h2>
+    <div>${tags(c)}${c.loc?`<span class="tag t-imp">${esc(c.loc)}</span>`:''}</div>
+    ${dup}${ab}${older}
+    <div class="nums">
+      <div class="num"><div class="v">${c.np||0}</div><div class="k">Classes paid</div></div>
+      <div class="num"><div class="v">${c.tp?money(c.tp):'$0'}</div><div class="k">Total paid</div></div>
+      <div class="num"><div class="v">${c.since?fmtMonth(c.since):(c.old&&c.old.exp?fmtMonth(addDays(c.old.exp,-730)):'')}</div><div class="k">${c.since?'Customer since':'Class taken about'}</div></div>
+    </div>
+    <div class="sec"><h4>Contact</h4>
+      <div class="row"><span>Email</span><span><a href="mailto:${esc(c.e)}">${esc(c.e)}</a></span></div>
+      <div class="row"><span>Phone</span><span>${phone?`<a href="tel:${esc(tel)}">${esc(phone)}</a>`:'Not on file'}</span></div>
+      <div class="row"><span>Home location</span><span>${esc(c.loc)||'Not on file'}</span></div>
+      <div class="row"><span>GoHighLevel contact</span><span>${c.ghl?`<a target="_blank" rel="noopener" href="https://app.gohighlevel.com/v2/location/${GHL_LOCATION}/contacts/detail/${encodeURIComponent(c.ghl)}">Open in GoHighLevel</a>`:'None'}</span></div>
+    </div>
+    <div class="sec"><h4>Right now</h4>
+      <div class="row"><span>Next class</span><span>${c.next?esc([fmtDate(c.next.d)+(c.next.t?', '+fmtTime(c.next.t):''),c.next.loc,c.next.c].filter(Boolean).join(' · ')):'None booked'}</span></div>
+      <div class="row"><span>Certification expires</span><span>${c.exp?fmtDate(c.exp):(paid.length?'Issued after class':'None')}</span></div>
+      <div class="row"><span>Renewal emails</span><span>${renewalLine(c)}</span></div>
+    </div>
+    <div class="sec"><h4>History</h4><div class="tl">${ev||'<div class="ev"><div class="s">Nothing on file</div></div>'}</div></div>
+    <div class="sec"><h4>Contact them</h4><div class="acts">
+      <a class="btn" href="mailto:${esc(c.e)}">Email</a>${tel?`<a class="btn" href="tel:${esc(tel)}">Call</a><a class="btn" href="sms:${esc(tel)}">Text</a>`:''}
+    </div></div>`;
+  document.getElementById('cardwrap').classList.add('open');
+  document.getElementById('closeCard').onclick=closeCard;
+}
+function closeCard(){ document.getElementById('cardwrap').classList.remove('open'); }
+document.getElementById('scrim').onclick=closeCard;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeCard(); });
+
 function exportCsv(){
-  const list=filtered(); const head=['name','email','phone','cert','location','class_date','status','source'];
-  const csv=[head.join(',')].concat(list.map(s=>[s.name,s.email,s.phone,s.cert,s.location,s.classDate||'',s.status,s.source].map(v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(','))).join('\n');
-  const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv); a.download='cpr-syndicate-students.csv'; a.click();
+  const head=['name','email','phone','home_location','classes_paid','total_paid','last_course','last_activity','cert_expires','tags'];
+  const cell=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const lines=filtered().map(c=>{const l=(c.b||[])[0]; return [c.n,c.e,c.p,c.loc,c.np||0,((c.tp||0)/100).toFixed(2),l?l.c:(c.old&&c.old.cert)||'',l?(l.d||l.at):'',c.exp||'',tags(c).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()].map(cell).join(',');});
+  const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([head.join(',')].concat(lines).join('\n')); a.download='cpr-syndicate-customers.csv'; a.click();
 }
 function gate(err){
-  document.getElementById('content').innerHTML=`<div class="gate"><h2>🔒 Students</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${err?`<div class="err">${err}</div>`:''}</div>`;
+  document.getElementById('content').innerHTML=`<div class="gate"><h2>Students</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${err?`<div class="err">${esc(err)}</div>`:''}</div>`;
   const submit=()=>{const v=document.getElementById('pc').value.trim();if(v){sessionStorage.setItem('board_pass',v);load();}};
   document.getElementById('go').onclick=submit; document.getElementById('pc').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
 }
-document.getElementById('search').addEventListener('input',e=>{q=e.target.value;page=0;render();});
+let qt; document.getElementById('search').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value;page=0;if(ALL.length)render();},150);});
 document.getElementById('refresh').addEventListener('click',load);
 document.getElementById('export').addEventListener('click',exportCsv);
 if(new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
