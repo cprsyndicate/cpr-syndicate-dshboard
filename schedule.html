@@ -148,6 +148,25 @@
   .conv-line .zn i { width:9px; height:9px; border-radius:3px; }
   .conv-line .tm { font-weight:800; }
   .conv-verdict { margin-top:12px; border-radius:10px; padding:10px 12px; font-size:12.5px; font-weight:700; text-align:center; }
+  /* Group training + 23-month renewal reminders (CPR West Covina parity) */
+  .add-grp { height:34px; padding:0 14px; border-radius:9px; border:1px solid var(--purple); background:var(--purple); color:#fff; font:inherit; font-size:12.5px; font-weight:800; cursor:pointer; }
+  .add-grp:hover { opacity:.9; }
+  .mchip.grp { background:var(--purple); color:#fff; cursor:pointer; }
+  .mchip.rnw { background:#FFE9A8; color:#6B5314; border:1px solid #E9B949; cursor:pointer; }
+  .gm-scrim { position:fixed; inset:0; background:rgba(27,27,46,.45); display:none; align-items:flex-start; justify-content:center; z-index:50; overflow:auto; padding:40px 12px; }
+  .gm-scrim.open { display:flex; }
+  .gm { background:#fff; border-radius:16px; width:100%; max-width:560px; padding:20px 22px; box-shadow:0 20px 50px -20px rgba(0,0,0,.4); }
+  .gm h2 { margin:0 0 4px; font-size:18px; }
+  .gm .hint { font-size:12.5px; color:var(--muted); margin:0 0 14px; }
+  .gm .g2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .gm label { display:block; font-size:11.5px; font-weight:700; color:var(--muted); }
+  .gm input, .gm textarea { display:block; width:100%; box-sizing:border-box; margin-top:3px; font:inherit; font-size:13.5px; color:var(--ink); border:1px solid var(--border); border-radius:8px; padding:8px 10px; }
+  .gm .row { margin-top:10px; }
+  .gm .acts { display:flex; gap:8px; align-items:center; margin-top:16px; }
+  .gm .acts button { height:36px; padding:0 16px; border-radius:9px; font:inherit; font-size:13px; font-weight:800; cursor:pointer; border:1px solid var(--border); background:#fff; }
+  .gm .acts .pri { background:var(--purple); border-color:var(--purple); color:#fff; }
+  .gm .msg { font-size:12.5px; font-weight:700; }
+  .gm .remind { margin-top:12px; background:#FFF6D6; border:1px solid #E9B949; border-radius:10px; padding:9px 12px; font-size:13px; color:#6B5314; font-weight:600; }
   .kpi { display:flex; justify-content:space-between; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--border); }
   .kpi:last-child { border-bottom:none; }
   .kpi .l { font-size:12.5px; color:var(--muted); }
@@ -178,8 +197,11 @@
       </select>
     </span>
     <span class="ctl">Instructors <b id="shift-label" style="color:var(--ink)"></b></span>
+    <button class="add-grp" id="add-grp" title="Add an on-site or group class. A renewal reminder is set 23 months later.">+ Add group training</button>
   </div>
 </header>
+
+<div class="gm-scrim" id="gm-scrim"><div class="gm" id="gm" role="dialog" aria-modal="true"></div></div>
 
 <div class="wrap">
   <div id="banner"></div>
@@ -314,7 +336,7 @@ async function fetchEvents(dayStart, dayEnd){
     const res = await fetch(url);
     if (!res.ok){ const b = await res.json().catch(()=>({})); return {ok:false, reason:(b.error&&b.error.message)||('HTTP '+res.status)}; }
     const data = await res.json();
-    const evs = (data.items||[]).filter(e=>e.start&&e.start.dateTime).map(e=>{
+    const evs = (data.items||[]).filter(e=>e.start&&e.start.dateTime&&!GROUP_TITLE.test(e.summary||'')).map(e=>{
       const p = parseTitle(e.summary||'');
       const tz = LOC_TZ[p.location] || 'America/New_York';
       const start = new Date(e.start.dateTime);
@@ -653,6 +675,8 @@ function renderMonth(){
     let html='<div class="mdate"><span>'+day+'</span><span>'+(cf?'<span class="mcount" style="background:var(--red)">🔴 '+cf+'</span> ':'')+(list.length?'<span class="mcount">'+list.length+'</span>':'')+'</span></div>';
     list.slice(0,3).forEach(ev=>{ html+='<div class="mchip" style="background:var(--z-'+ev.zone+'-bg);color:var(--z-'+ev.zone+')">'+fmtInTz(ev.start,tz)+' '+esc(ev.location)+'</div>'; });
     if(list.length>3) html+='<div class="mchip" style="color:var(--muted)">+'+(list.length-3)+' more</div>';
+    GROUPS.filter(g=>g.date===key).forEach(g=>{ html+='<div class="mchip grp" data-grp="'+esc(g.id)+'" title="Group training">🏢 '+(g.time?esc(fmtHm(g.time))+' ':'')+esc(g.org)+'</div>'; });
+    GROUPS.filter(g=>g.reminder&&g.reminder.state==='open'&&g.reminder.nextAt===key).forEach(g=>{ html+='<div class="mchip rnw" data-grp="'+esc(g.id)+'" title="Renewal reminder">🔁 Renew: '+esc(g.org)+'</div>'; });
     cell.innerHTML=html; grid.appendChild(cell);
   }
 
@@ -924,12 +948,92 @@ document.getElementById('day-today').addEventListener('click', ()=>{ refDay = ne
 document.getElementById('btn-back').addEventListener('click', ()=>{ viewMode='month'; load(); });
 // click a day in the month grid -> zoom into that day
 document.getElementById('mgrid').addEventListener('click', e=>{
+  const chip=e.target.closest('[data-grp]'); if(chip){ const g=GROUPS.find(x=>x.id===chip.dataset.grp); if(g) showGroup(g); return; }
   const cell=e.target.closest('.mcell'); if(!cell || cell.classList.contains('empty')) return;
   refDay = new Date(refDay.getFullYear(), refDay.getMonth(), +cell.dataset.day, 12, 0, 0);
   viewMode='day'; load();
 });
 
 if (new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
+
+/* ============================================================
+   GROUP TRAINING + RENEWAL REMINDERS (CPR West Covina parity)
+   "+ Add group training" saves the class; the renewals API sets a reminder 23 months
+   later (cards expire at 24). Calendar events titled On-site / Onsite / Group training
+   are picked up automatically too. Due reminders also show on Today and are emailed.
+   API: cpr-syndicate-renewals /api/group, team passcode (same one the Today tab asks for).
+   ============================================================ */
+const GROUP_API = 'https://cpr-syndicate-renewals.vercel.app/api/group';
+const GROUP_TITLE = /\bon-?\s?site\b|group\s*training/i;
+let GROUPS = [];
+const gpass = () => sessionStorage.getItem('board_pass') || '';
+const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtYmd(d){ if(!d) return ''; const [y,m,dd]=d.split('-'); return MONS[+m-1]+' '+(+dd)+', '+y; }
+function fmtHm(t){ const [h,m]=t.split(':').map(Number); return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?'am':'pm'); }
+function addMonthsYmd(ymd,n){ const [y,m,d]=ymd.split('-').map(Number); const t=new Date(Date.UTC(y,m-1+n,1)); const last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate(); t.setUTCDate(Math.min(d,last)); return t.toISOString().slice(0,10); }
+async function loadGroups(){
+  if(!gpass()) return false;
+  try{ const r=await fetch(GROUP_API,{headers:{authorization:'Bearer '+gpass()}}); if(r.status===401) return false; const d=await r.json(); GROUPS=d.events||[]; if(viewMode==='month') renderMonth(); return true; }
+  catch(e){ return false; }
+}
+// the Today tab stores the passcode after this page has loaded: pick it up then
+window.addEventListener('storage', e=>{ if(e.key==='board_pass' && e.newValue) loadGroups(); });
+function closeGm(){ document.getElementById('gm-scrim').classList.remove('open'); }
+document.getElementById('gm-scrim').addEventListener('click', e=>{ if(e.target.id==='gm-scrim') closeGm(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeGm(); });
+function openAddGroup(){
+  const today=new Date(); const ymd=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  const f=(k,l,type='text',extra='')=>'<label>'+l+'<input id="gf_'+k+'" type="'+type+'" '+extra+'></label>';
+  document.getElementById('gm').innerHTML='<h2>Add group training</h2><p class="hint">An on-site or group class. A renewal reminder is set for 23 months later, about a month before their cards expire.</p>'
+    +(gpass()?'':'<div class="row">'+f('pass','Team passcode','password','autocomplete="current-password"')+'</div>')
+    +'<div class="g2 row">'+f('date','Class date','date','value="'+ymd+'"')+f('time','Start time (optional)','time')+'</div>'
+    +'<div class="row">'+f('org','Organization','text','placeholder="Sunrise Dental Group"')+'</div>'
+    +'<div class="g2 row">'+f('contactName','Contact name')+f('phone','Contact phone','tel')+'</div>'
+    +'<div class="g2 row">'+f('email','Contact email','email')+f('students','Number of students','number','min="0" max="999"')+'</div>'
+    +'<div class="g2 row">'+f('course','Course','text','placeholder="BLS, First Aid, CPR/AED"')+f('location','City or address')+'</div>'
+    +'<div class="row"><label>Notes<textarea id="gf_notes" rows="2"></textarea></label></div>'
+    +'<div class="remind" id="gf_rem"></div>'
+    +'<div class="acts"><button class="pri" id="gf_save">Save</button><button id="gf_cancel">Cancel</button><span class="msg" id="gf_msg"></span></div>';
+  const rem=()=>{ const d=document.getElementById('gf_date').value; document.getElementById('gf_rem').textContent=d?'🔁 Renewal reminder will be set for '+fmtYmd(addMonthsYmd(d,23))+' (23 months).':'Pick the class date.'; };
+  document.getElementById('gf_date').addEventListener('input',rem); rem();
+  document.getElementById('gf_cancel').onclick=closeGm;
+  document.getElementById('gf_save').onclick=async ev=>{
+    const v=k=>{ const el=document.getElementById('gf_'+k); return el?el.value.trim():''; };
+    const msg=document.getElementById('gf_msg');
+    if(!gpass()){ if(!v('pass')){ msg.textContent='Enter the team passcode.'; return; } sessionStorage.setItem('board_pass',v('pass')); }
+    const body={action:'add'}; ['date','time','org','contactName','email','phone','location','course','students','notes'].forEach(k=>body[k]=v(k));
+    ev.target.disabled=true; msg.style.color='var(--muted)'; msg.textContent='Saving';
+    try{
+      const r=await fetch(GROUP_API,{method:'POST',headers:{authorization:'Bearer '+gpass(),'content-type':'application/json'},body:JSON.stringify(body)});
+      if(r.status===401){ sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); }
+      const d=await r.json(); if(!d.ok) throw new Error(d.reason||'Not saved');
+      GROUPS.push(d.event); loadGroups(); showGroup(d.event, true);
+    }catch(err){ msg.style.color='var(--red)'; msg.textContent='Not saved: '+err.message; ev.target.disabled=false; }
+  };
+  document.getElementById('gm-scrim').classList.add('open');
+  setTimeout(()=>document.getElementById(gpass()?'gf_org':'gf_pass').focus(),30);
+}
+function showGroup(g, justSaved){
+  const r=g.reminder||{}, last=(r.log||[]).slice(-1)[0];
+  const state = r.state==='closed' ? (last&&last.action==='rebooked'?'Closed: rebooked':'Closed: not interested')
+    : '🔁 Renewal reminder: '+fmtYmd(r.nextAt)+(r.nextAt!==r.due?' (follow-up; first due '+fmtYmd(r.due)+')':'');
+  const line=(l,v)=>v?'<div style="font-size:13.5px;margin-top:5px"><b style="color:var(--muted);font-weight:700">'+l+'</b> '+v+'</div>':'';
+  document.getElementById('gm').innerHTML=(justSaved?'<div style="color:var(--green);font-weight:800;font-size:13px;margin-bottom:6px">✓ Saved</div>':'')
+    +'<h2>🏢 '+esc(g.org)+'</h2><p class="hint">'+(g.source==='calendar'?'From the Google Calendar. Change or delete it there.':'Group training')+'</p>'
+    +line('Class:',esc(fmtYmd(g.date))+(g.time?' at '+esc(fmtHm(g.time)):''))
+    +line('Course:',esc(g.course||'')) + line('Students:',g.students?String(g.students):'')
+    +line('Contact:',esc(g.contactName||'')) + line('Email:',g.email?'<a href="mailto:'+esc(g.email)+'">'+esc(g.email)+'</a>':'')
+    +line('Phone:',g.phone?'<a href="tel:'+esc(g.phone.replace(/[^\d+]/g,''))+'">'+esc(g.phone)+'</a>':'') + line('Where:',esc(g.location||''))
+    +(g.notes?'<div style="font-size:13px;margin-top:8px;white-space:pre-wrap;color:#444">'+esc(g.notes)+'</div>':'')
+    +'<div class="remind">'+state+'</div>'
+    +'<p class="hint" style="margin-top:10px">When it is due it shows at the top of Today and you get an email. Edit or delete it on the Group Training tab.</p>'
+    +'<div class="acts"><button class="pri" id="gs_ok">Done</button></div>';
+  document.getElementById('gs_ok').onclick=closeGm;
+  document.getElementById('gm-scrim').classList.add('open');
+}
+document.getElementById('add-grp').addEventListener('click', openAddGroup);
+loadGroups();
+
 load();
 </script>
 </body>

@@ -619,13 +619,14 @@ function renderToday(){
 }
 
 // ---------------------------------------------------------------------------
-// Group (on-site) training renewals, like CPR West Covina: log each training on the
-// Group Training tab; a reminder is set 23 months later (cards expire at 24). Due
+// Group (on-site) training renewals, like CPR West Covina: any event on the CPR Syndicate
+// calendar with "On-site", "Onsite" or "Group training" in its title gets a reminder 23 months
+// later (cards expire at 24); classes not on the calendar can be added by hand. Due
 // reminders show as a yellow notice on Today with Rebooked / Contacted / Not interested,
 // and the daily job emails the business inbox once. Data: cpr-syndicate-renewals /api/group.
-let GROUPS = [], GROUP_ERR = '';
+let GROUPS = [], GROUP_ERR = '', GROUP_SYNC = null;
 async function loadGroups(){
-  try{ const r=await fetch(`${API}/api/group`,{headers:{authorization:'Bearer '+pass()}}); const d=await r.json(); GROUPS=d.events||[]; GROUP_ERR=r.ok?'':(d.error||'HTTP '+r.status); }
+  try{ const r=await fetch(`${API}/api/group`,{headers:{authorization:'Bearer '+pass()}}); const d=await r.json(); GROUPS=d.events||[]; GROUP_SYNC=d.sync||null; GROUP_ERR=r.ok?'':(d.error||'HTTP '+r.status); }
   catch(e){ GROUPS=[]; GROUP_ERR=e.message; }
 }
 async function groupCall(payload){
@@ -648,11 +649,10 @@ function groupNotice(){
 function wireGroupNotice(){
   document.querySelectorAll('[data-gact]').forEach(b=>b.onclick=async()=>{
     const act=b.dataset.gact, e=GROUPS.find(x=>x.id===b.dataset.gid); if(!e) return;
-    const ask={rebooked:'Mark as rebooked? You can log their new training next, which starts the next 23-month reminder.',contacted:'Mark as contacted? It comes back in 7 days if still open.',not_interested:'Mark as not interested? The reminder closes.'}[act];
+    const ask={rebooked:'Mark as rebooked? Then add their new class, which starts the next 23-month reminder.',contacted:'Mark as contacted? It comes back in 7 days if still open.',not_interested:'Mark as not interested? The reminder closes.'}[act];
     if(!confirm(ask)) return; b.disabled=true;
     try{ await groupCall({action:act,id:e.id}); await loadGroups();
-      if(act==='rebooked'){ if(VIEW!=='group'){ alert('Saved. Log their new training on the Group Training tab to start the next reminder.'); render(); } else { render(); openGroupForm({...e,id:'',date:'',notes:''}); } }
-      else render(); }
+      render(); if(act==='rebooked') alert('Saved. Add their new class with + Add group training (or on the calendar) to start the next 23-month reminder.'); }
     catch(err){ alert('Not saved: '+err.message); b.disabled=false; }
   });
 }
@@ -660,7 +660,7 @@ function openGroupForm(e){
   const f=document.getElementById('gform'); if(!f) return;
   f.classList.add('open'); f.dataset.id=e&&e.id||'';
   const set=(k,v)=>{ const el=document.getElementById('g_'+k); if(el) el.value=v==null?'':v; };
-  ['date','org','contactName','email','phone','location','course','students','notes'].forEach(k=>set(k,e?e[k]:''));
+  ['date','time','org','contactName','email','phone','location','course','students','notes'].forEach(k=>set(k,e?e[k]:''));
   document.getElementById('gformTitle').textContent=e&&e.id?'Edit group training':'Add group training';
   document.getElementById('gMsg').textContent=''; f.scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -670,30 +670,31 @@ function renderGroup(){
   const list=GROUPS.slice().sort((a,b)=>b.date.localeCompare(a.date));
   const open=GROUPS.filter(e=>e.reminder&&e.reminder.state==='open').length;
   const field=(k,l,type='text',span=1)=>`<label style="grid-column:span ${span}">${l}<input id="g_${k}" type="${type}"${type==='number'?' min="0" max="999"':''}></label>`;
-  document.getElementById('content').innerHTML=(GROUP_ERR?`<div class="warn">Could not load group trainings: ${esc(GROUP_ERR)}</div>`:'')+groupNotice()+
+  document.getElementById('content').innerHTML=(GROUP_ERR?`<div class="warn">Could not load group trainings: ${esc(GROUP_ERR)}</div>`:'')+(GROUP_SYNC&&GROUP_SYNC.error?`<div class="warn">Could not read the calendar just now (${esc(GROUP_SYNC.error)}). Showing the last saved list.</div>`:'')+groupNotice()+
    `<div class="scoreboard">
       <div class="stat purple"><div class="l">Group trainings logged</div><div class="v">${GROUPS.length}</div><div class="d">on-site and group classes</div></div>
       <div class="stat"><div class="l">Renewal reminders open</div><div class="v">${open}</div><div class="d">each due 23 months after the training</div></div>
       <div class="stat good"><div class="l">Due now</div><div class="v">${groupDue().length}</div><div class="d">shown on Today and emailed once</div></div>
       <div class="stat"><div class="l">Students trained</div><div class="v">${GROUPS.reduce((s,e)=>s+(e.students||0),0)}</div><div class="d">across all group trainings</div></div>
     </div>
-    <div style="margin-bottom:12px"><button class="btn pri" id="gAdd">+ Add group training</button> <span class="sub">Log every on-site or group class. The renewal reminder is set automatically.</span></div>
+    <div class="tablewrap" style="padding:12px 16px;margin-bottom:12px;font-size:13.5px;line-height:1.5"><b>How to add one:</b> click <b>+ Add group training</b> here or on the Schedule tab. Or put the class on the Google Calendar with <b>On-site</b>, <b>Onsite</b> or <b>Group training</b> in the title (like <i>On-site training - Sunrise Dental</i>, with the contact's name, email, phone and number of students in the description): it shows up here on its own. Either way the renewal reminder is set 23 months later.</div>
+    <div style="margin-bottom:12px"><button class="btn pri" id="gAdd">+ Add group training</button></div>
     <div class="gform" id="gform"><b id="gformTitle">Add group training</b>
-      <div class="grid" style="margin-top:10px">${field('date','Training date','date')}${field('org','Organization','text',2)}${field('students','Students','number')}
+      <div class="grid" style="margin-top:10px">${field('date','Training date','date')}${field('time','Start time','time')}${field('org','Organization','text',2)}${field('students','Students','number')}
       ${field('contactName','Contact name')}${field('email','Contact email','email')}${field('phone','Contact phone','tel')}${field('location','City or location')}
       ${field('course','Course (BLS, First Aid...)','text',2)}<label style="grid-column:span 2">Notes<textarea id="g_notes" rows="2"></textarea></label></div>
       <div class="btns" style="margin-top:10px;display:flex;gap:8px"><button class="btn pri" id="gSave">Save</button><button class="btn" id="gCancel">Cancel</button><span id="gMsg" style="font-weight:700;align-self:center"></span></div></div>
     <div class="tablewrap"><table><thead><tr><th>Training date</th><th>Organization</th><th>Contact</th><th>Course</th><th>Students</th><th>Renewal reminder</th><th></th></tr></thead><tbody>
     ${list.length?list.map(e=>{const r=e.reminder||{}; const st=r.state==='closed'?((r.log||[]).slice(-1)[0]||{}).action:'open';
       const label=st==='rebooked'?'Rebooked':st==='not_interested'?'Not interested':r.nextAt<=TODAY?`<b style="color:#B45309">Due now</b>`:`${esc(fmtDate(r.nextAt))}`;
-      return `<tr><td>${esc(fmtDate(e.date))}</td><td><b>${esc(e.org)}</b>${e.notes?`<div class="sub" style="white-space:normal;max-width:260px">${esc(e.notes)}</div>`:''}</td><td>${esc(e.contactName||'')}${e.email?`<br><a href="mailto:${esc(e.email)}" style="color:var(--purple);text-decoration:none">${esc(e.email)}</a>`:''}${e.phone?`<br>${esc(e.phone)}`:''}</td><td>${esc(e.course||'')}</td><td>${e.students||''}</td><td>${label}</td>
-        <td><button class="btn" data-gedit="${esc(e.id)}">Edit</button> <button class="btn" data-gdel="${esc(e.id)}">Delete</button></td></tr>`;}).join(''):'<tr><td colspan="7" class="empty">No group trainings logged yet. Click Add group training.</td></tr>'}
+      return `<tr><td>${esc(fmtDate(e.date))}${e.time?`<div class="sub">${esc(e.time)}</div>`:''}</td><td><b>${esc(e.org)}</b>${e.notes?`<div class="sub" style="white-space:normal;max-width:260px">${esc(e.notes)}</div>`:''}</td><td>${esc(e.contactName||'')}${e.email?`<br><a href="mailto:${esc(e.email)}" style="color:var(--purple);text-decoration:none">${esc(e.email)}</a>`:''}${e.phone?`<br>${esc(e.phone)}`:''}</td><td>${esc(e.course||'')}</td><td>${e.students||''}</td><td>${label}</td>
+        <td>${e.source==='calendar'?`<a class="btn" href="${esc(e.calLink||'#')}" target="_blank" rel="noopener" title="Change or delete it on the calendar">📅 On calendar</a>`:`<button class="btn" data-gedit="${esc(e.id)}">Edit</button> <button class="btn" data-gdel="${esc(e.id)}">Delete</button>`}</td></tr>`;}).join(''):'<tr><td colspan="7" class="empty">No group trainings yet. Click + Add group training.</td></tr>'}
     </tbody></table></div>`;
   document.getElementById('gAdd').onclick=()=>openGroupForm(null);
   document.getElementById('gCancel').onclick=()=>document.getElementById('gform').classList.remove('open');
   document.getElementById('gSave').onclick=async(ev)=>{
     const f=document.getElementById('gform'), id=f.dataset.id, val=k=>document.getElementById('g_'+k).value;
-    const payload={action:id?'update':'add',id:id||undefined}; ['date','org','contactName','email','phone','location','course','students','notes'].forEach(k=>payload[k]=val(k));
+    const payload={action:id?'update':'add',id:id||undefined}; ['date','time','org','contactName','email','phone','location','course','students','notes'].forEach(k=>payload[k]=val(k));
     ev.target.disabled=true; document.getElementById('gMsg').textContent='Saving';
     try{ const d=await groupCall(payload); await loadGroups(); render(); if(!id) alert(`Saved. Renewal reminder set for ${fmtDate(d.event.reminder.due)}.`); }
     catch(err){ document.getElementById('gMsg').textContent='Not saved: '+err.message; ev.target.disabled=false; }
