@@ -198,15 +198,24 @@ function rowHtml(c,i){
 
 const STATUS = { paid:'Paid', unpaid:'Started checkout, never paid', cancelled:'Paid, then cancelled', refunded:'Refunded', moved:'Replaced by a newer booking (reschedule or new price)' };
 const LEAD_TOUCH = h => ({24:'1st',48:'2nd',96:'3rd',168:'final'}[h]||'') ;
+// Course kind for the expired-email rule (BLS and Heartsaver only, like the server).
+function certKind(t){ t=String(t||'').toLowerCase(); if(t.includes('red cross')||t.includes('redcross')) return 'rc'; if(t.includes('instructor')) return 'instructor'; if(t.includes('heartsaver')) return 'hs'; if(t.includes('acls')) return 'acls'; if(t.includes('pals')) return 'pals'; if(t.includes('bls')) return 'bls'; return 'other'; }
+const certOf = c => (c.rnw&&c.rnw.cert) || (c.old&&c.old.cert) || ((c.b||[]).find(x=>x.s==='paid')||{}).c || '';
+const isExpired = c => !!(c.exp && c.exp < TODAY);
 function renewalLine(c){
   const r=c.rnw;
   if(c.optout) return 'Unsubscribed from emails';
   if(r && r.renewed) return 'Renewed';
   if(!r && (c.src||[]).includes('rc')) return 'Sent by the Rancho Cucamonga booking system';
   if(r && r.board) return `Closed on the board (${esc(r.board)})`;
+  if(isExpired(c)){
+    if(c.pd) return `Expired email sent ${fmtDate(c.pd)}`;
+    const k=certKind(certOf(c));
+    if(k==='bls'||k==='hs') return `Expired ${fmtDate(c.exp)}. Expired email queued (25 a day, most recently expired first)`;
+    return `Expired ${fmtDate(c.exp)}. No email: the booking site doesn't sell this course`;
+  }
   if(r && (r.last===0||r.last)) return r.last===0?'Day-of reminder sent':`${r.last}-day reminder sent`;
   if(c.exp){
-    if(c.exp<TODAY) return r?`Expired ${fmtDate(c.exp)}, no reminder sent`:`Not in renewal emails, expired ${fmtDate(c.exp)}`;
     const start=addDays(c.exp,-90);
     return start<=TODAY?'Due now, next reminder goes out automatically':`Reminders start ${fmtDate(start)}`;
   }
@@ -250,7 +259,7 @@ function openCard(c){
     </div>
     <div class="sec"><h4>History</h4><div class="tl">${ev||'<div class="ev"><div class="s">Nothing on file</div></div>'}</div></div>
     <div class="sec"><h4>Actions</h4><div class="acts">
-      <button class="btn pri" id="remindBtn">Send renewal reminder</button>
+      <button class="btn pri" id="remindBtn">${isExpired(c)?'Send expired email':'Send renewal reminder'}</button>
       <a class="btn" href="mailto:${esc(c.e)}">Email</a>${tel?`<a class="btn" href="tel:${esc(tel)}">Call</a><a class="btn" href="sms:${esc(tel)}">Text</a>`:''}
     </div><div id="remindBox"></div></div>`;
   document.getElementById('cardwrap').classList.add('open');
@@ -273,7 +282,7 @@ async function remindCheck(c){
     const d=await remindCall(c.e,true);
     if(!d.ok){ box.innerHTML=`<div class="remind no"><b>Not sent.</b> ${esc(d.reason||d.error||'Could not check')}</div>`; btn.disabled=false; return; }
     remindPreview=d.html||'';
-    box.innerHTML=`<div class="remind ok"><b>Ready to send to ${esc(d.email)}</b><br>Subject: ${esc(d.subject)}<br>Certification expires ${esc(fmtDate(d.expires))} (${d.days===0?'today':d.days+' days'}). Includes code RENEW25 and the booking link.
+    box.innerHTML=`<div class="remind ok"><b>Ready to send to ${esc(d.email)}</b><br>Subject: ${esc(d.subject)}<br>${d.kind==='pastdue'?`Certification expired ${esc(fmtDate(d.expires))}. Goes once per student.`:`Certification expires ${esc(fmtDate(d.expires))} (${d.days===0?'today':d.days+' days'}).`} ${d.promo?`Includes code ${esc(d.promo)} and the booking link.`:'Includes the booking link.'}
       <div class="btns"><button class="btn pri" id="remindSend">Send now</button><button class="btn" id="remindPrev">Preview email</button><button class="btn" id="remindCancel">Cancel</button></div></div>`;
     document.getElementById('remindPrev').onclick=()=>{const w=window.open('','_blank');if(w){w.document.open();w.document.write(remindPreview);w.document.close();}};
     document.getElementById('remindCancel').onclick=()=>{box.innerHTML='';btn.disabled=false;};
