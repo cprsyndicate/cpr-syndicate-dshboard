@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="auth.js"></script>
+
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CPR Syndicate · Leads</title>
@@ -59,7 +61,7 @@
 <div class="wrap"><div id="content"></div></div>
 
 <script>
-const API = 'https://cpr-syndicate-renewals.vercel.app';
+const API = window.SYN_API;
 const COLS = {
   leads: [
     {k:'new',label:'New',c:'#9CA3AF'},{k:'email1',label:'Email 1',c:'#2874A6'},{k:'email2',label:'Email 2',c:'#16A085'},
@@ -68,7 +70,7 @@ const COLS = {
 };
 let DATA = { leads:[] };   // the old renewals board moved to the Renewals tab
 let board = 'leads';
-function pass(){ return sessionStorage.getItem('board_pass') || ''; }
+function pass(){ return sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : ''); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 async function load(){
@@ -126,6 +128,7 @@ function wire(){
   });
 }
 function gate(err){
+  if (window.SYN_ON_VERCEL) return synSignedOut(); // signed-in address: no passcode box
   document.getElementById('content').innerHTML=`<div class="gate"><h2>🔒 Leads</h2><p>Enter the team passcode to view live leads.</p>`
     +`<input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${err?`<div class="err">${err}</div>`:''}</div>`;
   const submit=()=>{ const v=document.getElementById('pc').value.trim(); if(v){ sessionStorage.setItem('board_pass',v); load(); } };

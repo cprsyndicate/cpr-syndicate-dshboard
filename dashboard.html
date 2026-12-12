@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="auth.js"></script>
+
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CPR Syndicate — Dashboard</title>
+<title>CPR Syndicate · Dashboard</title>
 <style>
   /* CPR Syndicate team dashboard shell: sidebar + one iframe per tab (pages live next to this file). */
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -168,11 +170,14 @@
   <button class="nav-item" data-view="tools"><span class="icon">🧰</span> Tools</button>
   <span class="nav-label">System</span>
   <button class="nav-item" data-view="automations"><span class="icon">⚡</span> Automations</button>
+  <button class="nav-item" data-view="sop"><span class="icon">📘</span> SOP</button>
+  <button class="nav-item" data-view="team" id="nav-team" style="display:none"><span class="icon">🔑</span> Team</button>
   <div class="sidebar-footer">
     <div class="avatar-row">
-      <div class="avatar">CS</div>
-      <div class="avatar-info"><div class="name">Syndicate Admin</div><div class="role">Owner</div></div>
+      <div class="avatar" id="me-initials">CS</div>
+      <div class="avatar-info"><div class="name" id="me-name">CPR Syndicate</div><div class="role" id="me-role">Team dashboard</div></div>
     </div>
+    <button id="sign-out" style="display:none;margin:4px 8px 0;border:none;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:0">Sign out</button>
   </div>
 </aside>
 
@@ -237,6 +242,16 @@
       <iframe src="jobs.html?embed=1" loading="lazy" title="Automations" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
+    <!-- ============ TEAM (owners only: who can sign in, invites, sign out everywhere) ============ -->
+    <section class="view" id="view-team" style="margin:-22px -26px -40px;">
+      <iframe data-src="team.html?embed=1" title="Team" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    </section>
+
+    <!-- ============ SOP (CPR Syndicate SOPs, card grid + category filter; files private behind the passcode) ============ -->
+    <section class="view" id="view-sop" style="margin:-22px -26px -40px;">
+      <iframe src="sop.html?embed=1" loading="lazy" title="SOP" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    </section>
+
     <!-- ============ COMPLIANCE (opened from Tools: AI instructor-compliance app) ============ -->
     <!-- Deployed on Vercel. The app requires a password (cookie login) since it holds
          instructor HR data; the embed shows the login form on first load, then the dashboard. -->
@@ -294,7 +309,7 @@
         <div class="tools-group">
           <h2>Referrals</h2>
           <div class="tools-grid">
-            <a class="tool-card" href="https://cpr-syndicate-referrals.vercel.app/referrals" target="_blank" rel="noopener">
+            <a class="tool-card owner-only" href="https://cpr-syndicate-referrals.vercel.app/referrals" target="_blank" rel="noopener">
               <div class="tool-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg></div>
               <div class="tool-name">Referral Admin</div>
               <div class="tool-desc">Approve and pay referrers</div>
@@ -327,6 +342,8 @@ const titles = {
   analytics:['Analytics','Bookings by course, location, day and hour'],
   tools:['Tools','Every Syndicate app, one click away'],
   automations:['Automations','Every automatic job, and whether it ran on time'],
+  sop:['SOP','How we do things, step by step: CPR Syndicate SOPs'],
+  team:['Team','Who can sign in to this dashboard, and their invites'],
   // opened from Tools (no sidebar item of their own)
   atlas:['Atlas','Monthly listing verification, screenshots per city and course'],
   compliance:['Compliance','AI audit of instructor class transcripts'],
@@ -357,9 +374,9 @@ window.addEventListener('message', e => {
 
 // Sidebar counts (CPR West Covina parity). Need the team passcode, which the Today tab stores
 // for this browser tab; refreshed every 10 minutes and as soon as the passcode is entered.
-const API = 'https://cpr-syndicate-renewals.vercel.app';
+const API = window.SYN_API;
 async function loadBadges(){
-  const pass = sessionStorage.getItem('board_pass'); if(!pass) return;
+  const pass = sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : ''); if(!pass) return;
   const set = (id, n, tip) => { const el=document.getElementById(id); if(!el) return; el.textContent = n>0 ? String(n) : ''; if(tip) el.title = tip; };
   try{
     const b = await (await fetch(`${API}/api/board?pass=${encodeURIComponent(pass)}`)).json();
@@ -374,6 +391,33 @@ async function loadBadges(){
   }catch(e){}
 }
 window.addEventListener('storage', e => { if(e.key==='board_pass' && e.newValue) loadBadges(); });
+
+// Who is signed in (personal logins, owner 2026-12-12). Owners get the Team tab; staff do not see
+// Analytics or referral payouts (same split as CPR West Covina).
+async function loadMe(){
+  if(!window.SYN_ON_VERCEL) return;
+  try{
+    const r = await fetch('/api/auth?a=me', { headers:{ authorization:'Bearer session' } });
+    if(r.status===401) return synSignedOut();
+    const me = await r.json();
+    const label = me.name || me.email;
+    document.getElementById('me-name').textContent = label;
+    document.getElementById('me-role').textContent = me.role==='owner' ? 'Owner' : 'Staff';
+    document.getElementById('me-initials').textContent = String(label).split(/[\s@.]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('') || 'CS';
+    document.getElementById('sign-out').style.display = 'inline-block';
+    if(me.role==='owner') document.getElementById('nav-team').style.display = '';
+    else {
+      const an = document.querySelector('.nav-item[data-view="analytics"]'); if(an) an.style.display = 'none';
+      document.querySelectorAll('.owner-only').forEach(el => el.style.display = 'none');
+      const lbl = [...document.querySelectorAll('.nav-label')].find(x => x.textContent.trim()==='Insights'); if(lbl) lbl.style.display = 'none';
+    }
+  }catch(e){}
+}
+document.getElementById('sign-out').addEventListener('click', async () => {
+  try{ await fetch('/api/auth?a=logout', { method:'POST', headers:{ authorization:'Bearer session' } }); }catch(e){}
+  location.href = '/login.html';
+});
+loadMe();
 loadBadges(); setInterval(loadBadges, 10*60*1000);
 </script>
 </body>

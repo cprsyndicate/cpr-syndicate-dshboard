@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="auth.js"></script>
+
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CPR Syndicate — Disputes</title>
@@ -63,8 +65,8 @@
 </div>
 
 <script>
-const API = 'https://cpr-syndicate-renewals.vercel.app';
-function pass(){ return sessionStorage.getItem('board_pass') || ''; }
+const API = window.SYN_API;
+function pass(){ return sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : ''); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 async function run(){
@@ -86,6 +88,7 @@ async function run(){
   }catch(e){ viewer.style.display='none'; err.textContent=e.message; err.style.display='block'; }
 }
 function gate(errMsg){
+  if (window.SYN_ON_VERCEL) return synSignedOut(); // signed-in address: no passcode box
   document.getElementById('content').innerHTML=`<div class="gate"><h2>🔒 Disputes</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${errMsg?`<div class="err">${esc(errMsg)}</div>`:''}</div>`;
   const submit=()=>{const v=document.getElementById('pc').value.trim();if(v){sessionStorage.setItem('board_pass',v);location.reload();}};
   document.getElementById('go').onclick=submit; document.getElementById('pc').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});

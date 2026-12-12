@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="auth.js"></script>
+
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CPR Syndicate — Master Schedule (all timezones, one clock)</title>
@@ -1021,10 +1023,10 @@ if (new URLSearchParams(location.search).get('embed')) document.body.classList.a
    are picked up automatically too. Due reminders also show on Today and are emailed.
    API: cpr-syndicate-renewals /api/group, team passcode (same one the Today tab asks for).
    ============================================================ */
-const GROUP_API = 'https://cpr-syndicate-renewals.vercel.app/api/group';
+const GROUP_API = window.SYN_API + '/api/group';
 const GROUP_TITLE = /\bon-?\s?site\b|group\s*training/i;
 let GROUPS = [];
-const gpass = () => sessionStorage.getItem('board_pass') || '';
+const gpass = () => sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : '');
 const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function fmtYmd(d){ if(!d) return ''; const [y,m,dd]=d.split('-'); return MONS[+m-1]+' '+(+dd)+', '+y; }
 function fmtHm(t){ const [h,m]=t.split(':').map(Number); return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?'am':'pm'); }
@@ -1069,7 +1071,7 @@ function openAddGroup(){
     ev.target.disabled=true; msg.style.color='var(--muted)'; msg.textContent='Saving';
     try{
       const r=await fetch(GROUP_API,{method:'POST',headers:{authorization:'Bearer '+gpass(),'content-type':'application/json'},body:JSON.stringify(body)});
-      if(r.status===401){ sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); }
+      if(r.status===401){ if(window.SYN_ON_VERCEL) synSignedOut(); sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); }
       const d=await r.json(); if(!d.ok) throw new Error(d.reason||'Not saved');
       GROUPS.push(d.event); loadGroups(); showGroup(d.event, true);
     }catch(err){ msg.style.color='var(--red)'; msg.textContent='Not saved: '+err.message; ev.target.disabled=false; }
@@ -1105,7 +1107,7 @@ function showGroup(g, justSaved){
    23-month renewal reminder). Click a student's class: customer card, resend
    confirmation, reschedule, call, email. Tasks/events: renewals API /api/calitems.
    ============================================================ */
-const RENEWALS_API = 'https://cpr-syndicate-renewals.vercel.app';
+const RENEWALS_API = window.SYN_API;
 const ITEMS_API = RENEWALS_API + '/api/calitems';
 let ITEMS = [], BOOKING = null, WEEK_SESS = [];
 let FILTER = (()=>{ try{ return localStorage.getItem('syn_sched_filter')||'all'; }catch(e){ return 'all'; } })();
@@ -1212,7 +1214,7 @@ function passRowHtml(){ return gpass()?'':'<div class="row"><label>Team passcode
 function takePass(msg){ if(gpass()) return true; const el=document.getElementById('gf_pass'), v=el?el.value.trim():''; if(!v){ msg.style.color='var(--red)'; msg.textContent='Enter the team passcode.'; return false; } sessionStorage.setItem('board_pass',v); return true; }
 async function itemsCall(body){
   const r=await fetch(ITEMS_API,{method:'POST',headers:{authorization:'Bearer '+gpass(),'content-type':'application/json'},body:JSON.stringify(body)});
-  if(r.status===401){ sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); }
+  if(r.status===401){ if(window.SYN_ON_VERCEL) synSignedOut(); sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); }
   const d=await r.json(); if(!d.ok) throw new Error(d.reason||'Not saved'); return d;
 }
 async function toggleTask(id){
@@ -1321,7 +1323,7 @@ function showBookingActions(ev){
     const hm=new Intl.DateTimeFormat('en-GB',{timeZone:ev.tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(ev.start);
     const base={email:ev.email,date:dayKeyInTz(ev.start,ev.tz),time:hm,action:'cancel',by:'Dashboard'};
     const call=async body=>{ const r=await fetch(RENEWALS_API+'/api/booking-status',{method:'POST',headers:{authorization:'Bearer '+gpass(),'content-type':'application/json'},body:JSON.stringify(body)});
-      if(r.status===401){ sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); } return r.json(); };
+      if(r.status===401){ if(window.SYN_ON_VERCEL) synSignedOut(); sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); } return r.json(); };
     b.target.disabled=true; msg.style.color='var(--muted)'; msg.textContent='Checking';
     try{
       const d=await call({...base,dry:true}); if(!d.ok) throw new Error(d.reason||d.error||'Could not check');
@@ -1336,7 +1338,7 @@ function showBookingActions(ev){
     document.getElementById('ba_resend').onclick=async b=>{
       if(!takePass(msg)) return;
       const call=async dry=>{ const r=await fetch(RENEWALS_API+'/api/resend-confirmation',{method:'POST',headers:{authorization:'Bearer '+gpass(),'content-type':'application/json'},body:JSON.stringify({email:ev.email,dry})});
-        if(r.status===401){ sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); } return r.json(); };
+        if(r.status===401){ if(window.SYN_ON_VERCEL) synSignedOut(); sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); } return r.json(); };
       b.target.disabled=true; msg.style.color='var(--muted)'; msg.textContent='Checking';
       try{
         const d=await call(true); if(!d.ok) throw new Error(d.reason||d.error||'Could not check');

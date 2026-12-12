@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="auth.js"></script>
+
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CPR Syndicate — Atlas</title>
@@ -163,9 +165,9 @@
 </div>
 
 <script>
-const API = 'https://cpr-syndicate-renewals.vercel.app';
+const API = window.SYN_API;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-function pass(){ return sessionStorage.getItem('board_pass') || ''; }
+function pass(){ return sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : ''); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 /* ── month state: {y,m} ints only, never new Date("YYYY-MM") ── */
@@ -570,6 +572,7 @@ function unauth(){
   gate('Wrong passcode');
 }
 function gate(errMsg){
+  if (window.SYN_ON_VERCEL) return synSignedOut(); // signed-in address: no passcode box
   document.getElementById('content').innerHTML=`<div class="gate"><h2>🔒 Atlas</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${errMsg?`<div class="err">${esc(errMsg)}</div>`:''}</div>`;
   const submit=()=>{const v=document.getElementById('pc').value.trim();if(v){sessionStorage.setItem('board_pass',v);location.reload();}};
   document.getElementById('go').onclick=submit; document.getElementById('pc').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});

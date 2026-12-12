@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="auth.js"></script>
+
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CPR Syndicate: Students</title>
@@ -149,13 +151,13 @@
 // Customer cards: one per person, from /api/customers on cpr-syndicate-renewals
 // (booking app + Rancho Cucamonga + older imported list + Brevo email state).
 // Read-only. Mockup approved 2026-12-12: docs/mockups/syndicate-customer-card.html
-const API = 'https://cpr-syndicate-renewals.vercel.app';
+const API = window.SYN_API; // '' = /api via the dashboard proxy (auth.js)
 const GHL_LOCATION = 'DgUuNRdpEBVQgFzbKgH1'; // GHL sub-account the booking app writes contacts into
 const PER = 100;
 let ALL = [], COUNTS = {}, WARN = [], BOOKING = null, filter = 'all', loc = '', q = '', page = 0;
 const TODAY = new Date().toISOString().slice(0, 10);
 
-function pass(){ return sessionStorage.getItem('board_pass') || ''; }
+function pass(){ return sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : ''); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function fmtDate(d){ if(!d) return ''; const [y,m,dd]=String(d).slice(0,10).split('-'); return `${MON[+m-1]} ${+dd}, ${y}`; }
@@ -338,7 +340,7 @@ function openCard(c){
 let remindPreview='';
 async function remindCall(email,dry){
   const r=await fetch(`${API}/api/renewal-remind`,{method:'POST',headers:{authorization:'Bearer '+pass(),'content-type':'application/json'},body:JSON.stringify({email,dry})});
-  if(r.status===401) throw new Error('Wrong passcode, reload the page');
+  if(r.status===401){ if(window.SYN_ON_VERCEL) synSignedOut(); throw new Error('Wrong passcode, reload the page'); }
   return r.json();
 }
 async function remindCheck(c){
@@ -367,7 +369,7 @@ async function remindCheck(c){
 // phones (bookings never change), and Edit details (name / phone on their booking records).
 async function crmCall(payload){
   const r=await fetch(`${API}/api/crm`,{method:'POST',headers:{authorization:'Bearer '+pass(),'content-type':'application/json'},body:JSON.stringify(payload)});
-  if(r.status===401) throw new Error('Wrong passcode, reload the page');
+  if(r.status===401){ if(window.SYN_ON_VERCEL) synSignedOut(); throw new Error('Wrong passcode, reload the page'); }
   return r.json();
 }
 async function refreshAndOpen(email){
@@ -418,7 +420,7 @@ function editPanel(c){
 // the booking site to send it. Email only, the text message is not re-sent.
 async function confirmCall(email,dry){
   const r=await fetch(`${API}/api/resend-confirmation`,{method:'POST',headers:{authorization:'Bearer '+pass(),'content-type':'application/json'},body:JSON.stringify({email,dry})});
-  if(r.status===401) throw new Error('Wrong passcode, reload the page');
+  if(r.status===401){ if(window.SYN_ON_VERCEL) synSignedOut(); throw new Error('Wrong passcode, reload the page'); }
   return r.json();
 }
 async function confirmCheck(c){
@@ -485,6 +487,7 @@ function exportCsv(){
   const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([head.join(',')].concat(lines).join('\n')); a.download='cpr-syndicate-customers.csv'; a.click();
 }
 function gate(err){
+  if (window.SYN_ON_VERCEL) return synSignedOut(); // signed-in address: no passcode box
   document.getElementById('content').innerHTML=`<div class="gate"><h2>Students</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${err?`<div class="err">${esc(err)}</div>`:''}</div>`;
   const submit=()=>{const v=document.getElementById('pc').value.trim();if(v){sessionStorage.setItem('board_pass',v);load();}};
   document.getElementById('go').onclick=submit; document.getElementById('pc').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
@@ -638,7 +641,7 @@ async function loadGroups(){
 }
 async function groupCall(payload){
   const r=await fetch(`${API}/api/group`,{method:'POST',headers:{authorization:'Bearer '+pass(),'content-type':'application/json'},body:JSON.stringify(payload)});
-  if(r.status===401) throw new Error('Wrong passcode, reload the page');
+  if(r.status===401){ if(window.SYN_ON_VERCEL) synSignedOut(); throw new Error('Wrong passcode, reload the page'); }
   const d=await r.json(); if(!d.ok) throw new Error(d.reason||'Not saved'); return d;
 }
 function addMonthsYmd(ymd,n){ const [y,m,d]=ymd.split('-').map(Number); const t=new Date(Date.UTC(y,m-1+n,1)); const last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate(); t.setUTCDate(Math.min(d,last)); return t.toISOString().slice(0,10); }
@@ -717,7 +720,7 @@ function renderGroup(){
 // paid confirms an unpaid booking (refused if the seat is taken) and does what a Stripe payment does.
 async function bookingStatusCall(body){
   const r=await fetch(`${API}/api/booking-status`,{method:'POST',headers:{authorization:'Bearer '+pass(),'content-type':'application/json'},body:JSON.stringify(body)});
-  if(r.status===401) throw new Error('Wrong passcode, reload the page');
+  if(r.status===401){ if(window.SYN_ON_VERCEL) synSignedOut(); throw new Error('Wrong passcode, reload the page'); }
   return r.json();
 }
 async function bookingStatus(c,x,action,btn){

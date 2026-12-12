@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head>
+<script src="auth.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Automations · CPR Syndicate</title>
 <style>
   :root{--purple:#6D3BF5;--purple-dim:#EEEAFE;--purple-dim-2:#F4F1FF;--bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;
@@ -59,14 +61,14 @@
 </style></head><body>
 <div class="wrap" id="content"><div class="loading">Loading jobs…</div></div>
 <script>
-const API = 'https://cpr-syndicate-renewals.vercel.app';
+const API = window.SYN_API;
 const GROUPS = [
   ['laptop', 'Laptop: background agents', 'Only run while the Mac is awake and logged in'],
   ['claude', 'Laptop: Claude scheduled tasks', 'Run inside the Claude app, only while it is open'],
   ['cloud', 'Cloud: Vercel crons', 'Always on, laptop not needed'],
 ];
 const ORDER = {fail:0, late:1, run:2, ok:3, off:4, none:5};
-function pass(){ return sessionStorage.getItem('board_pass') || ''; }
+function pass(){ return sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : ''); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 let board = null, filter = 'All';
 
@@ -128,6 +130,7 @@ function render(){
 function setFilter(f){ filter = f; render(); }
 
 function gate(errMsg){
+  if (window.SYN_ON_VERCEL) return synSignedOut(); // signed-in address: no passcode box
   document.getElementById('content').innerHTML=`<div class="gate"><h2>🔒 Automations</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${errMsg?`<div class="err">${esc(errMsg)}</div>`:''}</div>`;
   const submit=()=>{const v=document.getElementById('pc').value.trim();if(v){sessionStorage.setItem('board_pass',v);document.getElementById('content').innerHTML='<div class="loading">Loading jobs…</div>';load();}};
   document.getElementById('go').onclick=submit; document.getElementById('pc').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
