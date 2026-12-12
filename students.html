@@ -179,6 +179,9 @@ async function load(){
     await loadGroups();
     ALL.forEach(c=>{ c._q=[c.n,c.e,c.p,c.loc,(c.b||[]).map(x=>x.c+' '+x.loc).join(' '),c.old&&c.old.cert].join(' ').toLowerCase(); });
     render();
+    // ?open=<email> (Schedule tab "Open customer card"): open that student's card
+    const openEmail=(new URLSearchParams(location.search).get('open')||'').trim().toLowerCase();
+    if(openEmail){ const c=ALL.find(x=>String(x.e||'').toLowerCase()===openEmail); if(c) openCard(c); else { q=openEmail; document.getElementById('search').value=openEmail; render(); } }
   }catch(e){ document.getElementById('content').innerHTML='<div class="empty">Could not load customers: '+esc(e.message)+'</div>'; }
 }
 

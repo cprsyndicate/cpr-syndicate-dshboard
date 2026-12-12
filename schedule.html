@@ -167,6 +167,41 @@
   .gm .acts .pri { background:var(--purple); border-color:var(--purple); color:#fff; }
   .gm .msg { font-size:12.5px; font-weight:700; }
   .gm .remind { margin-top:12px; background:#FFF6D6; border:1px solid #E9B949; border-radius:10px; padding:9px 12px; font-size:13px; color:#6B5314; font-weight:600; }
+  /* WC-parity calendar tools: Add menu, views, filters, tasks/events, week board */
+  .addwrap { position:relative; }
+  .addmenu { display:none; position:absolute; right:0; top:calc(100% + 6px); z-index:60; background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 10px 28px -10px rgba(0,0,0,.25); min-width:190px; overflow:hidden; }
+  .addmenu.open { display:block; }
+  .addmenu div { padding:10px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+  .addmenu div:hover { background:var(--purple-dim-2); color:var(--purple); }
+  .vswitch { display:inline-flex; background:var(--bg); border:1px solid var(--border); border-radius:9px; padding:2px; }
+  .vswitch button { border:none; background:transparent; font:inherit; font-size:12px; font-weight:700; padding:6px 11px; border-radius:7px; cursor:pointer; color:var(--muted); }
+  .vswitch button.active { background:#fff; color:var(--purple); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .fchips { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px; }
+  .fchip { font-size:12px; font-weight:700; padding:5px 11px; border-radius:100px; border:1px solid var(--border); background:#fff; cursor:pointer; color:var(--muted); }
+  .fchip.active { background:var(--purple); border-color:var(--purple); color:#fff; }
+  .mchip.task { background:#fff; color:var(--ink); border:1px solid var(--border); cursor:pointer; }
+  .mchip.task .tick { cursor:pointer; margin-right:3px; }
+  .mchip.task.done { color:var(--muted); text-decoration:line-through; }
+  .mchip.task.overdue { border-color:var(--red); color:var(--red); }
+  .mchip.ev { background:#E0F2FE; color:#0369A1; cursor:pointer; }
+  .tray { margin-top:12px; background:#fff; border:1px solid var(--border); border-radius:12px; padding:12px 14px; }
+  .tray h4 { margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .tray .mchip { font-size:12px; padding:5px 9px; margin-bottom:5px; white-space:normal; }
+  .wgrid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; padding:14px; }
+  .wcol { background:var(--bg); border:1px solid var(--border); border-radius:10px; min-height:420px; padding:7px; display:flex; flex-direction:column; gap:4px; cursor:copy; min-width:0; }
+  .wcol.today { border-color:var(--purple); box-shadow:0 0 0 1px var(--purple); }
+  .whead { font-size:11.5px; font-weight:800; display:flex; justify-content:space-between; cursor:pointer; padding:2px 2px 6px; border-bottom:1px solid var(--border); margin-bottom:3px; }
+  .whead:hover { color:var(--purple); }
+  .wcol .mchip { font-size:10.5px; padding:3px 6px; white-space:normal; line-height:1.3; }
+  .wcol .mchip.sess { cursor:pointer; }
+  .dayitems { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:0 0 10px; }
+  .dayitems .mchip { font-size:12px; padding:5px 9px; }
+  .evt { cursor:pointer; }
+  .gm .actbtns { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+  .gm .actbtns button, .gm .actbtns a { height:40px; display:flex; align-items:center; justify-content:center; gap:6px; border-radius:9px; border:1px solid var(--border); background:#fff; font:inherit; font-size:13px; font-weight:700; color:var(--ink); text-decoration:none; cursor:pointer; }
+  .gm .actbtns .pri { background:var(--purple); border-color:var(--purple); color:#fff; }
+  .gm select { display:block; width:100%; box-sizing:border-box; margin-top:3px; font:inherit; font-size:13.5px; border:1px solid var(--border); border-radius:8px; padding:8px 10px; background:#fff; }
+  .gm .del { margin-right:auto; color:var(--red) !important; border-color:var(--red) !important; }
   .kpi { display:flex; justify-content:space-between; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--border); }
   .kpi:last-child { border-bottom:none; }
   .kpi .l { font-size:12.5px; color:var(--muted); }
@@ -197,7 +232,9 @@
       </select>
     </span>
     <span class="ctl">Instructors <b id="shift-label" style="color:var(--ink)"></b></span>
-    <button class="add-grp" id="add-grp" title="Add an on-site or group class. A renewal reminder is set 23 months later.">+ Add group training</button>
+    <span class="vswitch" id="vswitch"><button data-cv="month" class="active">Month</button><button data-cv="week">Week</button><button data-cv="day">Day</button></span>
+    <span class="addwrap"><button class="add-grp" id="add-btn">➕ Add ▾</button>
+      <div class="addmenu" id="addmenu"><div data-add="booking">🎓 Booking</div><div data-add="task">✅ Task</div><div data-add="event">📌 Event</div><div data-add="group">🏢 Group training</div></div></span>
   </div>
 </header>
 
@@ -219,13 +256,18 @@
         <button class="icon-btn" id="btn-back" style="width:auto;padding:0 13px;font-size:12px;font-weight:700;">‹ Back to month</button>
       </div>
       <div id="cf-banner"></div>
+      <div class="fchips" id="fchips"></div>
+      <div class="dayitems" id="day-items" style="display:none"></div>
       <!-- MONTH -->
       <div class="board" id="month-board"><div class="mgrid" id="mgrid"></div></div>
+      <!-- WEEK -->
+      <div class="board" id="week-board" style="display:none;"><div class="wgrid" id="wgrid"></div></div>
       <!-- DAY (zoomed in) -->
       <div class="board" id="day-board" style="display:none;">
         <div class="board-head" id="board-head"></div>
         <div class="timeline"><div class="tl-grid" id="tl-grid"></div></div>
       </div>
+      <div class="tray" id="tray" style="display:none"><h4>Tasks with no date</h4><div id="tray-list"></div></div>
     </div>
 
     <aside class="panel">
@@ -341,7 +383,17 @@ async function fetchEvents(dayStart, dayEnd){
       const tz = LOC_TZ[p.location] || 'America/New_York';
       const start = new Date(e.start.dateTime);
       const end = e.end&&e.end.dateTime ? new Date(e.end.dateTime) : new Date(start.getTime()+courseDuration(p.course)*60000);
-      return { start, end, location:p.location, student:p.student, course:p.course, tz, zone:zoneOf(tz) };
+      // booking events carry "Student / Phone / Email / ... / Reschedule this student" lines
+      // (a few older ones are an HTML table, some have literal \n): normalize, then read by label
+      const raw = String(e.description||'');
+      const d = raw.replace(/\\n/g,'\n').replace(/<\/(td|th)>/gi,' ').replace(/<\/(tr|p|div|li)>|<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&nbsp;/g,' ');
+      const field = lab => ((d.match(new RegExp('^[ \\t]*'+lab+'[ \\t]*:?[ \\t]*(.+)$','im'))||[])[1]||'').trim();
+      const EM = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/, PH = /(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/;
+      const email = ((field('Email').match(EM)||d.match(EM)||[])[0]||'').toLowerCase();
+      const phone = ((field('Phone').match(PH)||[])[0]||'').trim();
+      const sname = field('Student').replace(PH,'').replace(/[·|,\s]+$/,'').trim();
+      const rlink = (raw.match(/https:\/\/booking\.cprsyndicate\.com\/reschedule\/[\w.~-]+/)||[])[0]||'';
+      return { start, end, location:p.location, student:(sname&&sname.length<60?sname:p.student), course:p.course, tz, zone:zoneOf(tz), email, phone, rlink };
     });
     return { ok:true, events:evs };
   } catch(err){ return {ok:false, reason:err.message}; }
@@ -608,6 +660,8 @@ async function load(){
   if (viewMode==='month'){
     const y=refDay.getFullYear(), m=refDay.getMonth();
     timeMin=new Date(y,m,1); timeMax=new Date(y,m+1,1); scope='this month';
+  } else if (viewMode==='week'){
+    timeMin=weekStartOf(refDay); timeMax=new Date(timeMin); timeMax.setDate(timeMax.getDate()+7); scope='this week';
   } else {
     // fetch a 7-day window so reschedule options can check future-day availability
     timeMin=new Date(refDay); timeMin.setHours(0,0,0,0);
@@ -631,7 +685,7 @@ async function load(){
   banner.innerHTML = res.ok ? '🟢 Live — '+events.length+' sessions pulled from Google Calendar for '+scope+'.' : msg;
   rerender();
 }
-function rerender(){ viewMode==='month' ? renderMonth() : render(); }
+function rerender(){ syncViewSwitch(); viewMode==='month' ? renderMonth() : viewMode==='week' ? renderWeek() : render(); renderTray(); }
 
 function dayKeyInTz(date, tz){
   const p={}; new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date).forEach(x=>p[x.type]=x.value);
@@ -644,6 +698,8 @@ function renderMonth(){
   document.getElementById('day-label').textContent = MONTHS[m]+' '+y;
   document.getElementById('month-board').style.display='';
   document.getElementById('day-board').style.display='none';
+  document.getElementById('week-board').style.display='none';
+  document.getElementById('day-items').style.display='none';
   document.getElementById('dayback').style.display='none';
   document.getElementById('cf-banner').style.display='none';
   hidePopover();
@@ -662,7 +718,7 @@ function renderMonth(){
   const grid=document.getElementById('mgrid'); grid.innerHTML='';
   ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{ const e=document.createElement('div'); e.className='mdow'; e.textContent=d; grid.appendChild(e); });
   const firstDow=new Date(y,m,1).getDay(), dim=new Date(y,m+1,0).getDate();
-  const byDay={}; events.forEach(ev=>{ const k=dayKeyInTz(ev.start,tz); (byDay[k]=byDay[k]||[]).push(ev); });
+  const byDay={}; events.filter(shown).forEach(ev=>{ const k=dayKeyInTz(ev.start,tz); (byDay[k]=byDay[k]||[]).push(ev); });
   const today=new Date();
   for(let i=0;i<firstDow;i++){ const e=document.createElement('div'); e.className='mcell empty'; grid.appendChild(e); }
   for(let day=1; day<=dim; day++){
@@ -675,8 +731,7 @@ function renderMonth(){
     let html='<div class="mdate"><span>'+day+'</span><span>'+(cf?'<span class="mcount" style="background:var(--red)">🔴 '+cf+'</span> ':'')+(list.length?'<span class="mcount">'+list.length+'</span>':'')+'</span></div>';
     list.slice(0,3).forEach(ev=>{ html+='<div class="mchip" style="background:var(--z-'+ev.zone+'-bg);color:var(--z-'+ev.zone+')">'+fmtInTz(ev.start,tz)+' '+esc(ev.location)+'</div>'; });
     if(list.length>3) html+='<div class="mchip" style="color:var(--muted)">+'+(list.length-3)+' more</div>';
-    GROUPS.filter(g=>g.date===key).forEach(g=>{ html+='<div class="mchip grp" data-grp="'+esc(g.id)+'" title="Group training">🏢 '+(g.time?esc(fmtHm(g.time))+' ':'')+esc(g.org)+'</div>'; });
-    GROUPS.filter(g=>g.reminder&&g.reminder.state==='open'&&g.reminder.nextAt===key).forEach(g=>{ html+='<div class="mchip rnw" data-grp="'+esc(g.id)+'" title="Renewal reminder">🔁 Renew: '+esc(g.org)+'</div>'; });
+    html+=extrasHtml(key);
     cell.innerHTML=html; grid.appendChild(cell);
   }
 
@@ -693,6 +748,8 @@ function render(){
   const tz = displayTz();
   document.getElementById('month-board').style.display='none';
   document.getElementById('day-board').style.display='';
+  document.getElementById('week-board').style.display='none';
+  renderDayItems();
   document.getElementById('dayback').style.display='';
   document.getElementById('stats-title').textContent='This day';
   document.getElementById('day-label').textContent = refDay.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
@@ -737,12 +794,12 @@ function render(){
 
   // pack overlapping events in each zone into side-by-side lanes
   const byZone={et:[],ct:[],mt:[],pt:[]};
-  events.forEach(e=> byZone[e.zone].push(e));
+  events.filter(shown).forEach(e=> byZone[e.zone].push(e));
   const packMap=new Map();
   Object.values(byZone).forEach(list=> packZone(list).forEach((v,k)=> packMap.set(k,v)));
 
   // place events
-  events.forEach(ev=>{
+  events.filter(shown).forEach(ev=>{
     const m = minutesInTz(ev.start, tz);
     const durMin = (ev.end-ev.start)/60000;
     const top = (m-startMin)*PX_PER_MIN;
@@ -765,6 +822,7 @@ function render(){
     const opts = conflict ? suggestSlots(ev, busy) : null;
     el.addEventListener('mouseenter', ()=> showPopover(el, ev, ii, opts, tz, sess, daySessions, busy));
     el.addEventListener('mouseleave', hidePopover);
+    el.addEventListener('click', ()=>{ hidePopover(); showBookingActions(ev); });
     cols[ev.zone].appendChild(el);
   });
 
@@ -942,13 +1000,13 @@ document.getElementById('tz-select').addEventListener('change', rerender);
 document.getElementById('conv-loc').addEventListener('change', renderConverter);
 document.getElementById('conv-time').addEventListener('input', renderConverter);
 // prev/next step by month in month view, by day when zoomed in
-document.getElementById('day-prev').addEventListener('click', ()=>{ viewMode==='month' ? refDay.setMonth(refDay.getMonth()-1) : refDay.setDate(refDay.getDate()-1); load(); });
-document.getElementById('day-next').addEventListener('click', ()=>{ viewMode==='month' ? refDay.setMonth(refDay.getMonth()+1) : refDay.setDate(refDay.getDate()+1); load(); });
+document.getElementById('day-prev').addEventListener('click', ()=>{ viewMode==='month' ? refDay.setMonth(refDay.getMonth()-1) : refDay.setDate(refDay.getDate()-(viewMode==='week'?7:1)); load(); });
+document.getElementById('day-next').addEventListener('click', ()=>{ viewMode==='month' ? refDay.setMonth(refDay.getMonth()+1) : refDay.setDate(refDay.getDate()+(viewMode==='week'?7:1)); load(); });
 document.getElementById('day-today').addEventListener('click', ()=>{ refDay = new Date(); load(); });
 document.getElementById('btn-back').addEventListener('click', ()=>{ viewMode='month'; load(); });
 // click a day in the month grid -> zoom into that day
 document.getElementById('mgrid').addEventListener('click', e=>{
-  const chip=e.target.closest('[data-grp]'); if(chip){ const g=GROUPS.find(x=>x.id===chip.dataset.grp); if(g) showGroup(g); return; }
+  if(extrasClick(e)) return;
   const cell=e.target.closest('.mcell'); if(!cell || cell.classList.contains('empty')) return;
   refDay = new Date(refDay.getFullYear(), refDay.getMonth(), +cell.dataset.day, 12, 0, 0);
   viewMode='day'; load();
@@ -973,8 +1031,14 @@ function fmtHm(t){ const [h,m]=t.split(':').map(Number); return (h%12||12)+(m?':
 function addMonthsYmd(ymd,n){ const [y,m,d]=ymd.split('-').map(Number); const t=new Date(Date.UTC(y,m-1+n,1)); const last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate(); t.setUTCDate(Math.min(d,last)); return t.toISOString().slice(0,10); }
 async function loadGroups(){
   if(!gpass()) return false;
-  try{ const r=await fetch(GROUP_API,{headers:{authorization:'Bearer '+gpass()}}); if(r.status===401) return false; const d=await r.json(); GROUPS=d.events||[]; if(viewMode==='month') renderMonth(); return true; }
-  catch(e){ return false; }
+  try{
+    const H={headers:{authorization:'Bearer '+gpass()}};
+    const [r,ri]=await Promise.all([fetch(GROUP_API,H), fetch(ITEMS_API,H)]);
+    if(r.status===401) return false;
+    const d=await r.json(); GROUPS=d.events||[];
+    if(ri.ok){ const di=await ri.json(); ITEMS=di.items||[]; if(di.booking) BOOKING=di.booking; }
+    rerender(); return true;
+  } catch(e){ return false; }
 }
 // the Today tab stores the passcode after this page has loaded: pick it up then
 window.addEventListener('storage', e=>{ if(e.key==='board_pass' && e.newValue) loadGroups(); });
@@ -1031,7 +1095,240 @@ function showGroup(g, justSaved){
   document.getElementById('gs_ok').onclick=closeGm;
   document.getElementById('gm-scrim').classList.add('open');
 }
-document.getElementById('add-grp').addEventListener('click', openAddGroup);
+
+
+/* ============================================================
+   CALENDAR TOOLS (CPR West Covina parity, owner 2026-12-12: "I need all those options")
+   Add menu: Booking / Task / Event / Group training. Month / Week / Day views. Course
+   filter chips. Tasks (tick on the calendar, overdue ones carried to today, undated ones
+   in "Tasks with no date"). Events (an On-site / Group training title also sets the
+   23-month renewal reminder). Click a student's class: customer card, resend
+   confirmation, reschedule, call, email. Tasks/events: renewals API /api/calitems.
+   ============================================================ */
+const RENEWALS_API = 'https://cpr-syndicate-renewals.vercel.app';
+const ITEMS_API = RENEWALS_API + '/api/calitems';
+let ITEMS = [], BOOKING = null, WEEK_SESS = [];
+let FILTER = (()=>{ try{ return localStorage.getItem('syn_sched_filter')||'all'; }catch(e){ return 'all'; } })();
+const FILTERS = [['all','All'],['bls','BLS'],['acls','ACLS'],['pals','PALS'],['heartsaver','Heartsaver'],['redcross','Red Cross']];
+function courseKey(c){ c=String(c||''); if(/acls/i.test(c)) return 'acls'; if(/pals/i.test(c)) return 'pals'; if(/heartsaver/i.test(c)) return 'heartsaver'; if(/red\s*cross|first aid/i.test(c)) return 'redcross'; if(/bls/i.test(c)) return 'bls'; return 'other'; }
+function shown(ev){ return FILTER==='all' || courseKey(ev.course)===FILTER; }
+function renderFilters(){ document.getElementById('fchips').innerHTML=FILTERS.map(([k,l])=>'<span class="fchip'+(FILTER===k?' active':'')+'" data-f="'+k+'">'+l+'</span>').join(''); }
+document.getElementById('fchips').addEventListener('click', e=>{ const c=e.target.closest('[data-f]'); if(!c) return; FILTER=c.dataset.f; try{ localStorage.setItem('syn_sched_filter',FILTER); }catch(err){} renderFilters(); rerender(); });
+renderFilters();
+
+function ymdLocal(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayYmd(){ return ymdLocal(new Date()); }
+function weekStartOf(d){ const x=new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()-x.getDay()); return x; }
+function syncViewSwitch(){ document.querySelectorAll('#vswitch [data-cv]').forEach(b=>b.classList.toggle('active', b.dataset.cv===viewMode)); }
+document.getElementById('vswitch').addEventListener('click', e=>{
+  const b=e.target.closest('[data-cv]'); if(!b || b.dataset.cv===viewMode) return;
+  if(viewMode==='month' && b.dataset.cv!=='month'){ const t=new Date(); refDay = (t.getMonth()===refDay.getMonth()&&t.getFullYear()===refDay.getFullYear()) ? new Date(t.getFullYear(),t.getMonth(),t.getDate(),12) : new Date(refDay.getFullYear(),refDay.getMonth(),1,12); }
+  viewMode=b.dataset.cv; load();
+});
+
+// ---- chips for tasks, events, group trainings and renewal reminders on one day ----
+function itemChip(it, showLate){
+  const tip=esc(it.title+(it.note?': '+it.note:''));
+  const tm=it.start?fmtHm(it.start)+' ':'';
+  if(it.kind==='task'){
+    const late=!it.done && it.date && it.date<todayYmd();
+    return '<div class="mchip task'+(it.done?' done':'')+(late?' overdue':'')+'" data-item="'+esc(it.id)+'" title="'+tip+'"><span class="tick" data-tick="'+esc(it.id)+'" title="'+(it.done?'Mark not done':'Mark done')+'">'+(it.done?'☑':'☐')+'</span>'+(late&&showLate?'('+esc(fmtYmd(it.date))+') ':'')+esc(tm)+esc(it.title)+'</div>';
+  }
+  return '<div class="mchip ev" data-item="'+esc(it.id)+'" title="'+tip+'">📌 '+esc(tm)+esc(it.title)+'</div>';
+}
+function extrasHtml(key){
+  let h='';
+  GROUPS.filter(g=>g.date===key && g.source!=='event').forEach(g=>{ h+='<div class="mchip grp" data-grp="'+esc(g.id)+'" title="Group training">🏢 '+(g.time?esc(fmtHm(g.time))+' ':'')+esc(g.org)+'</div>'; });
+  GROUPS.filter(g=>g.reminder&&g.reminder.state==='open'&&g.reminder.nextAt===key).forEach(g=>{ h+='<div class="mchip rnw" data-grp="'+esc(g.id)+'" title="Renewal reminder">🔁 Renew: '+esc(g.org)+'</div>'; });
+  ITEMS.filter(it=>it.date===key).sort((a,b)=>(a.start||'').localeCompare(b.start||'')).forEach(it=>{ h+=itemChip(it); });
+  if(key===todayYmd()) ITEMS.filter(it=>it.kind==='task'&&!it.done&&it.date&&it.date<key).forEach(it=>{ h+=itemChip(it,true); });
+  return h;
+}
+function extrasClick(e){
+  const t=e.target.closest('[data-tick]'); if(t){ e.stopPropagation(); toggleTask(t.dataset.tick); return true; }
+  const i=e.target.closest('[data-item]'); if(i){ const it=ITEMS.find(x=>x.id===i.dataset.item); if(it) openItemModal(it.kind,null,null,it); return true; }
+  const g=e.target.closest('[data-grp]'); if(g){ const x=GROUPS.find(y=>y.id===g.dataset.grp); if(x) showGroup(x); return true; }
+  const s=e.target.closest('[data-sess]'); if(s){ const ev=WEEK_SESS[+s.dataset.sess]; if(ev) showBookingActions(ev); return true; }
+  return false;
+}
+function renderTray(){
+  const tray=document.getElementById('tray'), list=ITEMS.filter(it=>it.kind==='task'&&!it.date).sort((a,b)=>(a.done?1:0)-(b.done?1:0));
+  if(!list.length){ tray.style.display='none'; return; }
+  tray.style.display=''; document.getElementById('tray-list').innerHTML=list.map(it=>itemChip(it)).join('');
+}
+document.getElementById('tray').addEventListener('click', e=>{ extrasClick(e); });
+function renderDayItems(){
+  const box=document.getElementById('day-items'), h=extrasHtml(ymdLocal(refDay));
+  box.style.display='';
+  box.innerHTML='<b style="font-size:12px;color:var(--muted)">This day:</b> '+(h||'<span style="font-size:12px;color:var(--muted)">no tasks or events</span>')+' <span class="fchip" data-quick="task">+ Task</span><span class="fchip" data-quick="event">+ Event</span>';
+}
+document.getElementById('day-items').addEventListener('click', e=>{ if(extrasClick(e)) return; const q=e.target.closest('[data-quick]'); if(q) openItemModal(q.dataset.quick, ymdLocal(refDay)); });
+
+// ---- WEEK view ----
+function renderWeek(){
+  const tz=displayTz(); hidePopover();
+  ['month-board','day-board','day-items','dayback','cf-banner'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('week-board').style.display='';
+  const ws=weekStartOf(refDay), we=new Date(ws); we.setDate(we.getDate()+6);
+  document.getElementById('day-label').textContent=MONS[ws.getMonth()]+' '+ws.getDate()+' to '+MONS[we.getMonth()]+' '+we.getDate()+', '+we.getFullYear();
+  document.getElementById('stats-title').textContent='This week';
+  document.getElementById('split-body').innerHTML='<div class="split-hint">Open a day to see how to split it across instructors.</div>';
+  const { sessions:wSessions } = assignInstructors(events); viewSessions=wSessions;
+  const cf=wSessions.filter(s=>s.instr<0).length;
+  document.getElementById('conflict-title').textContent='Conflicts ('+cf+')';
+  document.getElementById('conflict-body').innerHTML = cf ? '<div class="split-hint" style="color:var(--red);font-weight:700">'+cf+' overlaps this week. Open a day (click its name) for fixes.</div>' : '<div class="split-hint" style="color:var(--green);font-weight:700">✓ No overlaps this week.</div>';
+  WEEK_SESS=[]; const byDay={}; events.filter(shown).forEach(ev=>{ const k=dayKeyInTz(ev.start,tz); (byDay[k]=byDay[k]||[]).push(ev); });
+  const today=todayYmd(); let html='';
+  for(let i=0;i<7;i++){
+    const d=new Date(ws); d.setDate(ws.getDate()+i); const key=ymdLocal(d);
+    const list=(byDay[key]||[]).sort((a,b)=>a.start-b.start);
+    html+='<div class="wcol'+(key===today?' today':'')+'" data-wday="'+key+'" title="Click empty space to add an event"><div class="whead" data-open-day="'+key+'" title="Open this day"><span>'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i]+' '+d.getDate()+'</span>'+(list.length?'<span class="mcount">'+list.length+'</span>':'')+'</div>'+extrasHtml(key);
+    list.forEach(ev=>{ const idx=WEEK_SESS.push(ev)-1; html+='<div class="mchip sess" data-sess="'+idx+'" style="background:var(--z-'+ev.zone+'-bg);color:var(--z-'+ev.zone+')">'+fmtInTz(ev.start,tz)+' '+esc(ev.location)+(ev.student?'<br><span style="font-weight:500">'+esc(ev.student)+'</span>':'')+'</div>'; });
+    html+='</div>';
+  }
+  document.getElementById('wgrid').innerHTML=html;
+  document.getElementById('k-total').textContent=events.filter(shown).length;
+  renderConverter();
+}
+document.getElementById('wgrid').addEventListener('click', e=>{
+  if(extrasClick(e)) return;
+  const h=e.target.closest('[data-open-day]'); if(h){ const [y,m,d]=h.dataset.openDay.split('-').map(Number); refDay=new Date(y,m-1,d,12); viewMode='day'; load(); return; }
+  const col=e.target.closest('[data-wday]'); if(col && e.target===col) openItemModal('event', col.dataset.wday);
+});
+
+// ---- ADD menu ----
+document.getElementById('add-btn').addEventListener('click', e=>{ e.stopPropagation(); document.getElementById('addmenu').classList.toggle('open'); });
+document.addEventListener('click', ()=>document.getElementById('addmenu').classList.remove('open'));
+document.getElementById('addmenu').addEventListener('click', e=>{
+  const a=e.target.closest('[data-add]'); if(!a) return;
+  document.getElementById('addmenu').classList.remove('open');
+  const k=a.dataset.add;
+  if(k==='group') openAddGroup(); else if(k==='booking') openBookingModal(); else openItemModal(k, viewMode==='day'?ymdLocal(refDay):null);
+});
+
+// ---- shared helpers ----
+function passRowHtml(){ return gpass()?'':'<div class="row"><label>Team passcode<input id="gf_pass" type="password" autocomplete="current-password"></label></div>'; }
+function takePass(msg){ if(gpass()) return true; const el=document.getElementById('gf_pass'), v=el?el.value.trim():''; if(!v){ msg.style.color='var(--red)'; msg.textContent='Enter the team passcode.'; return false; } sessionStorage.setItem('board_pass',v); return true; }
+async function itemsCall(body){
+  const r=await fetch(ITEMS_API,{method:'POST',headers:{authorization:'Bearer '+gpass(),'content-type':'application/json'},body:JSON.stringify(body)});
+  if(r.status===401){ sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); }
+  const d=await r.json(); if(!d.ok) throw new Error(d.reason||'Not saved'); return d;
+}
+async function toggleTask(id){
+  if(!gpass()){ alert('Enter the team passcode first (open any Add form).'); return; }
+  const it=ITEMS.find(x=>x.id===id); if(it){ it.done=!it.done; rerender(); }
+  try{ await itemsCall({action:'toggle',id}); await loadGroups(); }catch(err){ if(it) it.done=!it.done; rerender(); alert('Not saved: '+err.message); }
+}
+
+// ---- TASK / EVENT form ----
+function openItemModal(kind, date, time, it){
+  const edit=!!it, v=it||{title:'',date:date||'',start:time||'',end:'',note:'',done:false};
+  if(!edit && kind==='event' && !v.date) v.date=todayYmd();
+  const f=(k,l,type,val,extra)=>'<label>'+l+'<input id="it_'+k+'" type="'+type+'" value="'+esc(val||'')+'" '+(extra||'')+'></label>';
+  document.getElementById('gm').innerHTML='<h2>'+(edit?'Edit ':'New ')+(kind==='task'?'task':'event')+'</h2><p class="hint">'
+    +(kind==='task'?'Shared with the team. Leave the date empty to keep it under Tasks with no date.':'Shows on the calendar for the whole team. Title it On-site or Group training to also set a renewal reminder 23 months later.')+'</p>'
+    +passRowHtml()
+    +'<div class="row">'+f('title','Title','text',v.title,'maxlength="200" placeholder="'+(kind==='task'?'e.g., Order AED pads':'e.g., Instructor meeting')+'"')+'</div>'
+    +'<div class="g2 row">'+f('date','Date'+(kind==='task'?' (optional)':''),'date',v.date)+'<div class="g2" style="gap:8px">'+f('start','Start','time',v.start)+f('end','End','time',v.end)+'</div></div>'
+    +'<div class="remind" id="it_grp" style="display:none"></div>'
+    +'<div class="row"><label>Note<textarea id="it_note" rows="3" maxlength="1000">'+esc(v.note||'')+'</textarea></label></div>'
+    +(kind==='task'&&edit?'<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;color:var(--ink)"><input type="checkbox" id="it_done" style="width:auto;margin:0"'+(v.done?' checked':'')+'> Done'+(v.done&&v.doneBy?' <span style="color:var(--muted);font-weight:500">('+esc(v.doneBy)+')</span>':'')+'</label>':'')
+    +'<div class="acts">'+(edit?'<button class="del" id="it_del">🗑 Delete</button>':'<span style="margin-right:auto"></span>')+'<button id="it_cancel">Cancel</button><button class="pri" id="it_save">Save</button></div><div class="msg" id="it_msg" style="margin-top:8px"></div>';
+  const msg=document.getElementById('it_msg');
+  const grpHint=()=>{ const el=document.getElementById('it_grp'); if(kind!=='event') return; const t=document.getElementById('it_title').value, d=document.getElementById('it_date').value;
+    if(GROUP_TITLE.test(t)&&d){ el.style.display=''; el.textContent='🔁 Group training: a renewal reminder will be set for '+fmtYmd(addMonthsYmd(d,23))+'. Put the contact name, email, phone and number of students in the note.'; } else el.style.display='none'; };
+  ['it_title','it_date'].forEach(id=>document.getElementById(id).addEventListener('input',grpHint)); grpHint();
+  document.getElementById('it_cancel').onclick=closeGm;
+  if(edit) document.getElementById('it_del').onclick=async()=>{
+    if(!confirm('Delete "'+v.title+'"?'+(kind==='event'&&GROUP_TITLE.test(v.title)?' Its open renewal reminder is removed too.':''))) return;
+    if(!takePass(msg)) return;
+    try{ await itemsCall({action:'delete',id:v.id}); closeGm(); await loadGroups(); }catch(err){ msg.style.color='var(--red)'; msg.textContent='Not deleted: '+err.message; }
+  };
+  document.getElementById('it_save').onclick=async ev=>{
+    if(!takePass(msg)) return;
+    const val=k=>document.getElementById('it_'+k).value.trim();
+    const body={action:edit?'update':'add', id:v.id, kind, title:val('title'), date:val('date'), start:val('start'), end:val('end'), note:document.getElementById('it_note').value};
+    const de=document.getElementById('it_done'); if(de) body.done=de.checked;
+    ev.target.disabled=true; msg.style.color='var(--muted)'; msg.textContent='Saving';
+    try{ const d=await itemsCall(body); closeGm(); await loadGroups(); if(d.group&&(d.group.added||d.group.moved)) alert('Saved. Renewal reminder set for '+fmtYmd(d.group.due)+'.'); }
+    catch(err){ msg.style.color='var(--red)'; msg.textContent='Not saved: '+err.message; ev.target.disabled=false; }
+  };
+  document.getElementById('gm-scrim').classList.add('open');
+  setTimeout(()=>document.getElementById(gpass()?'it_title':'gf_pass').focus(),30);
+}
+
+// ---- BOOKING: book a student on booking.cprsyndicate.com with their details filled in ----
+function b64url(o){ const bytes=new TextEncoder().encode(JSON.stringify(o)); let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b)); return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+async function openBookingModal(pre){
+  pre=pre||{};
+  if(!BOOKING && gpass()) await loadGroups();
+  const locs=(BOOKING&&BOOKING.locations)||[], crs=(BOOKING&&BOOKING.courses)||[];
+  const inp=(k,l,type,val)=>'<label>'+l+'<input id="bk_'+k+'" type="'+type+'" value="'+esc(val||'')+'"></label>';
+  document.getElementById('gm').innerHTML='<h2>🎓 Book a student</h2><p class="hint">Opens the booking page with the student filled in. Pick the day and time there and check out, or copy the link and text or email it to the student.</p>'
+    +passRowHtml()
+    +'<div class="g2 row">'+inp('first','First name','text',pre.first)+inp('last','Last name','text',pre.last)+'</div>'
+    +'<div class="g2 row">'+inp('email','Email','email',pre.email)+inp('phone','Phone','tel',pre.phone)+'</div>'
+    +(locs.length?'<div class="g2 row"><label>Location<select id="bk_loc"><option value="">Pick a location</option>'+locs.map(l=>'<option value="'+esc(l.id)+'"'+(l.id===pre.lid?' selected':'')+'>'+esc(l.name)+'</option>').join('')+'</select></label><label>Course<select id="bk_course"><option value="">Pick a course</option>'+crs.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===pre.cid?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label></div>'
+      :'<p class="hint row">Locations load after the team passcode is entered.</p>')
+    +'<div class="acts"><span style="margin-right:auto"></span><button id="bk_cancel">Cancel</button>'+(locs.length?'<button id="bk_copy">Copy link</button><button class="pri" id="bk_open">Open booking page</button>':'<button class="pri" id="bk_load">Continue</button>')+'</div><div class="msg" id="bk_msg" style="margin-top:8px"></div>';
+  const msg=document.getElementById('bk_msg'), val=k=>{ const el=document.getElementById('bk_'+k); return el?el.value.trim():''; };
+  const cur=()=>({first:val('first'),last:val('last'),email:val('email'),phone:val('phone'),lid:val('loc'),cid:val('course')});
+  document.getElementById('bk_cancel').onclick=closeGm;
+  if(!locs.length){
+    document.getElementById('bk_load').onclick=async()=>{ if(!takePass(msg)) return; msg.style.color='var(--muted)'; msg.textContent='Loading';
+      const ok=await loadGroups(); if(!ok||!BOOKING){ sessionStorage.removeItem('board_pass'); msg.style.color='var(--red)'; msg.textContent='Wrong passcode, or locations did not load.'; return; } openBookingModal(cur()); };
+    document.getElementById('gm-scrim').classList.add('open'); return;
+  }
+  const link=()=>{ const c=cur(); if(!c.lid||!c.cid){ msg.style.color='var(--red)'; msg.textContent='Pick a location and a course.'; return ''; }
+    const p={}; if(c.first) p.f=c.first; if(c.last) p.l=c.last; if(c.email) p.e=c.email; if(c.phone) p.p=c.phone;
+    return BOOKING.base+'/'+encodeURIComponent(c.lid)+'/'+encodeURIComponent(c.cid)+'?src=dashboard'+(Object.keys(p).length?'#p='+b64url(p):''); };
+  document.getElementById('bk_open').onclick=()=>{ const u=link(); if(u){ window.open(u,'_blank','noopener'); closeGm(); } };
+  document.getElementById('bk_copy').onclick=async()=>{ const u=link(); if(!u) return; try{ await navigator.clipboard.writeText(u); msg.style.color='var(--green)'; msg.textContent='Link copied. It opens the booking page with their details filled in.'; }catch(err){ msg.style.color='var(--ink)'; msg.textContent=u; } };
+  document.getElementById('gm-scrim').classList.add('open');
+  setTimeout(()=>{ const el=document.getElementById('bk_first'); if(el) el.focus(); },30);
+}
+
+// ---- BOOKING ACTIONS: click a student's class ----
+function openCustomerCard(email){
+  if(window.parent!==window){ window.parent.postMessage({type:'open-card',email},location.origin); closeGm(); }
+  else window.open('students.html?open='+encodeURIComponent(email),'_blank');
+}
+function showBookingActions(ev){
+  const tz=displayTz();
+  const day=ev.start.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:ev.tz});
+  const parts=String(ev.student||'').trim().split(/\s+/);
+  document.getElementById('gm').innerHTML='<h2>'+esc(ev.student||'Student')+'</h2><p class="hint">'+esc(day)+' · '+fmtInTz(ev.start,ev.tz)+' local ('+fmtInTz(ev.start,tz)+' '+esc(tzShort(tz))+')<br>'+esc(ev.location)+' · '+esc(ev.course||'')+'</p>'
+    +(ev.email||ev.phone?'<div style="font-size:13px">'+(ev.email?'✉️ '+esc(ev.email):'')+(ev.phone?'&nbsp; 📞 '+esc(ev.phone):'')+'</div>':'')
+    +passRowHtml()
+    +'<div class="actbtns">'
+    +(ev.email?'<button class="pri" id="ba_card">👤 Open customer card</button><button id="ba_resend">📧 Resend confirmation</button>':'')
+    +(ev.rlink?'<a href="'+esc(ev.rlink)+'" target="_blank" rel="noopener">🔄 Reschedule</a>':'')
+    +'<button id="ba_book">🎓 Book another class</button>'
+    +(ev.phone?'<a href="tel:'+esc(ev.phone.replace(/[^\d+]/g,''))+'">📞 Call</a>':'')
+    +(ev.email?'<a href="mailto:'+esc(ev.email)+'">✉️ Email</a>':'')
+    +'</div>'
+    +(ev.rlink?'<p class="hint" style="margin-top:12px">Reschedule opens this student\'s reschedule page. Enter the team code there to move a class within 24 hours or one that already passed.</p>':'')
+    +'<div class="msg" id="ba_msg" style="margin-top:8px"></div><div class="acts"><span style="margin-right:auto"></span><button class="pri" id="ba_close">Done</button></div>';
+  const msg=document.getElementById('ba_msg');
+  document.getElementById('ba_close').onclick=closeGm;
+  document.getElementById('ba_book').onclick=()=>openBookingModal({first:parts[0]||'',last:parts.slice(1).join(' '),email:ev.email,phone:ev.phone});
+  if(ev.email){
+    document.getElementById('ba_card').onclick=()=>openCustomerCard(ev.email);
+    document.getElementById('ba_resend').onclick=async b=>{
+      if(!takePass(msg)) return;
+      const call=async dry=>{ const r=await fetch(RENEWALS_API+'/api/resend-confirmation',{method:'POST',headers:{authorization:'Bearer '+gpass(),'content-type':'application/json'},body:JSON.stringify({email:ev.email,dry})});
+        if(r.status===401){ sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); } return r.json(); };
+      b.target.disabled=true; msg.style.color='var(--muted)'; msg.textContent='Checking';
+      try{
+        const d=await call(true); if(!d.ok) throw new Error(d.reason||d.error||'Could not check');
+        if(!confirm('Resend the confirmation email to '+d.to+'?\n\nClass: '+d.classLabel+'\nSame email they got when they paid, with their reschedule link. Email only, no text.')){ msg.textContent=''; b.target.disabled=false; return; }
+        msg.textContent='Sending'; const s2=await call(false); if(!s2.ok) throw new Error(s2.reason||s2.error||'Not sent');
+        msg.style.color='var(--green)'; msg.textContent='✓ Confirmation sent to '+d.to+'.';
+      }catch(err){ msg.style.color='var(--red)'; msg.textContent='Not sent: '+err.message; b.target.disabled=false; }
+    };
+  }
+  document.getElementById('gm-scrim').classList.add('open');
+}
 loadGroups();
 
 load();

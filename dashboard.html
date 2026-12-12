@@ -660,6 +660,13 @@ document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('clic
   // the schedule tab brings its own controls; hide the global ones there
   document.querySelector('.topbar-right').style.display = (v==='today'||v==='schedule'||v==='instructors'||v==='locations'||v==='analytics'||v==='automations'||v==='renewals'||v==='group'||v==='pipeline'||v==='students'||v==='disputes'||v==='atlas'||v==='compliance'||v==='jobs'||v==='tools') ? 'none' : 'flex';
 }));
+// Schedule tab "Open customer card": switch to Students and open that student's card
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'open-card' || !e.data.email) return;
+  const btn = document.querySelector('.nav-item[data-view="students"]'); if (btn) btn.click();
+  const fr = document.querySelector('#view-students iframe');
+  if (fr) fr.src = 'students.html?embed=1&open=' + encodeURIComponent(e.data.email);
+});
 // default tab is Today -> hide global controls on load
 document.querySelector('.topbar-right').style.display = 'none';
 
