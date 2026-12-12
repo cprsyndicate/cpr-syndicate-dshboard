@@ -1306,12 +1306,30 @@ function showBookingActions(ev){
     +'<button id="ba_book">🎓 Book another class</button>'
     +(ev.phone?'<a href="tel:'+esc(ev.phone.replace(/[^\d+]/g,''))+'">📞 Call</a>':'')
     +(ev.email?'<a href="mailto:'+esc(ev.email)+'">✉️ Email</a>':'')
+    +(ev.email&&ev.end>new Date()?'<button id="ba_cancel" style="color:var(--red);border-color:var(--red)">✖ Mark cancelled (keep record)</button>':'')
     +'</div>'
     +(ev.rlink?'<p class="hint" style="margin-top:12px">Reschedule opens this student\'s reschedule page. Enter the team code there to move a class within 24 hours or one that already passed.</p>':'')
     +'<div class="msg" id="ba_msg" style="margin-top:8px"></div><div class="acts"><span style="margin-right:auto"></span><button class="pri" id="ba_close">Done</button></div>';
   const msg=document.getElementById('ba_msg');
   document.getElementById('ba_close').onclick=closeGm;
   document.getElementById('ba_book').onclick=()=>openBookingModal({first:parts[0]||'',last:parts.slice(1).join(' '),email:ev.email,phone:ev.phone});
+  const cb=document.getElementById('ba_cancel');
+  if(cb) cb.onclick=async b=>{
+    // Mark cancelled: keeps the record, stops reminders, removes the calendar event; no refund (Stripe)
+    if(!takePass(msg)) return;
+    const hm=new Intl.DateTimeFormat('en-GB',{timeZone:ev.tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(ev.start);
+    const base={email:ev.email,date:dayKeyInTz(ev.start,ev.tz),time:hm,action:'cancel',by:'Dashboard'};
+    const call=async body=>{ const r=await fetch(RENEWALS_API+'/api/booking-status',{method:'POST',headers:{authorization:'Bearer '+gpass(),'content-type':'application/json'},body:JSON.stringify(body)});
+      if(r.status===401){ sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); } return r.json(); };
+    b.target.disabled=true; msg.style.color='var(--muted)'; msg.textContent='Checking';
+    try{
+      const d=await call({...base,dry:true}); if(!d.ok) throw new Error(d.reason||d.error||'Could not check');
+      if(!confirm('Mark '+(ev.student||'this student')+"'s class CANCELLED?\n\n"+d.classLabel+'\n\nThe booking record is kept. Their reminders stop and the class comes off the calendar. No refund is issued: refund in Stripe if needed.')){ msg.textContent=''; b.target.disabled=false; return; }
+      msg.textContent='Saving'; const r=await call(base); if(!r.ok) throw new Error(r.reason||r.error||'Failed');
+      msg.style.color='var(--green)'; msg.textContent='✓ Marked cancelled. '+(r.side&&r.side.n8n&&r.side.n8n!=='ok'?'Calendar step: '+r.side.n8n+'. ':'')+'It leaves the calendar within a minute.';
+      setTimeout(()=>load(),4000);
+    }catch(err){ msg.style.color='var(--red)'; msg.textContent='Not changed: '+err.message; b.target.disabled=false; }
+  };
   if(ev.email){
     document.getElementById('ba_card').onclick=()=>openCustomerCard(ev.email);
     document.getElementById('ba_resend').onclick=async b=>{

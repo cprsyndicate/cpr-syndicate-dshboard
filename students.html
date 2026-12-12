@@ -73,6 +73,7 @@
   .row a,.flag a{color:var(--purple);text-decoration:none;}
   .tl{border-left:2px solid var(--border);margin-left:6px;padding-left:16px;}
   .ev{position:relative;padding:0 0 14px;}
+  .bsbtn{margin-top:5px;padding:3px 9px;font-size:11.5px;}
   .ev::before{content:'';position:absolute;left:-23px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--muted);border:2px solid #fff;}
   .ev.paid::before{background:var(--green);} .ev.next::before{background:var(--blue);} .ev.unpaid::before,.ev.cancelled::before,.ev.refunded::before{background:var(--red);}
   .ev .t{font-weight:700;font-size:13px;} .ev .s{font-size:12px;color:var(--muted);margin-top:2px;}
@@ -280,12 +281,14 @@ function openCard(c){
     ${c.dup.map((d,i)=>`<div style="margin-top:8px;color:var(--ink)">${esc(d.n||'No name')} (${esc(d.e)})<div class="btns" style="margin-top:6px"><button class="btn pri" data-dup="merge" data-i="${i}">Same person, merge cards</button><button class="btn" data-dup="different" data-i="${i}">Different people</button></div></div>`).join('')}</div>`:'';
   const ab=(!c.np && (c.b||[]).length)?`<div class="flag red"><b>Never finished checkout</b>Started booking ${c.b.length===1?'a class':c.b.length+' times'} and never paid.${c.lead&&c.lead.last?` The ${LEAD_TOUCH(c.lead.last)} follow-up email went out.`:''}</div>`:'';
   const older=isOlderOnly(c)?`<div class="flag grey"><b>Older student list</b>Imported from past Square customer exports. No booking details on file${c.old&&c.old.cert?`, course listed as ${esc(c.old.cert)}`:''}.</div>`:'';
-  const ev=(c.b||[]).map(x=>{
+  const ev=(c.b||[]).map((x,bi)=>{
     const up=x.s==='paid' && x.d && x.d>=TODAY;
+    // Mark cancelled / Mark paid (CPR West Covina parity): Syndicate bookings only (lid), future classes
+    const act = x.lid && x.d && x.d>=TODAY ? (up?`<button class="btn bsbtn" data-bs="cancel" data-bi="${bi}">Mark cancelled</button>`:(x.s==='unpaid'?`<button class="btn bsbtn" data-bs="paid" data-bi="${bi}">Mark paid</button>`:'')) : '';
     const title=[x.d?fmtDate(x.d)+(x.t?', '+fmtTime(x.t):''):'', x.loc, x.c].filter(Boolean).map(esc).join(' · ');
     let sub=up?`Upcoming class, paid ${money(x.amt)}`:(x.s==='paid'?`Paid ${money(x.amt)}`:STATUS[x.s]||esc(x.s));
     if((x.s==='unpaid'||x.s==='cancelled') && x.at) sub+=` (started ${fmtDate(x.at)})`;
-    return `<div class="ev ${up?'next':esc(x.s)}"><div class="t">${title}</div><div class="s">${sub}</div></div>`;
+    return `<div class="ev ${up?'next':esc(x.s)}"><div class="t">${title}</div><div class="s">${sub}</div>${act}</div>`;
   }).join('') + (c.old?`<div class="ev"><div class="t">Older student list${c.old.cert?' · '+esc(c.old.cert):''}</div><div class="s">${c.old.exp?'Certification expires '+fmtDate(c.old.exp):'No dates on file'}</div></div>`:'');
   document.getElementById('drawer').innerHTML=`
     <button class="x" id="closeCard">Close</button>
@@ -327,6 +330,7 @@ function openCard(c){
   const db=document.getElementById('disputeBtn'); if(db) db.onclick=()=>disputeRecord(c);
   const eb=document.getElementById('editBtn'); if(eb) eb.onclick=()=>editPanel(c);
   document.querySelectorAll('[data-dup]').forEach(b=>b.onclick=()=>crmDecide(c,b.dataset.dup,c.dup[+b.dataset.i].e,b));
+  document.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>bookingStatus(c,c.b[+b.dataset.bi],b.dataset.bs,b));
   document.querySelectorAll('[data-unmerge]').forEach(a=>a.onclick=(e)=>{e.preventDefault();crmDecide(c,'unmerge',c.alt[+a.dataset.unmerge],a);});
 }
 // Send renewal reminder: check first (dry run, shows exactly what goes out), then send on confirm.
@@ -705,6 +709,38 @@ function renderGroup(){
   document.querySelectorAll('[data-gedit]').forEach(b=>b.onclick=()=>openGroupForm(GROUPS.find(x=>x.id===b.dataset.gedit)));
   document.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=async()=>{ const e=GROUPS.find(x=>x.id===b.dataset.gdel); if(!e||!confirm(`Delete the ${e.org} training and its reminder?`)) return; try{ await groupCall({action:'delete',id:e.id}); await loadGroups(); render(); }catch(err){ alert('Not deleted: '+err.message); } });
   wireGroupNotice();
+}
+
+// Mark cancelled / Mark paid (CPR West Covina parity, owner 2026-12-12), via cpr-syndicate-renewals
+// /api/booking-status -> booking.cprsyndicate.com /api/staff/booking-status -> n8n WF8b.
+// cancel keeps the record (chargeback evidence), stops reminders, removes the calendar event; no refund.
+// paid confirms an unpaid booking (refused if the seat is taken) and does what a Stripe payment does.
+async function bookingStatusCall(body){
+  const r=await fetch(`${API}/api/booking-status`,{method:'POST',headers:{authorization:'Bearer '+pass(),'content-type':'application/json'},body:JSON.stringify(body)});
+  if(r.status===401) throw new Error('Wrong passcode, reload the page');
+  return r.json();
+}
+async function bookingStatus(c,x,action,btn){
+  const box=document.getElementById('remindBox'); if(!x||!c.e) return;
+  btn.disabled=true; box.innerHTML='<div class="remind no">Checking</div>';
+  const base={email:c.e,date:x.d,time:x.t,action,by:'Dashboard'};
+  try{
+    const d=await bookingStatusCall({...base,dry:true});
+    if(!d.ok){ box.innerHTML=`<div class="remind no"><b>Not changed.</b> ${esc(d.reason||d.error||'Could not check')}</div>`; btn.disabled=false; return; }
+    let amount='';
+    if(action==='paid'){
+      if(d.seatTaken){ box.innerHTML='<div class="remind no"><b>Not changed.</b> Someone else has that seat now. Reschedule them to another time instead.</div>'; btn.disabled=false; return; }
+      const a=prompt(`Mark ${c.n||c.e} as PAID for ${d.classLabel}?\n\nThis confirms the booking, sends the normal confirmation text + email, starts their reminders and puts the class on the calendar.\n\nAmount they paid (optional, like 89). Leave blank if unknown:`,'');
+      if(a===null){ box.innerHTML=''; btn.disabled=false; return; }
+      amount=a.trim().replace(/^\$/,'');
+    } else if(!confirm(`Mark ${c.n||c.e}'s class CANCELLED?\n\n${d.classLabel}\n\nThe booking record is kept. Their reminders stop and the class comes off the calendar. No refund is issued: refund in Stripe if needed.`)){ box.innerHTML=''; btn.disabled=false; return; }
+    box.innerHTML='<div class="remind no">Saving</div>';
+    const r=await bookingStatusCall({...base,amount:amount||undefined});
+    if(!r.ok){ box.innerHTML=`<div class="remind no"><b>Not changed.</b> ${esc(r.reason||r.error||'Failed')}</div>`; btn.disabled=false; return; }
+    const n8=r.side&&r.side.n8n;
+    box.innerHTML=`<div class="remind ok"><b>${action==='paid'?'Marked paid and confirmed.':'Marked cancelled.'}</b> ${esc(d.classLabel)}.${n8&&n8!=='ok'?` <br>Calendar/GoHighLevel step: ${esc(n8)} (tell Claude).`:''} Refresh to see it in the list.</div>`;
+    btn.textContent=action==='paid'?'✓ Paid':'✓ Cancelled';
+  }catch(e){ box.innerHTML=`<div class="remind no"><b>Not changed.</b> ${esc(e.message)}</div>`; btn.disabled=false; }
 }
 let qt; document.getElementById('search').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value;page=0;if(ALL.length)render();},150);});
 document.getElementById('refresh').addEventListener('click',load);
