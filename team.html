@@ -8,7 +8,9 @@
 <title>Team · CPR Syndicate</title>
 <style>
   /* Team tab (owners only), same as CPR West Covina's: who can sign in to the dashboard, their role,
-     last sign-in and devices; add a person, send their invite, sign them out everywhere. Sign-in
+     last sign-in and devices; add a person, send their invite, sign them out everywhere.
+     Passwords (owner 2026-12-13, option A): shows who has set one; "Send reset link" emails a
+     set-new-password link (24 hours). Sign-in
      data lives in cpr-syndicate-renewals (lib/auth.js); /api/auth refuses non-owners. */
   *{box-sizing:border-box;margin:0;padding:0}
   :root{--purple:#6D3BF5;--purple-dim:#EEEAFE;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;--bg:#F5F5FA;--green:#16A34A;--green-bg:#E8F8EE;--red:#B91C1C;--amber:#B45309;--amber-bg:#FFF6D6}
@@ -20,6 +22,7 @@
   th{border-top:none;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
   .sub{font-size:12px;color:var(--muted)}
   .chip{display:inline-block;font-size:11px;font-weight:700;border-radius:100px;padding:2px 8px}
+  .pw{background:var(--green-bg);color:var(--green)} .nopw{background:var(--amber-bg);color:var(--amber)}
   .owner{background:var(--purple-dim);color:var(--purple)} .staff{background:var(--green-bg);color:var(--green)} .off{background:#F1F1F4;color:var(--muted)}
   .btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
   .btn:hover{border-color:var(--purple);color:var(--purple)} .btn.pri{background:var(--purple);border-color:var(--purple);color:#fff} .btn.red{color:var(--red)} .btn:disabled{opacity:.5}
@@ -49,8 +52,8 @@ async function load(){
   const rows = d.users.map(u => `<tr>
     <td><b>${esc(u.name || u.email)}</b><div class="sub">${esc(u.name ? u.email : '')}</div></td>
     <td><span class="chip ${u.active ? (u.role==='owner'?'owner':'staff') : 'off'}">${u.active ? (u.role==='owner'?'Owner':'Staff') : 'Removed'}</span></td>
-    <td class="sub">${u.lastLoginAt ? 'Signed in '+esc(when(u.lastLoginAt)) : (u.invitedAt ? 'Invited '+esc(when(u.invitedAt))+', not signed in yet' : 'Not invited yet')}${u.devices ? '<br>'+u.devices+' device'+(u.devices>1?'s':'') : ''}</td>
-    <td style="text-align:right">${u.active ? `<button class="btn" data-invite="${esc(u.email)}">${u.invitedAt||u.lastLoginAt?'Resend invite':'Send invite'}</button>
+    <td class="sub">${u.active ? (u.hasPassword ? '<span class="chip pw">Password set</span>' : `<span class="chip nopw">${u.invitedAt ? 'Invite not opened' : 'Not invited yet'}</span>`) : ''}<br>${u.lastLoginAt ? 'Signed in '+esc(when(u.lastLoginAt)) : (u.invitedAt ? 'Invited '+esc(when(u.invitedAt)) : '')}${u.devices ? ', '+u.devices+' device'+(u.devices>1?'s':'') : ''}</td>
+    <td style="text-align:right">${u.active ? `${u.hasPassword ? `<button class="btn" data-reset="${esc(u.email)}">Send reset link</button>` : `<button class="btn" data-invite="${esc(u.email)}">${u.invitedAt?'Resend invite':'Send invite'}</button>`}
       ${u.devices ? `<button class="btn" data-out="${esc(u.email)}">Sign out everywhere</button>` : ''}
       ${u.email !== d.me ? `<button class="btn" data-role="${esc(u.email)}" data-to="${u.role==='owner'?'staff':'owner'}" data-name="${esc(u.name||'')}">Make ${u.role==='owner'?'staff':'owner'}</button><button class="btn red" data-remove="${esc(u.email)}" data-name="${esc(u.name||'')}" data-r="${u.role}">Remove</button>` : '<span class="sub">You</span>'}`
       : `<button class="btn" data-restore="${esc(u.email)}" data-name="${esc(u.name||'')}">Restore</button>`}</td></tr>`).join('');
@@ -58,7 +61,7 @@ async function load(){
     <div class="card"><h2>Add someone</h2>
       <div class="row"><label>Email<input id="n_email" type="email" placeholder="name@example.com"></label><label>Name<input id="n_name" placeholder="First Last"></label>
         <label>Role<select id="n_role"><option value="staff">Staff</option><option value="owner">Owner</option></select></label><button class="btn pri" id="n_add">Add and send invite</button></div>
-      <div class="note" style="margin-top:8px">They get an email with a one-time link (good for 7 days). Tapping it signs them in on that device for 90 days. Staff see everything except Analytics, the Team page and referral payouts.</div>
+      <div class="note" style="margin-top:8px">They get an email with a link (good for 7 days) to set their password. After that they sign in with their email and password, and each device stays signed in for 90 days. Staff see everything except Analytics, the Team page and referral payouts.</div>
       <div class="msg" id="n_msg"></div></div>
     <div class="card"><h2>Team (${d.users.filter(u=>u.active).length})</h2><table><tr><th>Person</th><th>Role</th><th>Sign-in</th><th></th></tr>${rows}</table><div class="msg" id="t_msg"></div></div>
     <div class="card legacy"><div><h2 style="margin:0">Old shared passcode</h2><div class="note">${d.legacy ? 'Still works next to personal logins. Turn it off once everyone has signed in with their own email.' : 'Off. Only personal sign-ins work.'}</div></div>
@@ -73,6 +76,7 @@ async function load(){
     catch(e){ m.style.color='var(--red)'; m.textContent='Not done: '+e.message; ev.target.disabled = false; }
   };
   document.querySelectorAll('[data-invite]').forEach(b => b.onclick = () => act(b, () => call('invite', { email:b.dataset.invite }), 'Invite sent to '+b.dataset.invite+'.'));
+  document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => act(b, () => call('reset', { email:b.dataset.reset }), 'Reset link sent to '+b.dataset.reset+'. It works for 24 hours.'));
   document.querySelectorAll('[data-out]').forEach(b => b.onclick = () => confirm('Sign '+b.dataset.out+' out on every device?') && act(b, () => call('signout_all', { email:b.dataset.out }), 'Signed out everywhere.'));
   document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => act(b, () => call('team_save', { email:b.dataset.role, name:b.dataset.name, role:b.dataset.to, active:true }), 'Role changed.'));
   document.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => confirm('Remove '+b.dataset.remove+'? They are signed out everywhere and cannot sign in again unless restored.') && act(b, () => call('team_save', { email:b.dataset.remove, name:b.dataset.name, role:b.dataset.r, active:false }), 'Removed.'));

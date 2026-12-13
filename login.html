@@ -6,8 +6,9 @@
 <meta name="robots" content="noindex, nofollow" />
 <title>Sign in · CPR Syndicate</title>
 <style>
-  /* Team dashboard sign-in (owner 2026-12-12, same flow as CPR West Covina): enter your email,
-     get a one-time link (15 minutes), stay signed in on that device for 90 days. */
+  /* Team dashboard sign-in. Owner 2026-12-13 picked passwords (mockup option A): email + password,
+     stay signed in on that device for 90 days. The invite link sets the password the first time;
+     "Forgot password?" emails a link to set a new one. */
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:#F5F5FA;color:#1B1B2E}
   .box{max-width:380px;margin:70px auto;padding:0 16px}
@@ -18,37 +19,76 @@
   input{width:100%;border:1px solid #E6E6F0;border-radius:9px;padding:12px;font:inherit;font-size:15px;margin-bottom:10px}
   button{width:100%;border:0;background:#6D3BF5;color:#fff;font-weight:700;font-size:16px;border-radius:9px;padding:13px;cursor:pointer}
   button:disabled{opacity:.6} .msg{font-size:13.5px;margin-top:12px;line-height:1.5} .err{color:#B91C1C}
+  .link{display:inline-block;background:none;border:0;width:auto;padding:0;font:inherit;font-size:13.5px;color:#6D3BF5;font-weight:700;margin-top:14px;cursor:pointer;text-decoration:none}
   .foot{font-size:12px;color:#8A8A99;text-align:center;margin-top:14px;line-height:1.5}
+  .hide{display:none}
 </style>
 </head>
 <body>
 <div class="box"><div class="card">
   <div class="logo">+</div><h1>CPR Syndicate</h1><div class="sub">Team dashboard</div>
-  <div id="form">
-    <p>Enter your work email. We'll email you a sign-in link.</p>
-    <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
-    <button id="go">Email me a sign-in link</button>
+
+  <form id="signin" autocomplete="on">
+    <p>Sign in with your work email and password.</p>
+    <input id="email" name="username" type="email" autocomplete="username" placeholder="you@example.com">
+    <input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Password">
+    <button id="go" type="submit">Sign in</button>
     <div class="msg" id="msg"></div>
-  </div>
+    <button class="link" id="toForgot" type="button">Forgot password? Email me a link</button>
+  </form>
+
+  <form id="forgot" class="hide">
+    <p>Enter your work email. We'll email you a link to set a new password.</p>
+    <input id="femail" type="email" autocomplete="email" placeholder="you@example.com">
+    <button id="fgo" type="submit">Email me a link</button>
+    <div class="msg" id="fmsg"></div>
+    <button class="link" id="toSignin" type="button">Back to sign in</button>
+  </form>
 </div>
-<div class="foot">The link works once and expires in 15 minutes.<br>You stay signed in on that device for 90 days.</div></div>
+<div class="foot">You stay signed in on this device for 90 days.<br>First time? Use the link in your invite email to set your password.</div></div>
 <script>
-const go = document.getElementById('go'), msg = document.getElementById('msg'), email = document.getElementById('email');
-async function send(){
-  const e = email.value.trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { msg.className = 'msg err'; msg.textContent = 'Enter a valid email.'; return; }
-  go.disabled = true; msg.className = 'msg'; msg.textContent = 'Sending';
+const $ = id => document.getElementById(id);
+const VALID = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+function nextUrl(){ const n = new URLSearchParams(location.search).get('next'); return n && /^\/[\w.-]*$/.test(n) ? n : '/dashboard.html'; }
+function say(el, text, err){ el.className = 'msg' + (err ? ' err' : ''); el.textContent = text; }
+
+$('signin').onsubmit = async ev => {
+  ev.preventDefault();
+  const email = $('email').value.trim(), password = $('pw').value, msg = $('msg');
+  if (!VALID(email)) return say(msg, 'Enter a valid email.', true);
+  if (!password) return say(msg, 'Enter your password.', true);
+  $('go').disabled = true; say(msg, 'Signing in');
   try {
-    const r = await fetch('/api/auth?a=request', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ email: e }) });
-    if (!r.ok) throw new Error('HTTP '+r.status);
-    document.getElementById('form').innerHTML = '<p>If <b></b> is on the team, a sign-in link is on its way. Check your inbox (and spam). It works for 15 minutes.</p><p style="margin-top:0"><a href="/login.html" style="color:#6D3BF5;font-weight:700;text-decoration:none">Use a different email</a></p>';
-    document.querySelector('#form b').textContent = e;
-  } catch (err) { go.disabled = false; msg.className = 'msg err'; msg.textContent = 'Could not send just now. Try again in a minute.'; }
-}
-go.onclick = send; email.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+    const r = await fetch('/api/auth?a=login', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ email, password }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) { location.replace(nextUrl()); return; }
+    $('go').disabled = false;
+    if (r.status === 429) return say(msg, 'Too many tries. Wait ' + (d.minutes || 15) + ' minutes, or use "Forgot password?" below.', true);
+    if (r.status === 401) { $('pw').value = ''; $('pw').focus(); return say(msg, 'Wrong email or password. First time? Use the link in your invite email.', true); }
+    say(msg, 'Could not sign in just now. Try again in a minute.', true);
+  } catch (e) { $('go').disabled = false; say(msg, 'Could not sign in just now. Try again in a minute.', true); }
+};
+
+$('forgot').onsubmit = async ev => {
+  ev.preventDefault();
+  const email = $('femail').value.trim(), msg = $('fmsg');
+  if (!VALID(email)) return say(msg, 'Enter a valid email.', true);
+  $('fgo').disabled = true; say(msg, 'Sending');
+  try {
+    const r = await fetch('/api/auth?a=request', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ email }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    $('forgot').querySelector('p').innerHTML = 'If <b></b> is on the team, a link to set a new password is on its way. Check your inbox (and spam). It works for 15 minutes.';
+    $('forgot').querySelector('p b').textContent = email;
+    $('femail').classList.add('hide'); $('fgo').classList.add('hide'); say(msg, '');
+  } catch (e) { $('fgo').disabled = false; say(msg, 'Could not send just now. Try again in a minute.', true); }
+};
+
+$('toForgot').onclick = () => { $('femail').value = $('email').value.trim(); $('signin').classList.add('hide'); $('forgot').classList.remove('hide'); $('femail').focus(); };
+$('toSignin').onclick = () => { $('forgot').classList.add('hide'); $('signin').classList.remove('hide'); $('email').focus(); };
+
 // already signed in? straight to the dashboard
-fetch('/api/auth?a=me', { headers:{ authorization:'Bearer session' } }).then(r => { if (r.ok) { const n = new URLSearchParams(location.search).get('next'); location.replace(n && /^\/[\w.-]*$/.test(n) ? n : '/dashboard.html'); } }).catch(()=>{});
-email.focus();
+fetch('/api/auth?a=me', { headers:{ authorization:'Bearer session' } }).then(r => { if (r.ok) location.replace(nextUrl()); }).catch(()=>{});
+$('email').focus();
 </script>
 </body>
 </html>
