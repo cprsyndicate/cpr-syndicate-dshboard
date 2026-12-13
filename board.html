@@ -44,6 +44,7 @@
   .st-new{background:var(--blue-bg);color:var(--blue);}
   .st-email1,.st-email2,.st-email3{background:var(--dim);color:var(--purple);}
   .st-final{background:#EFEFF5;color:var(--soft);}
+  .st-none{background:#F4F4F7;color:var(--muted);}
   .st-won{background:var(--green-bg);color:var(--green);}
   .st-lost{background:#F3F4F6;color:#6B7280;}
   .st-all{background:var(--ink);color:#fff;}
@@ -68,7 +69,7 @@
   .D-pipe{display:flex;gap:4px;padding:10px;align-items:stretch;overflow-x:auto;scrollbar-width:thin;}
   .D-step{flex:1 1 0;min-width:120px;border:0;text-align:left;color:var(--ink);background:#F1EEFC;padding:11px 14px 12px 26px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);}
   .D-step:first-child{padding-left:16px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);}
-  .D-step.s1{background:#EEF4FF;} .D-step.s2{background:#EEEAFE;} .D-step.s3{background:#E6DFFD;} .D-step.s5{background:#ECECF3;}
+  .D-step.s0{background:#F4F4F7;} .D-step.s1{background:#EEF4FF;} .D-step.s2{background:#EEEAFE;} .D-step.s3{background:#E6DFFD;} .D-step.s5{background:#ECECF3;}
   .D-step:not(.on):hover{filter:brightness(.96);}
   .D-step .l{display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);}
   .D-step b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:2px;line-height:1.15;}
@@ -111,6 +112,7 @@
   .search input::placeholder{color:var(--muted);}
   .dd{position:relative;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);background:#fff;border-radius:9px;padding:0 10px;height:34px;font-weight:600;font-size:12.5px;color:var(--soft);white-space:nowrap;}
   .dd:focus-within{border-color:var(--purple);}
+  .dd.on{border-color:var(--purple);color:var(--purple);} .dd.on select{color:var(--purple);}
   .dd select{appearance:none;-webkit-appearance:none;border:0;outline:0;background:none;font-weight:700;font-size:12.5px;color:var(--ink);cursor:pointer;padding:0 22px 0 0;margin-right:-6px;max-width:200px;height:32px;}
   .dd .ic{position:absolute;right:9px;top:50%;margin-top:-6.5px;width:13px;height:13px;color:var(--muted);pointer-events:none;}
 
@@ -159,7 +161,7 @@
 <header class="topbar">
   <div class="left">
     <div class="brand"><div class="logo-icon" style="background:none"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><h1>Leads</h1></div>
-    <span class="sum">Last 45 days of started checkouts</span>
+    <span class="sum" id="sum">Last 45 days of started checkouts</span>
   </div>
   <div class="right"><span class="status" id="statusWrap"><i></i><b id="status">loading</b><span id="upd"></span></span><button class="btn" id="refresh" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>Refresh</button></div>
 </header>
@@ -234,20 +236,28 @@ const STAGES=[
   {k:'email2',l:'Email 2',sm:'Sent day 1',     cls:'s3'},
   {k:'email3',l:'Email 3',sm:'Sent day 3',     cls:'s4'},
   {k:'final', l:'Final',  sm:'All emails sent',cls:'s5'},
+  {k:'none',  l:'No emails', sm:'Too old for follow-up', cls:'s0'},   // shown only when someone is in it
 ];
 const OUTS=[{k:'won',l:'Won',sm:'Booked'},{k:'lost',l:'Lost',sm:'Emails stopped'}];
-const STL={new:'New',email1:'Email 1',email2:'Email 2',email3:'Email 3',final:'Final',won:'Won',lost:'Lost',all:'All'};
+const STL={new:'New',email1:'Email 1',email2:'Email 2',email3:'Email 3',final:'Final',none:'No emails',won:'Won',lost:'Lost',all:'All'};
 const OPEN=new Set(['new','email1','email2','email3']);
 const MEANS={
   new:'Started checkout, no email yet. Email 1 goes out at the next 9am PT send, once an hour has passed.',
   email1:'Got $10 off at 1 hour (Red Cross: $5 off). Email 2 ($15 off) goes out on day 1. Red Cross goes to Final ($10 off) on day 3.',
   email2:'Got $15 off on day 1. Email 3 ($20 off) goes out on day 3.',
   email3:'Got $20 off on day 3. The Final email ($30 off) goes out on day 7.',
-  final:'Got every email. They leave this list 45 days after checkout.',
+  final:'Got every email.',
+  none:'Started checkout but never got a follow-up email: the emails only go out in the first 45 days after checkout.',
   won:'Booked, so the emails stopped. This is set on its own when they book with the same email.',
   lost:'Marked Lost or unsubscribed, so the emails stopped. Reopen puts them back in follow-up.',
   all:'Everyone who started checkout in the last 45 days, newest first.',
 };
+/* Month filter (owner 2026-12-13, option B): '' = last 45 days (the people still getting emails),
+   or one month 'YYYY-MM' (Pacific). The API sends every checkout, one card per person per month. */
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const monLong=m=>MONTHS[Number(m.slice(5,7))-1]+' '+m.slice(0,4);
+const monShort=m=>MONTHS[Number(m.slice(5,7))-1].slice(0,3)+' '+m.slice(0,4);
+let ALL=[], mon=sessionStorage.getItem('leads_month')||'';
 const PAGE=30;
 
 let DATA={leads:[]}, LEADS=[], sel=null, shown=PAGE, q='', fCourse='', fLoc='', loadedAt=0, built=false;
@@ -296,6 +306,7 @@ function nextSend(x){
 }
 const ptFmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
 const ptWk=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short'});
+const ptShort=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric'});
 const ptLong=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 function whenLabel(ms){
   const d=ptFmt.format(ms), now=Date.now();
@@ -318,17 +329,26 @@ function updAgo(){
 async function load(){
   setStatus('loading…');
   try{
-    const r=await fetch(`${API}/api/board?pass=${encodeURIComponent(pass())}`);
+    const r=await fetch(`${API}/api/board?pass=${encodeURIComponent(pass())}&all=1`);
     if(r.status===401){ sessionStorage.removeItem('board_pass'); return gate('Wrong passcode'); }
     if(!r.ok) throw new Error('HTTP '+r.status);
     DATA=await r.json();
-    LEADS=(DATA.leads||[]).map(enrich).sort((a,b)=>a.ageHours-b.ageHours);
+    ALL=(DATA.leads||[]).map(enrich).sort((a,b)=>a.ageHours-b.ageHours);
     loadedAt=Date.now();
-    setStatus(LEADS.length+' '+(LEADS.length===1?'lead':'leads')); updAgo();
-    if(!sel) sel=['email1','email2','email3'].find(k=>cnt(k)>0)||'new';
+    applyMonth();
+    if(!sel) sel=defaultStage();
     render();
   }catch(e){ setStatus('error: '+e.message, true); }
 }
+
+function last45(){ const seen=new Set(); return ALL.filter(x=>x.ageHours<=45*24&&!seen.has(x.email)&&seen.add(x.email)); }
+function applyMonth(){
+  if(mon&&!ALL.some(x=>x.month===mon)) mon='';
+  LEADS=mon?ALL.filter(x=>x.month===mon):last45();
+  document.getElementById('sum').textContent=mon?'Started checkouts in '+monLong(mon):'Last 45 days of started checkouts';
+  setStatus(LEADS.length+' '+(LEADS.length===1?'lead':'leads')); updAgo();
+}
+function defaultStage(){ return ['email1','email2','email3','new','final','none','won'].find(k=>cnt(k)>0)||'all'; }
 
 /* ---------- render ---------- */
 function build(){
@@ -338,6 +358,7 @@ function build(){
     +'<div class="D-lh"><div class="D-lt"><h4 id="lh"></h4><span class="d" id="ld"></span></div>'
     +'<div class="D-ctl">'
     +`<label class="search">${ic('search')}<input id="q" type="search" placeholder="Search name or email" autocomplete="off" aria-label="Search name or email"></label>`
+    +`<label class="dd" id="fmw">Month: <select id="fm" aria-label="Month"></select>${ic('down')}</label>`
     +`<label class="dd">Course: <select id="fc" aria-label="Course"></select>${ic('down')}</label>`
     +`<label class="dd">Location: <select id="fl" aria-label="Location"></select>${ic('down')}</label>`
     +'</div></div>'
@@ -351,11 +372,12 @@ function render(){
 }
 function renderStrip(){
   document.getElementById('pipe').innerHTML=
-    STAGES.map(s=>`<button type="button" class="D-step ${s.cls}${sel===s.k?' on':''}" data-stage="${s.k}" aria-pressed="${sel===s.k}"><span class="l">${s.l}</span><b>${cnt(s.k)}</b><small>${s.sm}</small></button>`).join('')
+    STAGES.filter(s=>s.k!=='none'||cnt('none')>0).map(s=>`<button type="button" class="D-step ${s.cls}${sel===s.k?' on':''}" data-stage="${s.k}" aria-pressed="${sel===s.k}"><span class="l">${s.l}</span><b>${cnt(s.k)}</b><small>${s.sm}</small></button>`).join('')
     +'<span class="D-div"></span>'
     +OUTS.map(s=>`<button type="button" class="D-out ${s.k}${sel===s.k?' on':''}" data-stage="${s.k}" aria-pressed="${sel===s.k}"><span class="l">${s.l}</span><b>${cnt(s.k)}</b><small>${s.sm}</small></button>`).join('');
 }
 function renderTiles(){
+  if(mon) return renderMonthTiles();
   const fu=LEADS.filter(x=>OPEN.has(x.stage));
   const worth=fu.reduce((s,x)=>s+x.price,0);
   const won=cnt('won'), total=LEADS.length;
@@ -367,12 +389,32 @@ function renderTiles(){
     +`<div class="stat"><div class="l">Won</div><div class="v g">${won}</div><div class="d">${pctTxt} of the ${total}</div></div>`
     +`<div class="stat${sel==='all'?' on':''}"><div class="l">Everyone</div><div class="v">${total}</div><div class="d"><a href="#" data-stage="all">See the full list ›</a></div></div>`;
 }
+function renderMonthTiles(){
+  const total=LEADS.length, won=cnt('won'), open=LEADS.filter(x=>OPEN.has(x.stage)).length;
+  const never=LEADS.filter(x=>x.stage!=='won'&&!OPEN.has(x.stage));
+  const pct=total?won/total*100:0, pctTxt=pct===0?'0%':pct<10?(+pct.toFixed(1))+'%':Math.round(pct)+'%';
+  document.getElementById('tiles').innerHTML=
+    `<div class="stat${sel==='all'?' on':''}"><div class="l">Started checkout</div><div class="v p">${total}</div><div class="d"><a href="#" data-stage="all">in ${esc(monLong(mon))} ›</a></div></div>`
+    +`<div class="stat"><div class="l">Booked</div><div class="v g">${won}</div><div class="d">${pctTxt} of them paid for a class</div></div>`
+    +`<div class="stat"><div class="l">Never booked</div><div class="v">${never.length}</div><div class="d">${open?open+' still getting emails':'got the emails, did not book'}</div></div>`
+    +`<div class="stat"><div class="l">Worth missed</div><div class="v">${money(never.reduce((s,x)=>s+x.price,0))}</div><div class="d">Never booked, at list price</div></div>`;
+}
+function renderMonths(){
+  const el=document.getElementById('fm'), n=new Map();
+  for(const x of ALL) n.set(x.month,(n.get(x.month)||0)+1);
+  const months=[...n.keys()].filter(Boolean).sort().reverse(), years=[...new Set(months.map(m=>m.slice(0,4)))];
+  el.innerHTML=`<option value="">Last 45 days (${last45().length})</option>`
+    +years.map(y=>`<optgroup label="${y}">${months.filter(m=>m.startsWith(y)).map(m=>`<option value="${m}">${monShort(m)} (${n.get(m)})</option>`).join('')}</optgroup>`).join('');
+  el.value=mon;
+  document.getElementById('fmw').classList.toggle('on',!!mon);
+}
 function fillSelect(id, items, cur){
   const el=document.getElementById(id);
   el.innerHTML='<option value="">All</option>'+items.map(i=>`<option value="${esc(i.v)}">${esc(i.l)}</option>`).join('');
   const ok=items.some(i=>i.v===cur); el.value=ok?cur:''; return ok?cur:'';
 }
 function renderFilters(){
+  renderMonths();
   const courses=new Map(), locs=new Map();
   for(const x of LEADS){
     if(!courses.has(x.ck)) courses.set(x.ck,{v:x.ck,l:x.short,o:(COURSE[x.ck]||{order:9}).order});
@@ -391,6 +433,8 @@ function nextText(x){
   if(x.stage==='won') return {t:base+' · booked', tip:'Booked. No more emails.'};
   if(x.stage==='lost') return {t:base+' · stopped', tip:'Marked Lost or unsubscribed. No more emails.'};
   if(x.stage==='final') return {t:base+' · all done', tip:'Every email went out.'};
+  if(x.again&&OPEN.has(x.stage)) return {t:base+' · emails follow a later checkout', tip:'This person started checkout again later. The emails go by that newer checkout.'};
+  if(x.stage==='none') return {t:base+' · too old for follow-up', tip:'The follow-up emails only go out in the first 45 days after checkout.'};
   const n=nextSend(x);
   if(!n) return {t:base, tip:''};
   return {t:`${base} · ${n.name} ${whenLabel(n.run)}`, tip:`Next: ${n.name}, $${n.off} off, ${ptLong.format(n.run)} PT`};
@@ -405,7 +449,7 @@ function card(x){
   const started=new Date(Date.now()-x.ageHours*36e5);
   return `<div class="D-card" data-email="${esc(x.email)}">`
     +`<div class="top"><span class="av ${x.av}" aria-hidden="true">${esc(x.ini)}</span><div class="who"><div class="n" title="${esc(x.nm)}">${esc(x.nm)}</div><div class="c" title="${esc(x.cert)}">${esc(x.mid)}</div></div>`
-    +`<span class="rt"><span class="age" title="Started checkout about ${esc(ptLong.format(started))} PT">${ago(x.ageHours)}</span>${sel==='all'?`<span class="pill st-${x.stage}">${STL[x.stage]||esc(x.stage)}</span>`:''}</span></div>`
+    +`<span class="rt"><span class="age" title="Started checkout about ${esc(ptLong.format(started))} PT">${x.ageHours<720?ago(x.ageHours):esc(ptShort.format(started))}</span>${sel==='all'?`<span class="pill st-${x.stage}">${STL[x.stage]||esc(x.stage)}</span>`:''}</span></div>`
     +`<div class="facts"><span class="loc" title="${esc(x.city)}">${ic('pin')}<em>${esc(x.city)}</em></span><span class="em" title="${esc(x.email)}">${ic('mail')}<em>${esc(x.email)}</em></span></div>`
     +`<div class="bot">${meter(x)}<span class="nx"${nx.tip?` title="${esc(nx.tip)}"`:''}>${esc(nx.t)}</span>${acts(x)}</div></div>`;
 }
@@ -416,7 +460,7 @@ function renderList(){
   const filtered=!!(ql||fCourse||fLoc);
   document.getElementById('lh').innerHTML=`<span class="pill st-${sel}">${STL[sel]}</span>`
     +(filtered?`${list.length} of ${base.length} ${people(base.length)}`:`${base.length} ${people(base.length)}`);
-  document.getElementById('ld').textContent=MEANS[sel]||'';
+  document.getElementById('ld').textContent=(sel==='all'&&mon?'Everyone who started checkout in '+monLong(mon)+', newest first.':MEANS[sel])||'';
   document.getElementById('grid').innerHTML=list.length
     ? list.slice(0,shown).map(card).join('')
     : `<div class="empty">${filtered?'No one matches. <button type="button" class="btn link" data-clear="1">Clear search and filters</button>':'No one here right now.'}</div>`;
@@ -456,6 +500,7 @@ content.addEventListener('click',e=>{
 });
 content.addEventListener('input',e=>{ if(e.target.id==='q'){ q=e.target.value; shown=PAGE; renderList(); } });
 content.addEventListener('change',e=>{
+  if(e.target.id==='fm'){ mon=e.target.value; sessionStorage.setItem('leads_month',mon); applyMonth(); sel=defaultStage(); shown=PAGE; render(); return; }
   if(e.target.id==='fc'){ fCourse=e.target.value; shown=PAGE; renderList(); }
   if(e.target.id==='fl'){ fLoc=e.target.value; shown=PAGE; renderList(); }
 });
