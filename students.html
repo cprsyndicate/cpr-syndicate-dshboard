@@ -37,11 +37,41 @@
   .chip em{font-style:normal;font-weight:600;margin-left:3px;}
   .chip.active{background:var(--purple-dim);color:var(--purple);border-color:transparent;}
   .locsel{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;}
+  /* Students filters (owner 2026-12-13 picked mockup B: left panel with counts; city not state; calendar date range) */
+  .sgrid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;align-items:start;}
+  @media(max-width:900px){.sgrid{grid-template-columns:1fr;}}
+  .fpanel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;}
+  @media(max-width:900px){.fpanel{position:static;max-height:none;}}
+  .fhead{display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;}
+  .fhead b{font-size:13.5px;}
+  .flink{color:var(--purple);font-weight:700;font-size:12px;cursor:pointer;background:none;border:0;font-family:inherit;padding:0;}
+  .fg{padding:10px 0;border-top:1px solid #F1F1F6;}
+  .fg h4{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;}
+  .cb{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12.5px;cursor:pointer;color:var(--ink);}
+  .cb input{accent-color:var(--purple);width:15px;height:15px;margin:0;flex:0 0 15px;cursor:pointer;}
+  .cb span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .cb em{margin-left:auto;font-style:normal;color:var(--muted);font-size:11.5px;padding-left:6px;}
+  .cb.zero{opacity:.45;}
+  .drange{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 2px;}
+  .drange label{font-size:10.5px;font-weight:700;color:var(--muted);}
+  .drange input{display:block;width:100%;margin-top:2px;font:inherit;font-size:12px;border:1px solid var(--border);border-radius:7px;padding:5px 6px;background:#fff;color:var(--ink);}
+  .listhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--muted);}
+  .listhead b{color:var(--ink);}
+  .listhead .sortsel{margin-left:auto;font-size:12px;font-weight:600;}
+  .listhead select{font:inherit;font-size:12.5px;border:1px solid var(--border);border-radius:7px;padding:4px 6px;background:#fff;color:var(--ink);}
+  .achip{display:inline-flex;align-items:center;gap:5px;background:var(--purple-dim);color:var(--purple);border-radius:999px;padding:3px 9px;font-weight:700;font-size:11.5px;cursor:pointer;border:0;font-family:inherit;}
   .locsel select{font:inherit;border:1px solid var(--border);border-radius:7px;padding:4px 6px;background:#fff;color:var(--ink);}
   .tablewrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:auto;}
   table{width:100%;border-collapse:collapse;font-size:13px;}
   th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap;}
   td.course{max-width:260px;overflow:hidden;text-overflow:ellipsis;}
+  /* with the filter panel beside it: let course and location wrap so the table fits a laptop screen */
+  .sgrid th,.sgrid td{padding:10px 11px;}
+  .sgrid td.course{white-space:normal;max-width:200px;min-width:140px;}
+  .sgrid td:nth-child(3){white-space:normal;min-width:110px;}
+  .sgrid td:last-child{white-space:normal;min-width:120px;}
+  .sgrid td:last-child .tag{display:inline-block;margin:1px 0;}
+  @media(max-width:1250px){.sgrid{grid-template-columns:220px minmax(0,1fr);} .sgrid th:nth-child(5),.sgrid td:nth-child(5){display:none;} .sgrid th,.sgrid td{padding:9px 8px;}}
   th{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg);font-weight:800;position:sticky;top:0;}
   tbody tr{cursor:pointer;} tbody tr:hover{background:var(--purple-dim-2);}
   .nm{font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;}
@@ -137,7 +167,7 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="logo-icon">+</div><h1 id="pageTitle">Students</h1></div>
+  <div class="brand"><div class="logo-icon" style="background:none"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><h1 id="pageTitle">Students</h1></div>
   <div class="right">
     <input class="search" id="search" placeholder="Search name, email, phone, location, course">
     <button class="btn" id="export">Download CSV</button>
@@ -189,16 +219,46 @@ async function load(){
 }
 
 const isOlderOnly = c => (c.src||[]).length===1 && c.src[0]==='older';
-function filtered(){
-  let list=ALL;
-  if(filter==='ret') list=list.filter(c=>(c.np||0)>=2);
-  else if(filter==='up') list=list.filter(c=>c.next);
-  else if(filter==='ab') list=list.filter(c=>!c.np && (c.b||[]).length);
-  else if(filter==='flag') list=list.filter(c=>c.dup);
-  else if(filter==='older') list=list.filter(isOlderOnly);
-  if(loc) list=list.filter(c=>(c.b||[]).some(x=>x.loc===loc));
-  if(q){ const t=q.toLowerCase().trim(); const digits=t.replace(/\D/g,''); list=list.filter(c=>c._q.includes(t) || (digits.length>=4 && String(c.p||'').replace(/\D/g,'').includes(digits))); }
-  return list;
+// students imported from earlier booking systems (2026-12-13): no booking-app record, amounts not on file
+const isImported = c => (c.src||[]).includes('import') && !(c.src||[]).includes('booking') && !(c.src||[]).includes('rc');
+/* ---- Filters (owner picked mockup B, 2026-12-13): a group matches if ANY ticked option matches;
+   groups combine (Status AND Course AND City ...). Remembered on this device. ---- */
+let FS=(()=>{ try{ return Object.assign({status:[],course:[],city:[],date:'',from:'',to:'',renewal:[],sort:'new',allCities:false}, JSON.parse(localStorage.getItem('syn_students_f')||'{}')); }catch(e){ return {status:[],course:[],city:[],date:'',from:'',to:'',renewal:[],sort:'new',allCities:false}; } })();
+function fsSave(){ try{ localStorage.setItem('syn_students_f', JSON.stringify(FS)); }catch(e){} }
+const F_STATUS=[['up','Upcoming class',c=>!!c.next],['done','Paid, class done',c=>(c.b||[]).some(x=>x.s==='paid'&&x.d&&x.d<TODAY)],['never','Never paid',c=>!c.np&&(c.b||[]).length>0],['cancel','Cancelled or refunded',c=>(c.b||[]).some(x=>x.s==='cancelled'||x.s==='refunded')],['back','Came back (2+ classes)',c=>(c.np||0)>=2],['review','Shared phone, needs review',c=>!!c.dup],['older','Older list only',c=>isOlderOnly(c)],['imported','Earlier booking system',c=>isImported(c)],['unsub','Unsubscribed',c=>!!c.optout]];
+const F_COURSE=[['bls','BLS'],['rc','Red Cross'],['hs','Heartsaver'],['acls','ACLS'],['pals','PALS'],['instructor','Instructor'],['other','Other']];
+const F_RENEW=[['due','Due in the next 90 days',c=>!!(c.exp&&c.exp>=TODAY&&c.exp<=addDays(TODAY,90))],['expired','Expired',c=>!!(c.exp&&c.exp<TODAY)],['renewed','Renewed',c=>!!(c.rnw&&c.rnw.renewed)]];
+const F_DATE=[['','Any date'],['next7','Next 7 days'],['month','This month'],['last','Last month'],['last90','Last 90 days'],['custom','Pick dates']];
+function monthEnd(ymd){ const [y,m]=ymd.split('-').map(Number); return new Date(Date.UTC(y,m,0)).toISOString().slice(0,10); }
+function dateRange(){
+  const t=TODAY, first=t.slice(0,8)+'01';
+  if(FS.date==='next7') return [t, addDays(t,7)];
+  if(FS.date==='month') return [first, monthEnd(t)];
+  if(FS.date==='last'){ const lf=addDays(first,-1).slice(0,8)+'01'; return [lf, monthEnd(lf)]; }
+  if(FS.date==='last90') return [addDays(t,-90), t];
+  if(FS.date==='custom' && (FS.from||FS.to)) return [FS.from||'0000-01-01', FS.to||'9999-12-31'];
+  return null;
+}
+function prep(c){ if(c._ck) return; c._ck=[...new Set([...(c.b||[]).map(x=>certKind(x.c)), ...(c.old&&c.old.cert?[certKind(c.old.cert)]:[])])]; c._cities=[...new Set((c.b||[]).map(x=>x.loc).filter(Boolean))]; c._dates=(c.b||[]).map(x=>x.d).filter(Boolean); }
+const GROUP_TEST={
+  status: (c,vals)=>F_STATUS.some(([k,,fn])=>vals.includes(k)&&fn(c)),
+  course: (c,vals)=>c._ck.some(k=>vals.includes(k)),
+  city:   (c,vals)=>c._cities.some(l=>vals.includes(l)),
+  renewal:(c,vals)=>F_RENEW.some(([k,,fn])=>vals.includes(k)&&fn(c)),
+};
+function searchOk(c){ if(!q) return true; const t=q.toLowerCase().trim(), digits=t.replace(/\D/g,''); return c._q.includes(t) || (digits.length>=4 && String(c.p||'').replace(/\D/g,'').includes(digits)); }
+/* every student matching the search and the ticked filters; `skip` leaves one group out (for its counts) */
+function filtered(skip){
+  ALL.forEach(prep);
+  const groups=['status','course','city','renewal'].filter(g=>g!==skip && FS[g].length);
+  const dr = skip==='date' ? null : dateRange();
+  return ALL.filter(c=> searchOk(c) && groups.every(g=>GROUP_TEST[g](c,FS[g])) && (!dr || c._dates.some(d=>d>=dr[0]&&d<=dr[1])));
+}
+function sorted(list){
+  const lastKey=c=>String(((c.b||[])[0]&&((c.b[0].d)||c.b[0].at))||'');
+  const by={ new:null, old:(a,b)=>lastKey(a).localeCompare(lastKey(b)), name:(a,b)=>String(a.n||a.e).localeCompare(String(b.n||b.e)), paid:(a,b)=>(b.tp||0)-(a.tp||0),
+    next:(a,b)=>(a.next?a.next.d+(a.next.t||''):'9999').localeCompare(b.next?b.next.d+(b.next.t||''):'9999') }[FS.sort];
+  return by ? list.slice().sort(by) : list;
 }
 function tags(c){
   let h='';
@@ -207,15 +267,34 @@ function tags(c){
   if(!c.np && (c.b||[]).length) h+='<span class="tag t-ab">Never paid</span>';
   if(c.dup) h+='<span class="tag t-flag">Shared phone</span>';
   if(isOlderOnly(c)) h+='<span class="tag t-imp">Older list</span>';
+  if(isImported(c)) h+='<span class="tag t-imp">Earlier booking system</span>';
   if(c.optout) h+='<span class="tag t-out">Unsubscribed</span>';
   if(!h) h='<span class="tag t-new">One class</span>';
   return h;
 }
 function renderStudents(){
-  const locs=[...new Set(ALL.flatMap(c=>(c.b||[]).map(x=>x.loc)).filter(Boolean))].sort();
-  const list=filtered(); const pages=Math.max(1,Math.ceil(list.length/PER)); if(page>=pages) page=0;
+  const keepScroll=(document.querySelector('.fpanel')||{}).scrollTop||0;
+  const list=sorted(filtered()); const pages=Math.max(1,Math.ceil(list.length/PER)); if(page>=pages) page=0;
   const rows=list.slice(page*PER,page*PER+PER);
   const n=k=>(COUNTS[k]||0).toLocaleString();
+  // counts beside each option: matches with every OTHER filter applied
+  const base={}; ['status','course','city','renewal','date'].forEach(g=>base[g]=filtered(g));
+  const cnt=(g,fn)=>base[g].filter(fn).length;
+  const box=(g,k,label,count,on)=>`<label class="cb${count?'':' zero'}"><input type="checkbox" data-g="${g}" value="${esc(k)}"${on?' checked':''}><span title="${esc(label)}">${esc(label)}</span><em>${count.toLocaleString()}</em></label>`;
+  const statusHtml=F_STATUS.map(([k,l,fn])=>box('status',k,l,cnt('status',fn),FS.status.includes(k))).join('');
+  const courseHtml=F_COURSE.map(([k,l])=>box('course',k,l,cnt('course',c=>c._ck.includes(k)),FS.course.includes(k))).filter((h,i)=>!/<em>0<\/em>/.test(h)||FS.course.includes(F_COURSE[i][0])).join('');
+  const cityCount={}; base.city.forEach(c=>c._cities.forEach(l=>cityCount[l]=(cityCount[l]||0)+1));
+  const allCities=[...new Set(ALL.flatMap(c=>c._cities))].sort((x,y)=>(cityCount[y]||0)-(cityCount[x]||0)||x.localeCompare(y));
+  const shownCities=FS.allCities?allCities:allCities.slice(0,8).concat(FS.city.filter(l=>allCities.indexOf(l)>=8));
+  const cityHtml=shownCities.map(l=>box('city',l,l,cityCount[l]||0,FS.city.includes(l))).join('')
+    +(allCities.length>8?`<button class="flink" id="fcities" style="margin-top:4px">${FS.allCities?'Show fewer':'Show all '+allCities.length+' locations'}</button>`:'');
+  const dateCount=k=>{ if(!k) return base.date.length; const keep=FS.date; FS.date=k; const dr=dateRange(); FS.date=keep; return dr?base.date.filter(c=>c._dates.some(d=>d>=dr[0]&&d<=dr[1])).length:0; };
+  const dateHtml=F_DATE.map(([k,l])=>`<label class="cb"><input type="radio" name="fdate" data-g="date" value="${k}"${FS.date===k?' checked':''}><span>${l}</span>${k==='custom'?'':`<em>${dateCount(k).toLocaleString()}</em>`}</label>`).join('')
+    +(FS.date==='custom'?`<div class="drange"><label>From<input type="date" id="dfrom" value="${esc(FS.from)}"></label><label>To<input type="date" id="dto" value="${esc(FS.to)}"></label></div>`:'');
+  const renewHtml=F_RENEW.map(([k,l,fn])=>box('renewal',k,l,cnt('renewal',fn),FS.renewal.includes(k))).join('');
+  const active=[...FS.status.map(k=>['status',k,(F_STATUS.find(x=>x[0]===k)||[])[1]]),...FS.course.map(k=>['course',k,(F_COURSE.find(x=>x[0]===k)||[])[1]]),...FS.city.map(k=>['city',k,k]),...FS.renewal.map(k=>['renewal',k,(F_RENEW.find(x=>x[0]===k)||[])[1]])]
+    .filter(x=>x[2]).concat(dateRange()?[['date','',FS.date==='custom'?((FS.from?fmtDate(FS.from):'Any')+' to '+(FS.to?fmtDate(FS.to):'any')):(F_DATE.find(x=>x[0]===FS.date)||[])[1]]]:[]);
+  const any=active.length>0;
   document.getElementById('content').innerHTML =
     (WARN.length?`<div class="warn">${WARN.map(esc).join('<br>')}</div>`:'') +
     `<div class="scoreboard">
@@ -224,19 +303,46 @@ function renderStudents(){
       <div class="stat good"><div class="l">Came back</div><div class="v">${n('cameBack')}</div><div class="d">booked and paid 2+ times</div></div>
       <div class="stat"><div class="l">Never finished checkout</div><div class="v">${n('neverPaid')}</div><div class="d">started, never paid</div></div>
     </div>
-    <div class="filters" id="filters">
-      ${[['all','Everyone',''],['ret','Came back',n('cameBack')],['up','Upcoming class',n('upcoming')],['ab','Never finished checkout',n('neverPaid')],['flag','Shared phone, needs review',n('sharedPhone')],['older','Older list',n('older')]]
-        .map(([k,l,c])=>`<button class="chip${filter===k?' active':''}" data-f="${k}">${l}${c?` <em>${c}</em>`:''}</button>`).join('')}
-      <span class="locsel">Location: <select id="loc"><option value="">All locations</option>${locs.map(l=>`<option${l===loc?' selected':''}>${esc(l)}</option>`).join('')}</select></span>
-    </div>
-    <div class="tablewrap">
-      <table><thead><tr><th>Customer</th><th>Last course</th><th>Location</th><th>Last activity</th><th>Classes paid</th><th>Total paid</th><th>Status</th></tr></thead>
-      <tbody id="rows">${rows.length?rows.map(rowHtml).join(''):'<tr><td colspan="7" class="empty">No customers match.</td></tr>'}</tbody></table>
-      <div class="pager"><span>${list.length.toLocaleString()} customers · page ${page+1} of ${pages}</span>
-        <div class="btns"><button class="btn" id="prev" ${page===0?'disabled':''}>Previous</button><button class="btn" id="next" ${page>=pages-1?'disabled':''}>Next</button></div></div>
+    <div class="sgrid">
+      <aside class="fpanel" id="fpanel">
+        <div class="fhead"><b>Filters</b>${any?'<button class="flink" id="fclear">Clear all</button>':''}</div>
+        <div class="fg"><h4>Status</h4>${statusHtml}</div>
+        <div class="fg"><h4>Course</h4>${courseHtml}</div>
+        <div class="fg"><h4>City</h4>${cityHtml}</div>
+        <div class="fg"><h4>Class date</h4>${dateHtml}</div>
+        <div class="fg"><h4>Renewal</h4>${renewHtml}</div>
+      </aside>
+      <div class="tablewrap">
+        <div class="listhead"><span><b>${list.length.toLocaleString()}</b> of ${ALL.length.toLocaleString()} students</span>
+          ${active.map(([g,k,l])=>`<button class="achip" data-rm="${g}" data-k="${esc(k)}" title="Remove this filter">${esc(l)} ✕</button>`).join('')}
+          <span class="sortsel">Sort <select id="fsort">${[['new','Newest activity'],['old','Oldest activity'],['next','Next class soonest'],['name','Name A to Z'],['paid','Most paid']].map(([k,l])=>`<option value="${k}"${FS.sort===k?' selected':''}>${l}</option>`).join('')}</select></span></div>
+        <table><thead><tr><th>Customer</th><th>Last course</th><th>Location</th><th>Last activity</th><th>Classes paid</th><th>Total paid</th><th>Status</th></tr></thead>
+        <tbody id="rows">${rows.length?rows.map(rowHtml).join(''):'<tr><td colspan="7" class="empty">No students match. '+(any?'Try removing a filter.':'')+'</td></tr>'}</tbody></table>
+        <div class="pager"><span>${list.length.toLocaleString()} students · page ${page+1} of ${pages}</span>
+          <div class="btns"><button class="btn" id="prev" ${page===0?'disabled':''}>Previous</button><button class="btn" id="next" ${page>=pages-1?'disabled':''}>Next</button></div></div>
+      </div>
     </div>`;
-  document.querySelectorAll('#filters .chip').forEach(b=>b.onclick=()=>{filter=b.dataset.f;page=0;render();});
-  document.getElementById('loc').onchange=e=>{loc=e.target.value;page=0;render();};
+  const panel=document.getElementById('fpanel'); panel.scrollTop=keepScroll;
+  const again=()=>{ page=0; fsSave(); render(); };
+  panel.onchange=e=>{
+    const t=e.target;
+    if(t.id==='dfrom'){ FS.from=t.value; return again(); }
+    if(t.id==='dto'){ FS.to=t.value; return again(); }
+    const g=t.dataset.g; if(!g) return;
+    if(g==='date'){ FS.date=t.value; if(t.value!=='custom'){ FS.from=''; FS.to=''; } return again(); }
+    FS[g]=t.checked ? [...new Set([...FS[g], t.value])] : FS[g].filter(v=>v!==t.value);
+    again();
+  };
+  panel.onclick=e=>{
+    if(e.target.id==='fclear'){ Object.assign(FS,{status:[],course:[],city:[],date:'',from:'',to:'',renewal:[]}); return again(); }
+    if(e.target.id==='fcities'){ FS.allCities=!FS.allCities; fsSave(); return render(); }
+  };
+  document.querySelector('.listhead').onclick=e=>{
+    const c=e.target.closest('[data-rm]'); if(!c) return;
+    const g=c.dataset.rm; if(g==='date'){ FS.date=''; FS.from=''; FS.to=''; } else FS[g]=FS[g].filter(v=>v!==c.dataset.k);
+    again();
+  };
+  document.getElementById('fsort').onchange=e=>{ FS.sort=e.target.value; page=0; fsSave(); render(); };
   document.getElementById('rows').onclick=e=>{const tr=e.target.closest('tr[data-i]'); if(tr) openCard(rows[+tr.dataset.i]);};
   const pv=document.getElementById('prev'), nx=document.getElementById('next');
   pv.onclick=()=>{if(page>0){page--;render();}}; nx.onclick=()=>{if(page<pages-1){page++;render();}};
@@ -247,7 +353,7 @@ function rowHtml(c,i){
   const when=last?(last.d||last.at):'';
   return `<tr data-i="${i}"><td><span class="nm">${esc(c.n||c.e)}</span><div class="sub">${esc(c.e)}</div></td>
     <td class="course">${esc(course)||'Not on file'}</td><td>${esc(c.loc)||'Not on file'}</td>
-    <td>${when?fmtDate(when):(isOlderOnly(c)?'Before May 2026':'')}</td><td>${c.np||0}</td><td>${c.tp?money(c.tp):(isOlderOnly(c)?'Not on file':'$0.00')}</td><td>${tags(c)}</td></tr>`;
+    <td>${when?fmtDate(when):(isOlderOnly(c)?'Before May 2026':'')}</td><td>${c.np||0}</td><td>${c.tp?money(c.tp):(isOlderOnly(c)||isImported(c)?'Not on file':'$0.00')}</td><td>${tags(c)}</td></tr>`;
 }
 
 const STATUS = { paid:'Paid', unpaid:'Started checkout, never paid', cancelled:'Paid, then cancelled', refunded:'Refunded', moved:'Replaced by a newer booking (reschedule or new price)' };
@@ -288,7 +394,7 @@ function openCard(c){
     // Mark cancelled / Mark paid (CPR West Covina parity): Syndicate bookings only (lid), future classes
     const act = x.lid && x.d && x.d>=TODAY ? (up?`<button class="btn bsbtn" data-bs="cancel" data-bi="${bi}">Mark cancelled</button>`:(x.s==='unpaid'?`<button class="btn bsbtn" data-bs="paid" data-bi="${bi}">Mark paid</button>`:'')) : '';
     const title=[x.d?fmtDate(x.d)+(x.t?', '+fmtTime(x.t):''):'', x.loc, x.c].filter(Boolean).map(esc).join(' · ');
-    let sub=up?`Upcoming class, paid ${money(x.amt)}`:(x.s==='paid'?`Paid ${money(x.amt)}`:STATUS[x.s]||esc(x.s));
+    let sub=x.imp?`Earlier booking system (${esc(x.imp)})`:up?`Upcoming class, paid ${money(x.amt)}`:(x.s==='paid'?`Paid ${money(x.amt)}`:STATUS[x.s]||esc(x.s));
     if((x.s==='unpaid'||x.s==='cancelled') && x.at) sub+=` (started ${fmtDate(x.at)})`;
     return `<div class="ev ${up?'next':esc(x.s)}"><div class="t">${title}</div><div class="s">${sub}</div>${act}</div>`;
   }).join('') + (c.old?`<div class="ev"><div class="t">Older student list${c.old.cert?' · '+esc(c.old.cert):''}</div><div class="s">${c.old.exp?'Certification expires '+fmtDate(c.old.exp):'No dates on file'}</div></div>`:'');
@@ -483,7 +589,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeCard(); });
 function exportCsv(){
   const head=['name','email','phone','home_location','classes_paid','total_paid','last_course','last_activity','cert_expires','tags'];
   const cell=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
-  const lines=filtered().map(c=>{const l=(c.b||[])[0]; return [c.n,c.e,c.p,c.loc,c.np||0,((c.tp||0)/100).toFixed(2),l?l.c:(c.old&&c.old.cert)||'',l?(l.d||l.at):'',c.exp||'',tags(c).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()].map(cell).join(',');});
+  const lines=(VIEW==='students'?sorted(filtered()):filtered()).map(c=>{const l=(c.b||[])[0]; return [c.n,c.e,c.p,c.loc,c.np||0,((c.tp||0)/100).toFixed(2),l?l.c:(c.old&&c.old.cert)||'',l?(l.d||l.at):'',c.exp||'',tags(c).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()].map(cell).join(',');});
   const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([head.join(',')].concat(lines).join('\n')); a.download='cpr-syndicate-customers.csv'; a.click();
 }
 function gate(err){
