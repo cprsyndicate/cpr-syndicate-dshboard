@@ -113,6 +113,19 @@
   .dd{position:relative;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);background:#fff;border-radius:9px;padding:0 10px;height:34px;font-weight:600;font-size:12.5px;color:var(--soft);white-space:nowrap;}
   .dd:focus-within{border-color:var(--purple);}
   .dd.on{border-color:var(--purple);color:var(--purple);} .dd.on select{color:var(--purple);}
+  /* Started booking -> paid row (owner 2026-12-13) */
+  .D-fun{margin-top:12px;padding:14px 16px;}
+  .D-fun .fh{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;}
+  .D-fun .fh b{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);}
+  .D-fun .fh span{font-size:12px;color:var(--muted);}
+  .D-fun .frow{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px;}
+  .D-fun .fc{border:1px solid var(--border);background:#fff;border-radius:10px;padding:8px 10px;text-align:left;min-width:0;}
+  .D-fun .fc:hover{border-color:var(--purple);}
+  .D-fun .fc .m{display:block;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);white-space:nowrap;}
+  .D-fun .fc b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:2px;}
+  .D-fun .fc small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;}
+  .D-fun .fc.on{border-color:var(--purple);background:var(--dim2);box-shadow:0 0 0 1px var(--purple) inset;}
+  .D-fun .fc.on b{color:var(--purple);}
   .dd select{appearance:none;-webkit-appearance:none;border:0;outline:0;background:none;font-weight:700;font-size:12.5px;color:var(--ink);cursor:pointer;padding:0 22px 0 0;margin-right:-6px;max-width:200px;height:32px;}
   .dd .ic{position:absolute;right:9px;top:50%;margin-top:-6.5px;width:13px;height:13px;color:var(--muted);pointer-events:none;}
 
@@ -356,6 +369,7 @@ function build(){
   document.getElementById('content').innerHTML=
     '<div class="card"><div class="D-pipe" id="pipe"></div></div>'
     +'<div class="D-tiles" id="tiles"></div>'
+    +'<div class="card D-fun" id="fun" hidden></div>'
     +'<div class="D-lh"><div class="D-lt"><h4 id="lh"></h4><span class="d" id="ld"></span></div>'
     +'<div class="D-ctl">'
     +`<label class="search">${ic('search')}<input id="q" type="search" placeholder="Search name or email" autocomplete="off" aria-label="Search name or email"></label>`
@@ -369,7 +383,7 @@ function build(){
 }
 function render(){
   if(!built) build();
-  renderStrip(); renderTiles(); renderFilters(); renderList();
+  renderStrip(); renderTiles(); renderFunnel(); renderFilters(); renderList();
 }
 function renderStrip(){
   document.getElementById('pipe').innerHTML=
@@ -387,7 +401,7 @@ function renderTiles(){
   document.getElementById('tiles').innerHTML=
     `<div class="stat"><div class="l">In follow-up</div><div class="v p">${fu.length}</div><div class="d">New plus Email 1 to 3</div></div>`
     +`<div class="stat"><div class="l">Worth</div><div class="v">${money(worth)}</div><div class="d">If all ${fu.length} book, at list price</div></div>`
-    +`<div class="stat"><div class="l">Won</div><div class="v g">${won}</div><div class="d">${pctTxt} of the ${total}</div></div>`
+    +`<div class="stat"><div class="l">Won</div><div class="v g">${won}</div><div class="d">${pctTxt} of the ${total} who left checkout</div></div>`
     +`<div class="stat${sel==='all'?' on':''}"><div class="l">Everyone</div><div class="v">${total}</div><div class="d"><a href="#" data-stage="all">See the full list ›</a></div></div>`;
 }
 function renderMonthTiles(){
@@ -396,9 +410,18 @@ function renderMonthTiles(){
   const pct=total?won/total*100:0, pctTxt=pct===0?'0%':pct<10?(+pct.toFixed(1))+'%':Math.round(pct)+'%';
   document.getElementById('tiles').innerHTML=
     `<div class="stat${sel==='all'?' on':''}"><div class="l">Started checkout</div><div class="v p">${total}</div><div class="d"><a href="#" data-stage="all">in ${esc(monLong(mon))} ›</a></div></div>`
-    +`<div class="stat"><div class="l">Booked</div><div class="v g">${won}</div><div class="d">${pctTxt} of them paid for a class</div></div>`
+    +`<div class="stat"><div class="l">Booked</div><div class="v g">${won}</div><div class="d">${pctTxt} of the ${total} who left checkout</div></div>`
     +`<div class="stat"><div class="l">Never booked</div><div class="v">${never.length}</div><div class="d">${open?open+' still getting emails':'got the emails, did not book'}</div></div>`
     +`<div class="stat"><div class="l">Worth missed</div><div class="v">${money(never.reduce((s,x)=>s+x.price,0))}</div><div class="d">Never booked, at list price</div></div>`;
+}
+function renderFunnel(){
+  const el=document.getElementById('fun'), F=(DATA.funnel||[]).slice(-8), f45=DATA.funnel45;
+  if(!F.length){ el.hidden=true; return; }
+  const pctOf=x=>x.started?Math.round(100*x.paid/x.started)+'%':'0%';
+  const cell=(m,label,x)=>`<button type="button" class="fc${mon===m?' on':''}" data-mon="${m}" title="${x.paid} of the ${x.started} people who started a checkout paid"><span class="m">${label}</span><b>${pctOf(x)}</b><small>${x.paid} of ${x.started}</small></button>`;
+  el.hidden=false;
+  el.innerHTML='<div class="fh"><b>Started booking → paid</b><span>Everyone who started a checkout that month. Most pay on the first try, so they never show up as leads.</span></div>'
+    +'<div class="frow">'+(f45?cell('','Last 45 days',f45):'')+F.slice().reverse().map(x=>cell(x.month,monShort(x.month),x)).join('')+'</div>';
 }
 function renderMonths(){
   const el=document.getElementById('fm'), n=new Map();
@@ -492,6 +515,8 @@ async function mark(email, status, btn){
 /* ---------- events (one set, on the container) ---------- */
 const content=document.getElementById('content');
 content.addEventListener('click',e=>{
+  const fm=e.target.closest('[data-mon]');
+  if(fm){ mon=fm.dataset.mon; sessionStorage.setItem('leads_month',mon); applyMonth(); sel=defaultStage(); shown=PAGE; render(); return; }
   const st=e.target.closest('[data-stage]');
   if(st){ e.preventDefault(); pick(st.dataset.stage); return; }
   const ab=e.target.closest('[data-act]');
