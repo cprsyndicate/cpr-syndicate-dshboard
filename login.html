@@ -22,10 +22,15 @@
   .link{display:inline-block;background:none;border:0;width:auto;padding:0;font:inherit;font-size:13.5px;color:#6D3BF5;font-weight:700;margin-top:14px;cursor:pointer;text-decoration:none}
   .foot{font-size:12px;color:#8A8A99;text-align:center;margin-top:14px;line-height:1.5}
   .hide{display:none}
+  /* Switch-over notice (owner picked mockup B, 2026-12-13) */
+  .notice{background:#FFF6D6;border:1px solid #F5D97A;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:#5C4400;margin-bottom:12px;text-align:left}
+  .notice b{color:#3D2E00}
 </style>
 </head>
 <body>
-<div class="box"><div class="card">
+<div class="box">
+<div class="notice">⚠️ <b>The dashboard now needs your own login.</b><br>Find the email "You're invited to the CPR Syndicate team dashboard" and tap <b>Set up my login</b>. No invite? Ask Justin.</div>
+<div class="card">
   <div class="logo">+</div><h1>CPR Syndicate</h1><div class="sub">Team dashboard</div>
 
   <form id="signin" autocomplete="on">
@@ -45,7 +50,7 @@
     <button class="link" id="toSignin" type="button">Back to sign in</button>
   </form>
 </div>
-<div class="foot">You stay signed in on this device for 90 days.<br>First time? Use the link in your invite email to set your password.</div></div>
+<div class="foot">You stay signed in on this device for 90 days.</div></div>
 <script>
 const $ = id => document.getElementById(id);
 const VALID = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
