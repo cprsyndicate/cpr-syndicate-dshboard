@@ -6,45 +6,147 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CPR Syndicate · Leads</title>
+<!-- Leads tab, layout D (owner pick 2026-12-13, docs/mockups/syndicate-leads-redesign.html):
+     pipeline strip on top, people below as cards. Real data from /api/board; Won / Lost / Reopen
+     post to /api/board-update. Email timing mirrors apps/cpr-syndicate-renewals/lib/lead-email.js. -->
 <style>
   *{box-sizing:border-box;margin:0;padding:0;}
-  :root{--purple:#6D3BF5;--purple-2:#7C3AED;--purple-dim:#EEEAFE;--purple-dim-2:#F4F1FF;
-    --bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;--green:#16A34A;--red:#EF4444;}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);}
+  :root{--purple:#6D3BF5;--purple-2:#7C3AED;--dim:#EEEAFE;--dim2:#F6F3FF;--ink:#1B1B2E;--soft:#55556A;--muted:#8A8A99;--border:#E6E6F0;--line:#F1F1F6;--bg:#F5F5FA;--card:#FFF;
+    --green:#16A34A;--green-bg:#ECFDF3;--red:#DC2626;--red-bg:#FEF2F2;--blue:#2563EB;--blue-bg:#EEF4FF;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased;}
+  button,input,select{font:inherit;color:inherit;}
+  button{cursor:pointer;}
+  .ic{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto;display:inline-block;vertical-align:middle;}
+
+  /* header */
   .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:30;}
   body.embed .brand{display:none;} body.embed .topbar{justify-content:space-between;}
+  .left{display:flex;align-items:center;gap:14px;min-width:0;}
   .brand{display:flex;align-items:center;gap:10px;}
   .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--purple-2),var(--purple));border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:700;}
   .brand h1{font-size:16px;font-weight:800;letter-spacing:-.02em;}
-  .seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:3px;}
-  .seg button{border:none;background:none;padding:7px 14px;border-radius:8px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
-  .seg button.active{background:#fff;color:var(--purple);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+  .sum{font-size:12.5px;color:var(--soft);}
   .right{display:flex;align-items:center;gap:10px;}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 7px var(--green);}
-  .meta{font-size:11.5px;color:var(--muted);font-weight:600;}
-  .btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:6px 11px;font:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;}
+  .status{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;}
+  .status i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(22,163,74,.16);}
+  .status.err i{background:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.16);}
+  .status b{color:var(--ink);font-weight:700;}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 11px;font-weight:700;font-size:12px;color:var(--ink);white-space:nowrap;}
   .btn:hover{border-color:var(--purple);color:var(--purple);}
+  .btn.link{border-color:transparent;background:none;color:var(--purple);padding-left:4px;padding-right:4px;}
 
   .wrap{padding:16px 22px 60px;}
-  .kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:12px;overflow-x:auto;padding-bottom:14px;}
-  .col{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:10px;min-width:210px;}
-  .col.drop{outline:2px dashed var(--purple);outline-offset:-2px;}
-  .col-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;padding:0 2px;}
-  .col-title{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:7px;}
-  .col-title i{width:9px;height:9px;border-radius:3px;}
-  .col-count{font-size:11px;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--border);border-radius:100px;padding:1px 8px;}
-  .col-body{display:flex;flex-direction:column;gap:8px;min-height:24px;}
-  .col-empty{font-size:11px;color:#C4C4CF;text-align:center;padding:10px 0;}
-  .kb{background:#fff;border:1px solid var(--border);border-left:3px solid var(--muted);border-radius:10px;padding:10px 11px;cursor:grab;}
-  .kb:hover{box-shadow:0 6px 16px -10px rgba(27,27,46,.4);}
-  .kb-name{font-size:13.5px;font-weight:800;letter-spacing:-.01em;}
-  .kb-meta{font-size:11px;color:var(--muted);margin-top:3px;}
-  .kb-email{font-size:10.5px;color:var(--muted);margin-top:2px;word-break:break-all;}
-  .kb-actions{display:flex;gap:5px;margin-top:8px;}
-  .mini{flex:1;border:1px solid var(--border);background:#fff;border-radius:7px;padding:5px;font:inherit;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;}
-  .mini.won:hover{border-color:var(--green);color:var(--green);background:#F0FDF4;}
-  .mini.lost:hover{border-color:var(--red);color:var(--red);background:#FEF2F2;}
-  .mini.reset:hover{border-color:var(--purple);color:var(--purple);}
+  .card{background:#fff;border:1px solid var(--border);border-radius:14px;}
+  .loading{color:var(--muted);font-size:13px;padding:30px 4px;}
+
+  /* pills, meter, avatar, actions */
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap;}
+  .st-new{background:var(--blue-bg);color:var(--blue);}
+  .st-email1,.st-email2,.st-email3{background:var(--dim);color:var(--purple);}
+  .st-final{background:#EFEFF5;color:var(--soft);}
+  .st-won{background:var(--green-bg);color:var(--green);}
+  .st-lost{background:#F3F4F6;color:#6B7280;}
+  .st-all{background:var(--ink);color:#fff;}
+  .meter{display:inline-flex;gap:3px;vertical-align:middle;flex:none;}
+  .meter i{width:12px;height:5px;border-radius:3px;background:#E1E1EB;}
+  .meter i.on{background:var(--purple);}
+  .meter.won i.on{background:var(--green);}
+  .meter.lost i.on{background:#9CA3AF;}
+  .av{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12.5px;flex:0 0 32px;}
+  .av.bls{background:var(--dim);color:var(--purple);} .av.hs{background:#E0F2FE;color:#0369A1;} .av.rc{background:#FFE4E6;color:#BE123C;}
+  .acts{display:inline-flex;gap:5px;flex:none;}
+  .ab{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);background:#fff;border-radius:7px;padding:4px 9px;font-weight:700;font-size:11.5px;color:var(--soft);white-space:nowrap;}
+  .ab .ic{width:12px;height:12px;}
+  .ab.won .ic{color:var(--green);} .ab.lost .ic{color:var(--red);}
+  .ab.won:hover{border-color:var(--green);color:var(--green);background:var(--green-bg);}
+  .ab.lost:hover{border-color:var(--red);color:var(--red);background:var(--red-bg);}
+  .ab.reopen{color:var(--purple);}
+  .ab.reopen:hover{border-color:var(--purple);}
+  .ab:disabled{opacity:.5;cursor:default;}
+
+  /* pipeline strip */
+  .D-pipe{display:flex;gap:4px;padding:10px;align-items:stretch;overflow-x:auto;scrollbar-width:thin;}
+  .D-step{flex:1 1 0;min-width:120px;border:0;text-align:left;color:var(--ink);background:#F1EEFC;padding:11px 14px 12px 26px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);}
+  .D-step:first-child{padding-left:16px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);}
+  .D-step.s1{background:#EEF4FF;} .D-step.s2{background:#EEEAFE;} .D-step.s3{background:#E6DFFD;} .D-step.s5{background:#ECECF3;}
+  .D-step:not(.on):hover{filter:brightness(.96);}
+  .D-step .l{display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);}
+  .D-step b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:2px;line-height:1.15;}
+  .D-step small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .D-step.on{background:var(--purple);}
+  .D-step.on .l,.D-step.on small{color:#E1D8FF;}
+  .D-step.on b{color:#fff;}
+  .D-step:focus-visible{outline:none;filter:brightness(.9);}
+  .D-div{flex:0 0 1px;background:var(--border);margin:4px 8px;}
+  .D-out{flex:0 0 118px;border:0;text-align:left;border-radius:10px;padding:11px 14px 12px;}
+  .D-out .l{display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;}
+  .D-out b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:2px;line-height:1.15;}
+  .D-out small{display:block;font-size:11.5px;margin-top:1px;}
+  .D-out.won{background:var(--green-bg);color:var(--green);} .D-out.won small{color:#3F9E62;}
+  .D-out.lost{background:#F3F4F6;color:#6B7280;}
+  .D-out:hover{filter:brightness(.97);}
+  .D-out.on{box-shadow:inset 0 0 0 2px currentColor;}
+
+  /* tiles */
+  .D-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px;}
+  .stat{background:#fff;border:1px solid var(--border);border-radius:13px;padding:12px 15px;}
+  .stat.on{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple);}
+  .stat .l{font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+  .stat .v{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:4px;}
+  .stat .v.p{color:var(--purple);} .stat .v.g{color:var(--green);}
+  .stat .d{font-size:12px;color:var(--muted);margin-top:1px;}
+  .stat .d a{color:var(--purple);font-weight:700;text-decoration:none;}
+  .stat .d a:hover{text-decoration:underline;}
+
+  /* list header + filters */
+  .D-lh{display:flex;align-items:center;gap:10px 16px;margin:18px 2px 10px;flex-wrap:wrap;}
+  .D-lt{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;flex:1 1 380px;min-width:0;}
+  .D-lt h4{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;white-space:nowrap;}
+  .D-lt .d{font-size:12.5px;color:var(--muted);line-height:1.45;}
+  .D-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .search{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:#fff;border-radius:9px;padding:0 11px;height:34px;color:var(--muted);width:220px;}
+  .search:focus-within{border-color:var(--purple);}
+  .search .ic{width:15px;height:15px;}
+  .search input{border:0;outline:0;background:none;flex:1;min-width:0;font-size:12.5px;color:var(--ink);}
+  .search input::placeholder{color:var(--muted);}
+  .dd{position:relative;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);background:#fff;border-radius:9px;padding:0 10px;height:34px;font-weight:600;font-size:12.5px;color:var(--soft);white-space:nowrap;}
+  .dd:focus-within{border-color:var(--purple);}
+  .dd select{appearance:none;-webkit-appearance:none;border:0;outline:0;background:none;font-weight:700;font-size:12.5px;color:var(--ink);cursor:pointer;padding:0 22px 0 0;margin-right:-6px;max-width:200px;height:32px;}
+  .dd .ic{position:absolute;right:9px;top:50%;margin-top:-6.5px;width:13px;height:13px;color:var(--muted);pointer-events:none;}
+
+  /* cards */
+  .D-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
+  @media (min-width:701px){ .D-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  @media (min-width:1101px){ .D-grid{grid-template-columns:repeat(3,minmax(0,1fr));} }
+  .D-card{background:#fff;border:1px solid var(--border);border-radius:13px;padding:13px 14px;min-width:0;}
+  .D-card:hover{box-shadow:0 8px 20px -14px rgba(27,27,46,.45);}
+  .D-card.busy{opacity:.55;pointer-events:none;}
+  .D-card .top{display:flex;align-items:flex-start;gap:10px;}
+  .D-card .who{flex:1;min-width:0;}
+  .D-card .n{font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .D-card .c{font-size:12px;color:var(--soft);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .D-card .rt{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;}
+  .D-card .age{font-size:11.5px;color:var(--muted);white-space:nowrap;}
+  .D-card .facts{display:flex;gap:14px;margin-top:10px;font-size:12px;color:var(--soft);min-width:0;}
+  .D-card .facts span{display:inline-flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;}
+  .D-card .facts .loc{flex:0 1 auto;max-width:55%;}
+  .D-card .facts .em{flex:1 1 auto;}
+  .D-card .facts em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+  .D-card .facts .ic{color:var(--muted);width:13px;height:13px;}
+  .D-card .bot{display:flex;align-items:center;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line);}
+  .D-card .nx{flex:1 1 auto;min-width:0;font-size:11.5px;color:var(--muted);line-height:1.3;}
+  .D-card .acts{margin-left:auto;}
+  .D-more{display:flex;justify-content:center;margin-top:12px;}
+  .D-more:empty{display:none;}
+  .empty{grid-column:1/-1;background:#fff;border:1px dashed #D5D5E2;border-radius:13px;padding:24px;text-align:center;color:var(--muted);font-size:13px;}
+
+  @media (max-width:700px){
+    .wrap{padding:12px 12px 50px;}
+    .topbar{padding:10px 12px;}
+    .D-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+    .D-ctl{width:100%;}
+    .search{width:100%;}
+  }
 
   .gate{max-width:340px;margin:80px auto;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;text-align:center;}
   .gate h2{font-size:17px;margin-bottom:6px;} .gate p{font-size:12.5px;color:var(--muted);margin-bottom:16px;}
@@ -55,80 +157,312 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="logo-icon" style="background:none"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><h1>Leads</h1></div>
-  <div class="right"><span class="dot"></span><span class="meta" id="status">—</span><button class="btn" id="refresh">↻ Refresh</button></div>
+  <div class="left">
+    <div class="brand"><div class="logo-icon" style="background:none"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><h1>Leads</h1></div>
+    <span class="sum">Last 45 days of started checkouts</span>
+  </div>
+  <div class="right"><span class="status" id="statusWrap"><i></i><b id="status">loading</b><span id="upd"></span></span><button class="btn" id="refresh" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>Refresh</button></div>
 </header>
-<div class="wrap"><div id="content"></div></div>
+<div class="wrap"><div id="content"><div class="loading">Loading leads…</div></div></div>
 
 <script>
 const API = window.SYN_API;
-const COLS = {
-  leads: [
-    {k:'new',label:'New',c:'#9CA3AF'},{k:'email1',label:'Email 1',c:'#2874A6'},{k:'email2',label:'Email 2',c:'#16A085'},
-    {k:'email3',label:'Email 3',c:'#8E44AD'},{k:'final',label:'Final',c:'#C0392B'},{k:'won',label:'Won',c:'#16A34A'},{k:'lost',label:'Lost',c:'#6B7280'},
-  ],
-};
-let DATA = { leads:[] };   // the old renewals board moved to the Renewals tab
-let board = 'leads';
 function pass(){ return sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : ''); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
+/* ---------- icons (inline, no network) ---------- */
+const P={
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  undo:'<path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',
+};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+
+/* ---------- follow-up schedule: mirrors apps/cpr-syndicate-renewals/lib/lead-email.js ----------
+   [hours after checkout, dollars off]; the last entry is the Final email. The send job
+   (api/cron/leads.js) runs once a day at 17:00 UTC (9am PT) and sends the highest touch the
+   lead has aged past that it has not had yet. Leads leave the list 45 days after checkout. */
+const SCHEDULE={
+  bls:        [[1,10],[24,15],[72,20],[168,30]],
+  heartsaver: [[1,10],[24,15],[72,20],[168,30]],
+  'red-cross':[[1,5],[72,10]],
+};
+const RUN_UTC_HOUR=17;
+function courseKey(cert=''){
+  const t=String(cert).toLowerCase();
+  if(t.includes('bls')) return 'bls';
+  if(t.includes('heartsaver')) return 'heartsaver';
+  if(t.includes('red cross')||t.includes('redcross')||t.includes('rcfa')||t.includes('first aid')) return 'red-cross';
+  return 'bls';
+}
+// List price: $89 AHA BLS and Heartsaver, $79.99 Red Cross, $750 BLS Instructor (course only,
+// apps/cpr-booking/lib/stripeLinks.ts).
+const COURSE={
+  bls:             {short:'BLS',            mid:'AHA BLS Provider',    price:89,    av:'bls', order:1},
+  'bls-instructor':{short:'BLS Instructor', mid:'AHA BLS Instructor',  price:750,   av:'bls', order:2},
+  heartsaver:      {short:'Heartsaver',     mid:'AHA Heartsaver',      price:89,    av:'hs',  order:3},
+  'red-cross':     {short:'Red Cross',      mid:'Red Cross First Aid', price:79.99, av:'rc',  order:4},
+};
+const CITY={
+  manhattan:'Manhattan - Midtown','upper-east-side':'Manhattan - Upper East Side',dtla:'Los Angeles (DTLA)',
+  'san-francisco':'San Francisco','long-beach':'Long Beach',pasadena:'Pasadena',tempe:'Tempe',atlanta:'Atlanta',
+  indianapolis:'Indianapolis','broad-ripple':'Indianapolis - Broad Ripple',columbus:'Columbus',
+  philadelphia:'Philadelphia - Center City','north-philly':'Philadelphia - North Philly',
+  houston:'Houston','river-oaks':'Houston - River Oaks','virginia-beach':'Virginia Beach',
+};
+const cityName=s=>!s?'No location':CITY[s]||String(s).split(/[-_\s]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+// Fix ALL CAPS and all lowercase names, word by word ("MARY-JANE o'brien" -> "Mary-Jane O'Brien").
+function niceName(raw){
+  const s=String(raw||'').trim();
+  if(!s||s==='(no name)') return 'No name';
+  return s.split(/\s+/).map(w=>(/\p{L}/u.test(w)&&(w===w.toUpperCase()||w===w.toLowerCase()))
+    ? w.toLowerCase().replace(/(^|[-'’.])(\p{L})/gu,(m,p,c)=>p+c.toUpperCase()) : w).join(' ');
+}
+function initials(n){
+  const w=n.split(/\s+/).filter(x=>/^\p{L}/u.test(x));
+  if(!w.length) return '?';
+  return (w[0][0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase();
+}
+
+const STAGES=[
+  {k:'new',   l:'New',    sm:'No email yet',   cls:'s1'},
+  {k:'email1',l:'Email 1',sm:'Sent at 1 hour', cls:'s2'},
+  {k:'email2',l:'Email 2',sm:'Sent day 1',     cls:'s3'},
+  {k:'email3',l:'Email 3',sm:'Sent day 3',     cls:'s4'},
+  {k:'final', l:'Final',  sm:'All emails sent',cls:'s5'},
+];
+const OUTS=[{k:'won',l:'Won',sm:'Booked'},{k:'lost',l:'Lost',sm:'Emails stopped'}];
+const STL={new:'New',email1:'Email 1',email2:'Email 2',email3:'Email 3',final:'Final',won:'Won',lost:'Lost',all:'All'};
+const OPEN=new Set(['new','email1','email2','email3']);
+const MEANS={
+  new:'Started checkout, no email yet. Email 1 goes out at the next 9am PT send, once an hour has passed.',
+  email1:'Got $10 off at 1 hour (Red Cross: $5 off). Email 2 ($15 off) goes out on day 1. Red Cross goes to Final ($10 off) on day 3.',
+  email2:'Got $15 off on day 1. Email 3 ($20 off) goes out on day 3.',
+  email3:'Got $20 off on day 3. The Final email ($30 off) goes out on day 7.',
+  final:'Got every email. They leave this list 45 days after checkout.',
+  won:'Booked, so the emails stopped. This is set on its own when they book with the same email.',
+  lost:'Marked Lost or unsubscribed, so the emails stopped. Reopen puts them back in follow-up.',
+  all:'Everyone who started checkout in the last 45 days, newest first.',
+};
+const PAGE=30;
+
+let DATA={leads:[]}, LEADS=[], sel=null, shown=PAGE, q='', fCourse='', fLoc='', loadedAt=0, built=false;
+
+// Which course to show (also catches a bare class id like "red-cross"). The email schedule
+// above still uses courseKey() so the cards match what the send job does.
+function displayKey(cert=''){
+  const t=String(cert).toLowerCase();
+  if(t.includes('instructor')&&t.includes('bls')) return 'bls-instructor';
+  if(t.includes('bls')) return 'bls';
+  if(t.includes('heartsaver')) return 'heartsaver';
+  if(/red[ -]?cross|rcfa|first aid/.test(t)) return 'red-cross';
+  return null;
+}
+function enrich(l){
+  const key=courseKey(l.cert), sched=SCHEDULE[key], touches=sched.map(s=>s[0]);
+  const dk=displayKey(l.cert), known=!!dk;
+  const c=COURSE[dk||'bls'];
+  const last=Number(l.lastTouch||0);
+  const nm=niceName(l.name);
+  return {
+    ...l, email:String(l.email||'').toLowerCase(), nm, ini:nm==='No name'?'?':initials(nm), nameL:(nm+' '+(l.name||'')).toLowerCase(),
+    ck: known?dk:('x:'+(l.cert||'')), short: known?c.short:(l.cert||'Course not set'), mid: known?c.mid:(l.cert||'Course not set'),
+    av: known?c.av:'bls', price: known?c.price:89,
+    loc:l.location||'~none', city:cityName(l.location), ageHours:Number(l.ageHours)||0,
+    sched, touches, last, M:touches.length, sent:touches.filter(t=>t<=last).length,
+  };
+}
+const ago=h=>h<1?'just now':h<24?h+'h ago':Math.floor(h/24)+'d ago';
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+const people=n=>n===1?'person':'people';
+const cnt=k=>LEADS.filter(x=>x.stage===k).length;
+
+/* when the next email goes out: same rule as the send job, run day by day */
+function nextRunFrom(ms){ const d=new Date(ms); const r=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),RUN_UTC_HOUR); return r>=ms?r:r+864e5; }
+function nextSend(x){
+  if(!OPEN.has(x.stage)) return null;
+  const now=Date.now(), created=now-x.ageHours*36e5;
+  let run=nextRunFrom(now);
+  for(let k=0;k<50;k++,run+=864e5){
+    const age=(run-created)/36e5; let touch=null;
+    for(const t of x.touches) if(age>=t&&t>x.last&&(touch===null||t>touch)) touch=t;
+    if(touch!==null){ const i=x.touches.indexOf(touch); return {name:i===x.touches.length-1?'Final':'Email '+(i+1), off:x.sched[i][1], run}; }
+  }
+  return null;
+}
+const ptFmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
+const ptWk=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short'});
+const ptLong=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function whenLabel(ms){
+  const d=ptFmt.format(ms), now=Date.now();
+  if(d===ptFmt.format(now)) return 'today';
+  if(d===ptFmt.format(now+864e5)) return 'tomorrow';
+  return ptWk.format(ms);
+}
+
+/* ---------- data ---------- */
+function setStatus(text, err){
+  document.getElementById('status').textContent=text;
+  document.getElementById('statusWrap').classList.toggle('err', !!err);
+  if(err) document.getElementById('upd').textContent='';
+}
+function updAgo(){
+  if(!loadedAt) return;
+  const m=Math.floor((Date.now()-loadedAt)/60000);
+  document.getElementById('upd').textContent=' · updated '+(m<1?'just now':m+' min ago');
+}
 async function load(){
-  const s=document.getElementById('status'); s.textContent='loading…';
+  setStatus('loading…');
   try{
     const r=await fetch(`${API}/api/board?pass=${encodeURIComponent(pass())}`);
     if(r.status===401){ sessionStorage.removeItem('board_pass'); return gate('Wrong passcode'); }
     if(!r.ok) throw new Error('HTTP '+r.status);
     DATA=await r.json();
-    s.textContent=DATA.leads.length+' leads';
+    LEADS=(DATA.leads||[]).map(enrich).sort((a,b)=>a.ageHours-b.ageHours);
+    loadedAt=Date.now();
+    setStatus(LEADS.length+' '+(LEADS.length===1?'lead':'leads')); updAgo();
+    if(!sel) sel=['email1','email2','email3'].find(k=>cnt(k)>0)||'new';
     render();
-  }catch(e){ s.textContent='error: '+e.message; }
+  }catch(e){ setStatus('error: '+e.message, true); }
+}
+
+/* ---------- render ---------- */
+function build(){
+  document.getElementById('content').innerHTML=
+    '<div class="card"><div class="D-pipe" id="pipe"></div></div>'
+    +'<div class="D-tiles" id="tiles"></div>'
+    +'<div class="D-lh"><div class="D-lt"><h4 id="lh"></h4><span class="d" id="ld"></span></div>'
+    +'<div class="D-ctl">'
+    +`<label class="search">${ic('search')}<input id="q" type="search" placeholder="Search name or email" autocomplete="off" aria-label="Search name or email"></label>`
+    +`<label class="dd">Course: <select id="fc" aria-label="Course"></select>${ic('down')}</label>`
+    +`<label class="dd">Location: <select id="fl" aria-label="Location"></select>${ic('down')}</label>`
+    +'</div></div>'
+    +'<div class="D-grid" id="grid"></div><div class="D-more" id="more"></div>';
+  document.getElementById('q').value=q;
+  built=true;
 }
 function render(){
-  const cols=COLS[board]; const items=DATA[board]||[];
-  const content=document.getElementById('content');
-  content.innerHTML='<div class="kanban">'+cols.map(col=>{
-    const cards=items.filter(x=>x.stage===col.k);
-    return `<div class="col" data-stage="${col.k}"><div class="col-head"><span class="col-title"><i style="background:${col.c}"></i>${col.label}</span><span class="col-count">${cards.length}</span></div>`
-      + '<div class="col-body">'+(cards.length?cards.map(c=>cardHtml(c,col.c)).join(''):'<div class="col-empty">—</div>')+'</div></div>';
-  }).join('')+'</div>';
-  wire();
+  if(!built) build();
+  renderStrip(); renderTiles(); renderFilters(); renderList();
 }
-function cardHtml(c,color){
-  const sub = board==='leads'
-    ? `${esc(c.cert)} · ${esc(c.location||'')} · ${c.ageHours}h ago`
-    : `${esc(c.cert)} · ${c.daysLeft<0?('expired '+Math.abs(c.daysLeft)+'d'):('in '+c.daysLeft+'d')}`;
-  const closed = c.stage==='won'||c.stage==='lost'||c.stage==='renewed'||c.stage==='lapsed';
-  const actions = closed
-    ? `<button class="mini reset" data-act="reset">↺ reopen</button>`
-    : `<button class="mini won" data-act="won">✓ Won</button><button class="mini lost" data-act="lost">✕ Lost</button>`;
-  return `<div class="kb" draggable="true" style="border-left-color:${color}" data-email="${esc(c.email)}">`
-    + `<div class="kb-name">${esc(c.name)}</div><div class="kb-meta">${sub}</div><div class="kb-email">${esc(c.email)}</div>`
-    + `<div class="kb-actions">${actions}</div></div>`;
+function renderStrip(){
+  document.getElementById('pipe').innerHTML=
+    STAGES.map(s=>`<button type="button" class="D-step ${s.cls}${sel===s.k?' on':''}" data-stage="${s.k}" aria-pressed="${sel===s.k}"><span class="l">${s.l}</span><b>${cnt(s.k)}</b><small>${s.sm}</small></button>`).join('')
+    +'<span class="D-div"></span>'
+    +OUTS.map(s=>`<button type="button" class="D-out ${s.k}${sel===s.k?' on':''}" data-stage="${s.k}" aria-pressed="${sel===s.k}"><span class="l">${s.l}</span><b>${cnt(s.k)}</b><small>${s.sm}</small></button>`).join('');
 }
-async function mark(email, status){
-  const r=await fetch(`${API}/api/board-update`,{method:'POST',headers:{'content-type':'application/json'},
-    body:JSON.stringify({pass:pass(),type:board==='renewals'?'renewal':'lead',email,status})});
-  if(!r.ok){ alert('update failed'); return; }
+function renderTiles(){
+  const fu=LEADS.filter(x=>OPEN.has(x.stage));
+  const worth=fu.reduce((s,x)=>s+x.price,0);
+  const won=cnt('won'), total=LEADS.length;
+  const pct=total?won/total*100:0;
+  const pctTxt=pct===0?'0%':pct<10?(+pct.toFixed(1))+'%':Math.round(pct)+'%';
+  document.getElementById('tiles').innerHTML=
+    `<div class="stat"><div class="l">In follow-up</div><div class="v p">${fu.length}</div><div class="d">New plus Email 1 to 3</div></div>`
+    +`<div class="stat"><div class="l">Worth</div><div class="v">${money(worth)}</div><div class="d">If all ${fu.length} book, at list price</div></div>`
+    +`<div class="stat"><div class="l">Won</div><div class="v g">${won}</div><div class="d">${pctTxt} of the ${total}</div></div>`
+    +`<div class="stat${sel==='all'?' on':''}"><div class="l">Everyone</div><div class="v">${total}</div><div class="d"><a href="#" data-stage="all">See the full list ›</a></div></div>`;
+}
+function fillSelect(id, items, cur){
+  const el=document.getElementById(id);
+  el.innerHTML='<option value="">All</option>'+items.map(i=>`<option value="${esc(i.v)}">${esc(i.l)}</option>`).join('');
+  const ok=items.some(i=>i.v===cur); el.value=ok?cur:''; return ok?cur:'';
+}
+function renderFilters(){
+  const courses=new Map(), locs=new Map();
+  for(const x of LEADS){
+    if(!courses.has(x.ck)) courses.set(x.ck,{v:x.ck,l:x.short,o:(COURSE[x.ck]||{order:9}).order});
+    if(!locs.has(x.loc)) locs.set(x.loc,{v:x.loc,l:x.city});
+  }
+  fCourse=fillSelect('fc',[...courses.values()].sort((a,b)=>a.o-b.o||a.l.localeCompare(b.l)),fCourse);
+  fLoc=fillSelect('fl',[...locs.values()].sort((a,b)=>a.l.localeCompare(b.l)),fLoc);
+}
+function meter(x){
+  let h=`<span class="meter${x.stage==='won'?' won':x.stage==='lost'?' lost':''}" aria-hidden="true">`;
+  for(let i=0;i<x.M;i++) h+=`<i class="${i<x.sent?'on':''}"></i>`;
+  return h+'</span>';
+}
+function nextText(x){
+  const base=`${x.sent} of ${x.M} sent`;
+  if(x.stage==='won') return {t:base+' · booked', tip:'Booked. No more emails.'};
+  if(x.stage==='lost') return {t:base+' · stopped', tip:'Marked Lost or unsubscribed. No more emails.'};
+  if(x.stage==='final') return {t:base+' · all done', tip:'Every email went out.'};
+  const n=nextSend(x);
+  if(!n) return {t:base, tip:''};
+  return {t:`${base} · ${n.name} ${whenLabel(n.run)}`, tip:`Next: ${n.name}, $${n.off} off, ${ptLong.format(n.run)} PT`};
+}
+function acts(x){
+  return (x.stage==='won'||x.stage==='lost')
+    ? `<span class="acts"><button type="button" class="ab reopen" data-act="reset" title="Back into follow-up">${ic('undo')}Reopen</button></span>`
+    : `<span class="acts"><button type="button" class="ab won" data-act="won" title="They booked">${ic('check')}Won</button><button type="button" class="ab lost" data-act="lost" title="Stops the rest of the emails">${ic('x')}Lost</button></span>`;
+}
+function card(x){
+  const nx=nextText(x);
+  const started=new Date(Date.now()-x.ageHours*36e5);
+  return `<div class="D-card" data-email="${esc(x.email)}">`
+    +`<div class="top"><span class="av ${x.av}" aria-hidden="true">${esc(x.ini)}</span><div class="who"><div class="n" title="${esc(x.nm)}">${esc(x.nm)}</div><div class="c" title="${esc(x.cert)}">${esc(x.mid)}</div></div>`
+    +`<span class="rt"><span class="age" title="Started checkout about ${esc(ptLong.format(started))} PT">${ago(x.ageHours)}</span>${sel==='all'?`<span class="pill st-${x.stage}">${STL[x.stage]||esc(x.stage)}</span>`:''}</span></div>`
+    +`<div class="facts"><span class="loc" title="${esc(x.city)}">${ic('pin')}<em>${esc(x.city)}</em></span><span class="em" title="${esc(x.email)}">${ic('mail')}<em>${esc(x.email)}</em></span></div>`
+    +`<div class="bot">${meter(x)}<span class="nx"${nx.tip?` title="${esc(nx.tip)}"`:''}>${esc(nx.t)}</span>${acts(x)}</div></div>`;
+}
+function renderList(){
+  const base=sel==='all'?LEADS:LEADS.filter(x=>x.stage===sel);
+  const ql=q.trim().toLowerCase();
+  const list=base.filter(x=>(!fCourse||x.ck===fCourse)&&(!fLoc||x.loc===fLoc)&&(!ql||x.nameL.includes(ql)||x.email.includes(ql)));
+  const filtered=!!(ql||fCourse||fLoc);
+  document.getElementById('lh').innerHTML=`<span class="pill st-${sel}">${STL[sel]}</span>`
+    +(filtered?`${list.length} of ${base.length} ${people(base.length)}`:`${base.length} ${people(base.length)}`);
+  document.getElementById('ld').textContent=MEANS[sel]||'';
+  document.getElementById('grid').innerHTML=list.length
+    ? list.slice(0,shown).map(card).join('')
+    : `<div class="empty">${filtered?'No one matches. <button type="button" class="btn link" data-clear="1">Clear search and filters</button>':'No one here right now.'}</div>`;
+  const left=list.length-shown;
+  document.getElementById('more').innerHTML=left>0?`<button type="button" class="btn" id="moreBtn">Show more (${left} left)</button>`:'';
+}
+function pick(k){
+  sel=k; shown=PAGE;
+  renderStrip(); renderTiles(); renderList();
+}
+
+/* ---------- Won / Lost / Reopen ---------- */
+async function mark(email, status, btn){
+  const cardEl=btn&&btn.closest('.D-card');
+  if(cardEl){ cardEl.classList.add('busy'); cardEl.querySelectorAll('.ab').forEach(b=>b.disabled=true); }
+  try{
+    const r=await fetch(`${API}/api/board-update`,{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({pass:pass(),type:'lead',email,status})});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+  }catch(e){
+    alert('update failed');
+    if(cardEl){ cardEl.classList.remove('busy'); cardEl.querySelectorAll('.ab').forEach(b=>b.disabled=false); }
+    return;
+  }
   load();
 }
-function wire(){
-  document.querySelectorAll('.mini').forEach(b=>b.addEventListener('click',e=>{
-    const email=e.target.closest('.kb').dataset.email; const act=b.dataset.act;
-    mark(email, act==='reset'?'':act);
-  }));
-  // drag a card onto Won / Lost columns to mark it
-  let dragEmail=null;
-  document.querySelectorAll('.kb').forEach(k=>k.addEventListener('dragstart',e=>{dragEmail=k.dataset.email;}));
-  document.querySelectorAll('.col').forEach(col=>{
-    const st=col.dataset.stage; if(st!=='won'&&st!=='lost') return;
-    col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drop');});
-    col.addEventListener('dragleave',()=>col.classList.remove('drop'));
-    col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('drop');if(dragEmail)mark(dragEmail,st);});
-  });
-}
+
+/* ---------- events (one set, on the container) ---------- */
+const content=document.getElementById('content');
+content.addEventListener('click',e=>{
+  const st=e.target.closest('[data-stage]');
+  if(st){ e.preventDefault(); pick(st.dataset.stage); return; }
+  const ab=e.target.closest('[data-act]');
+  if(ab){ const c=ab.closest('.D-card'); if(!c) return; mark(c.dataset.email, ab.dataset.act==='reset'?'':ab.dataset.act, ab); return; }
+  if(e.target.closest('#moreBtn')){ shown+=PAGE; renderList(); return; }
+  if(e.target.closest('[data-clear]')){ q=''; fCourse=''; fLoc=''; document.getElementById('q').value=''; document.getElementById('fc').value=''; document.getElementById('fl').value=''; shown=PAGE; renderList(); }
+});
+content.addEventListener('input',e=>{ if(e.target.id==='q'){ q=e.target.value; shown=PAGE; renderList(); } });
+content.addEventListener('change',e=>{
+  if(e.target.id==='fc'){ fCourse=e.target.value; shown=PAGE; renderList(); }
+  if(e.target.id==='fl'){ fLoc=e.target.value; shown=PAGE; renderList(); }
+});
+
 function gate(err){
   if (window.SYN_ON_VERCEL) return synSignedOut(); // signed-in address: no passcode box
+  built=false;
   document.getElementById('content').innerHTML=`<div class="gate"><h2>🔒 Leads</h2><p>Enter the team passcode to view live leads.</p>`
     +`<input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${err?`<div class="err">${err}</div>`:''}</div>`;
   const submit=()=>{ const v=document.getElementById('pc').value.trim(); if(v){ sessionStorage.setItem('board_pass',v); load(); } };
@@ -137,6 +471,7 @@ function gate(err){
 }
 
 document.getElementById('refresh').addEventListener('click',load);
+setInterval(updAgo,30000);
 if(new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
 pass() ? load() : gate('');
 </script>

@@ -59,6 +59,49 @@
   .listhead b{color:var(--ink);}
   .listhead .sortsel{margin-left:auto;font-size:12px;font-weight:600;}
   .listhead select{font:inherit;font-size:12.5px;border:1px solid var(--border);border-radius:7px;padding:4px 6px;background:#fff;color:var(--ink);}
+  /* Renewals pipeline (owner 2026-12-13: "make the renewals UI look similar as the leads", Leads mockup D) */
+  .rp-card{background:var(--card);border:1px solid var(--border);border-radius:14px;}
+  .rp-pipe{display:flex;gap:4px;padding:10px;align-items:stretch;overflow-x:auto;}
+  .rp-step{flex:1;min-width:96px;background:#F1EEFC;padding:11px 14px 12px 26px;cursor:pointer;border:0;font-family:inherit;text-align:left;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);}
+  .rp-step:first-child{padding-left:16px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);}
+  .rp-step .l{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#55556A;}
+  .rp-step b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:2px;line-height:1.15;color:var(--ink);}
+  .rp-step small{display:block;font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rp-step.s0{background:#EEF4FF;} .rp-step.s1{background:#F1EEFC;} .rp-step.s2{background:#EAE4FD;} .rp-step.s3{background:#E2DAFC;} .rp-step.s4{background:#D9CFFB;} .rp-step.s5{background:#CFC2FA;} .rp-step.s6{background:#ECECF3;}
+  .rp-step.on{background:var(--purple);} .rp-step.on .l,.rp-step.on small{color:#E1D8FF;} .rp-step.on b{color:#fff;}
+  .rp-div{width:1px;background:var(--border);margin:4px 8px;flex:0 0 1px;}
+  .rp-out{flex:0 0 112px;border-radius:10px;padding:11px 14px 12px;cursor:pointer;border:0;font-family:inherit;text-align:left;}
+  .rp-out .l{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;}
+  .rp-out b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:2px;line-height:1.15;}
+  .rp-out small{display:block;font-size:11px;margin-top:1px;}
+  .rp-out.won{background:var(--green-bg);color:var(--green);} .rp-out.lost{background:#F3F4F6;color:#6B7280;}
+  .rp-out.on{outline:3px solid var(--ink);outline-offset:1px;}
+  .rp-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 0;}
+  @media(max-width:900px){.rp-tiles{grid-template-columns:1fr 1fr;}}
+  .rp-lh{display:flex;align-items:center;gap:10px;margin:18px 2px 10px;flex-wrap:wrap;}
+  .rp-lh h4{font-size:15px;font-weight:800;margin:0;}
+  .rp-lh .d{font-size:12.5px;color:var(--muted);}
+  .rp-lh select,.rp-lh input{font:inherit;font-size:12.5px;border:1px solid var(--border);border-radius:8px;padding:6px 9px;background:#fff;color:var(--ink);}
+  .rp-lh input{width:200px;}
+  .rp-sub{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px 10px;}
+  .rp-chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;}
+  .rp-chip.on{background:var(--purple-dim);color:var(--purple);border-color:transparent;}
+  .rp-chip em{font-style:normal;font-weight:600;margin-left:3px;}
+  .rp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+  @media(max-width:1100px){.rp-grid{grid-template-columns:repeat(2,minmax(0,1fr));}} @media(max-width:700px){.rp-grid{grid-template-columns:1fr;}}
+  .rp-pc{background:#fff;border:1px solid var(--border);border-radius:13px;padding:13px 14px;cursor:pointer;}
+  .rp-pc:hover{box-shadow:0 8px 20px -14px rgba(27,27,46,.45);}
+  .rp-pc .top{display:flex;align-items:flex-start;gap:10px;}
+  .rp-av{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 32px;background:var(--purple-dim);color:var(--purple);}
+  .rp-pc .n{font-weight:800;font-size:14px;} .rp-pc .c{font-size:12px;color:#55556A;margin-top:1px;}
+  .rp-pc .when{margin-left:auto;font-size:11.5px;font-weight:700;white-space:nowrap;}
+  .rp-pc .facts{font-size:12px;color:#55556A;margin-top:9px;line-height:1.5;word-break:break-all;}
+  .rp-pc .bot{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid #F1F1F6;flex-wrap:wrap;}
+  .rp-meter{display:inline-flex;gap:3px;} .rp-meter i{width:12px;height:5px;border-radius:3px;background:#E1E1EB;} .rp-meter i.on{background:var(--purple);} .rp-meter.x i.on{background:#9CA3AF;}
+  .rp-pc .nx{font-size:11.5px;color:var(--muted);}
+  .rp-pc .acts{margin-left:auto;display:flex;gap:5px;}
+  .rp-pc .acts button{border:1px solid var(--border);background:#fff;border-radius:7px;padding:4px 9px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--ink);}
+  .rp-pc .acts .won{color:var(--green);} .rp-pc .acts .lost{color:#6B7280;}
   .achip{display:inline-flex;align-items:center;gap:5px;background:var(--purple-dim);color:var(--purple);border-radius:999px;padding:3px 9px;font-weight:700;font-size:11.5px;cursor:pointer;border:0;font-family:inherit;}
   .locsel select{font:inherit;border:1px solid var(--border);border-radius:7px;padding:4px 6px;background:#fff;color:var(--ink);}
   .tablewrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:auto;}
@@ -606,10 +649,12 @@ function gate(err){
 const VIEW = new URLSearchParams(location.search).get('view') || 'students';
 function render(){ if(VIEW==='renewals') return renderRenewals(); if(VIEW==='today') return renderToday(); if(VIEW==='group') return renderGroup(); return renderStudents(); }
 const daysTo = d => Math.round((Date.parse(d+'T00:00:00Z') - Date.parse(TODAY+'T00:00:00Z'))/86400000);
-const cameBack = c => (c.np||0)>=2 || ((c.src||[]).includes('older') && (c.np||0)>=1);
+// classes booked with us; an imported class from an earlier system (x.imp) is not a comeback by itself
+const npOurs = c => (c.b||[]).filter(x=>x.s==='paid'&&!x.imp).length;
+const cameBack = c => npOurs(c)>=2 || (((c.src||[]).includes('older')||(c.src||[]).includes('import')) && npOurs(c)>=1);
 const closedAs = c => c.rnw&&c.rnw.renewed ? 'won' : (c.rnw&&c.rnw.board) || '';
 const RTIERS=[{k:'up',l:'Upcoming',t:d=>d>90},{k:'90',l:'T-90',t:d=>d>=61&&d<=90},{k:'60',l:'T-60',t:d=>d>=31&&d<=60},{k:'30',l:'T-30',t:d=>d>=16&&d<=30},{k:'15',l:'T-15',t:d=>d>=8&&d<=15},{k:'7',l:'T-7',t:d=>d>=0&&d<=7}];
-let RVIEW = 'pipeline', RSEG = 'all', RLIMIT = 300;
+let RVIEW = 'pipeline', RSEG = 'all', RLIMIT = 60;
 try{ RVIEW = localStorage.getItem('syn_rview') || 'pipeline'; }catch{}
 function strip(c,days){
   if(days<0){ // expired: the one past-due email
@@ -635,61 +680,95 @@ function rcard(c){
     <div style="margin-top:4px"><a href="mailto:${esc(c.e)}" style="color:var(--purple);text-decoration:none">${esc(c.e)}</a>${c.p?`<br><a href="tel:${esc(String(c.p).replace(/[^\d+]/g,''))}" style="color:var(--purple);text-decoration:none">${esc(c.p)}</a>`:''}</div>
     <div class="kb-btns">${closed?`<button data-board="" data-e="${esc(c.e)}">Reopen</button>`:`<button class="won" data-board="won" data-e="${esc(c.e)}">Renewed</button><button class="lost" data-board="lost" data-e="${esc(c.e)}">Lost</button>`}<button data-open="${esc(c.e)}">Open card</button></div></div>`;
 }
+/* ---- Renewals: pipeline strip like the Leads tab (owner 2026-12-13), people of the picked stage below ---- */
+const RSTAGES=[{k:'up',l:'Upcoming',s:'More than 90 days out'},{k:'90',l:'90 days',s:'1st reminder'},{k:'60',l:'60 days',s:'2nd reminder'},{k:'30',l:'30 days',s:'3rd reminder'},{k:'15',l:'15 days',s:'4th reminder'},{k:'7',l:'7 days',s:'Last reminders'},{k:'exp',l:'Expired',s:'One expired email'}];
+const RMEAN={up:'More than 90 days before their card expires. The first reminder goes out at 90 days.',
+  '90':'Expires in 61 to 90 days. Got (or gets) the 90-day reminder; the 60-day one is next.',
+  '60':'Expires in 31 to 60 days. The 30-day reminder is next.',
+  '30':'Expires in 16 to 30 days. The 15-day reminder is next.',
+  '15':'Expires in 8 to 15 days. The 7-day reminder is next.',
+  '7':'Expires within a week. The last reminder goes out on the day it expires.',
+  exp:'Card already expired. BLS and Heartsaver students from a location we still run get one "your card expired" email, 100 a day, New York first.',
+  won:'Marked renewed, or came back and booked again. No more renewal emails.',
+  lost:'Marked lost. No more renewal emails.'};
+const RSUBS=[['queue','In the queue'],['sent','Emailed'],['held','Held: no location on file'],['closed','Closed location'],['course','Course not emailed'],['unsub','Unsubscribed']];
+const RTOUCH=[90,60,30,15,7,0];
+let RSTAGE='', RSUB='', RCOURSE='', RCITY='', RWHO='all';
+function rCity(label){ const f=String(label||'').split(' - ')[0].trim().toLowerCase(); const A={manhattan:'new york','upper east side':'new york',brooklyn:'new york',dtla:'los angeles','los angeles (dtla)':'los angeles',carmel:'indianapolis','broad ripple':'indianapolis'}; return A[f]||f.replace(/\s*\(.*\)\s*$/,''); }
+/* same rule as the email jobs (lib/locations.js): booked with us at an open location, or imported city still open */
+function rGate(c, act){
+  const bs=c.b||[];
+  if(bs.some(x=>!x.imp && x.s==='paid' && x.loc && act.has(rCity(x.loc)))) return 'yes';
+  const imp=bs.find(x=>x.imp && x.loc); if(imp) return act.has(rCity(imp.loc))?'yes':'closed';
+  if(bs.some(x=>!x.imp && x.s==='paid')) return 'closed';
+  return 'unknown';
+}
+function rStage(c){ const cl=closedAs(c); if(cl==='won') return 'won'; if(cl==='lost') return 'lost'; const d=c._days; if(d<0) return 'exp'; if(d<=7) return '7'; if(d<=15) return '15'; if(d<=30) return '30'; if(d<=60) return '60'; if(d<=90) return '90'; return 'up'; }
+function rExpSub(c, act){ if(c.pd) return 'sent'; if(!['bls','hs'].includes(certKind(certOf(c)))) return 'course'; if(c.optout) return 'unsub'; const g=rGate(c,act); return g==='yes'?'queue':g==='closed'?'closed':'held'; }
+function rShortCourse(t){ const k=certKind(t); return ({bls:'BLS',hs:'Heartsaver',rc:'Red Cross',acls:'ACLS',pals:'PALS',instructor:'Instructor'})[k]||(t||'Course'); }
+function rCityLabel(c){ const b=(c.b||[]).find(x=>x.loc); return b?b.loc:(c.loc||''); }
+function rPeopleCard(c, act){
+  const d=c._days, st=c._st, closed=st==='won'||st==='lost';
+  const when=closed?(st==='won'?'Renewed':'Lost'):d===0?'expires today':d<0?`expired ${-d}d ago`:`renews in ${d}d`;
+  const col=closed?(st==='won'?'var(--green)':'#6B7280'):d<0?'#9CA3AF':d<=7?'#C0392B':d<=30?'#E67E22':'var(--purple)';
+  const last=c.rnw&&c.rnw.last!=null?Number(c.rnw.last):null, sent=last==null?0:RTOUCH.filter(t=>t>=last).length;
+  let nx='';
+  if(closed) nx='No more renewal emails';
+  else if(d<0){ const sub=rExpSub(c,act); nx= sub==='sent'?`Expired email sent ${esc(fmtDate(c.pd))}`:sub==='queue'?'Expired email: in the queue':sub==='held'?'Held: no location on file':sub==='closed'?'Held: closed location':sub==='course'?'No expired email for this course':'Unsubscribed'; }
+  else { const g=rGate(c,act); const t=RTOUCH.find(t=>t<=d+1&&(last==null||t<last)); nx= g!=='yes'?(g==='closed'?'Held: closed location':'Held: no location on file'):(t!=null?`${t===0?'Expiry-day':t+'-day'} reminder ${addDays(c.exp,-t)<=TODAY?'today':esc(fmtDate(addDays(c.exp,-t)))}`:'All reminders sent'); }
+  const meter=`<span class="rp-meter${d<0||closed?' x':''}">${RTOUCH.map((t,i)=>`<i class="${i<sent?'on':''}"></i>`).join('')}</span>`;
+  const city=rCityLabel(c);
+  return `<div class="rp-pc" data-open="${esc(c.e)}"><div class="top"><span class="rp-av">${esc(String(c.n||c.e||'?').trim()[0]||'?').toUpperCase()}</span><div style="min-width:0"><div class="n">${esc(c.n||c.e)}</div><div class="c">${esc(rShortCourse(certOf(c)))}${c.exp?' · card '+(d<0?'expired ':'expires ')+esc(fmtDate(c.exp)):''}</div></div><span class="when" style="color:${col}">${when}</span></div>
+    <div class="facts">${city?esc(city)+' · ':''}${esc(c.e)}${c.p?' · '+esc(c.p):''}${cameBack(c)?' · <b style="color:var(--green)">came back before</b>':''}</div>
+    <div class="bot">${meter}<span class="nx">${nx}</span><span class="acts">${closed?`<button data-board="" data-e="${esc(c.e)}">Reopen</button>`:`<button class="won" data-board="won" data-e="${esc(c.e)}">Renewed</button><button class="lost" data-board="lost" data-e="${esc(c.e)}">Lost</button>`}</span></div></div>`;
+}
 function renderRenewals(){
   document.getElementById('pageTitle').textContent='Renewals';
+  const act=new Set(((BOOKING&&BOOKING.locations)||[]).map(l=>rCity(l.name)));
   let rows=ALL.filter(c=>c.exp && !((c.src||[]).length===1&&c.src[0]==='rc'));
-  rows.forEach(c=>c._days=daysTo(c.exp));
-  // Tiles (West Covina's four)
-  let ret=0,ret2=0,due=0,dueBack=0;
-  // "Due" = their first certification ran out (older-list expiry, or this card's expiry), like WC's
-  // "first class about 2 years ago or more"; came back = booked and paid again after that.
-  // Every older-list student's original card has expired (their Brevo expiry is overwritten if they book again).
-  const wasDue=c=>(c.src||[]).includes('older')||c._days<0;
-  rows.forEach(c=>{ if(cameBack(c)) ret++; if((c.np||0)>=3) ret2++; if(wasDue(c)){ due++; if(cameBack(c)) dueBack++; } });
-  const rate=due?Math.round(100*dueBack/due):0;
-  const n={all:rows.length,ret:0,new:0,flag:0};
-  rows.forEach(c=>{ if(cameBack(c)) n.ret++; else n.new++; if(c.dup) n.flag++; });
-  const segOk=c=>RSEG==='all'||(RSEG==='ret'&&cameBack(c))||(RSEG==='new'&&!cameBack(c))||(RSEG==='flag'&&c.dup);
-  if(q){ const t=q.toLowerCase().trim(); rows=rows.filter(c=>c._q.includes(t)); }
-  if(loc) rows=rows.filter(c=>(c.b||[]).some(x=>x.loc===loc));
-  const segRows=rows.filter(segOk);
-  const views=[['pipeline','Pipeline'],['expired','Expired'],['wins','Wins'],['table','Table']];
-  let body='';
-  const pooled=list=>{ const sorted=list.slice().sort((a,b)=>(a._days<0)-(b._days<0)||(a._days<0?b._days-a._days:a._days-b._days)); const shown=sorted.slice(0,RLIMIT);
-    return `<p class="sub" style="margin:0 0 10px">${sorted.length.toLocaleString()} students, soonest renewal first, expired cards last.</p><div class="pool">${shown.map(rcard).join('')}</div>${sorted.length>shown.length?`<div style="text-align:center;margin:16px"><button class="btn" id="rMore">Show ${Math.min(300,sorted.length-shown.length).toLocaleString()} more (${(sorted.length-shown.length).toLocaleString()} left)</button></div>`:''}`; };
-  if(RVIEW==='pipeline'){
-    if(RSEG!=='all') body=pooled(segRows);
-    else {
-      const up=segRows.filter(c=>c._days>=0&&c._days<=365&&!closedAs(c));
-      const by={}; RTIERS.forEach(t=>by[t.k]=[]); up.forEach(c=>{const t=RTIERS.find(t=>t.t(c._days)); if(t) by[t.k].push(c);});
-      const next=rows.filter(c=>c._days>365).sort((a,b)=>a._days-b._days)[0];
-      body=(up.length?`<p class="sub" style="margin:0 0 10px">${up.length} renewals in the next year, bucketed by days until their 2-year mark. Cards move columns as the date nears; the reminder emails go out automatically.</p>`
-        :`<div class="warn">No renewals in the next year. The first Syndicate card expires ${next?esc(fmtDate(next.exp)):'later'}, so this board fills from ${next?esc(fmtDate(addDays(next.exp,-365))):'then'}. The work right now is in <b>Expired</b>.</div>`)
-        +`<div class="kanban">${RTIERS.map(t=>`<div class="kb-col"><h3>${t.l}<em>${by[t.k].length}</em></h3><div class="kb-list">${by[t.k].sort((a,b)=>a._days-b._days).slice(0,200).map(rcard).join('')||'<div class="sub" style="text-align:center;padding:16px 0">empty</div>'}</div></div>`).join('')}</div>`;
-    }
-  } else if(RVIEW==='expired'){
-    const ex=segRows.filter(c=>c._days<0&&!closedAs(c));
-    const sent=ex.filter(c=>c.pd).length, held=ex.filter(c=>!['bls','hs'].includes(certKind(certOf(c)))).length;
-    body=`<p class="sub" style="margin:0 0 10px">${ex.length.toLocaleString()} students whose card expired. Each BLS or Heartsaver student gets one expired email (25 a day, most recently expired first): ${sent.toLocaleString()} sent so far, ${(ex.length-sent-held).toLocaleString()} queued, ${held.toLocaleString()} held (course not sold on the booking site).</p>`+pooled(ex.map(c=>c));
-  } else if(RVIEW==='wins'){
-    const w=segRows.filter(c=>cameBack(c)||closedAs(c)==='won').sort((a,b)=>String((b.b||[])[0]&&b.b[0].d||'').localeCompare(String((a.b||[])[0]&&a.b[0].d||'')));
-    body=`<p class="sub" style="margin:0 0 10px">${w.length} students who came back and booked again, newest first.</p><div class="pool">${w.slice(0,RLIMIT).map(rcard).join('')||'<div class="empty">No wins yet.</div>'}</div>`;
-  } else {
-    const t=segRows.slice().sort((a,b)=>a._days-b._days).slice(0,RLIMIT);
-    body=`<div class="tablewrap"><table><thead><tr><th>Student</th><th>Contact</th><th>Course</th><th>Renewal due</th><th>Status</th></tr></thead><tbody>${t.map(c=>{const col=c._days<0?'#9CA3AF':c._days<=90?'#C0392B':c._days<=365?'#E67E22':'#16A34A';return `<tr data-open="${esc(c.e)}" style="border-left:4px solid ${col}"><td><span class="nm">${esc(c.n||c.e)}</span></td><td>${esc(c.e)}${c.p?'<br>'+esc(c.p):''}</td><td>${esc(certOf(c))}</td><td>${esc(fmtDate(c.exp))}</td><td style="color:${col};font-weight:700">${c._days<0?(-c._days)+' days overdue':c._days===0?'Due today':c._days+' days'}</td></tr>`;}).join('')}</tbody></table></div>${segRows.length>RLIMIT?`<div style="text-align:center;margin:16px"><button class="btn" id="rMore">Show more</button></div>`:''}`;
-  }
+  rows.forEach(c=>{ c._days=daysTo(c.exp); c._st=rStage(c); });
+  // tiles
+  let ret=0,due=0,dueBack=0; const wasDue=c=>(c.src||[]).includes('older')||c._days<0;
+  rows.forEach(c=>{ if(cameBack(c)) ret++; if(wasDue(c)){ due++; if(cameBack(c)) dueBack++; } });
+  const cnt={}; rows.forEach(c=>cnt[c._st]=(cnt[c._st]||0)+1);
+  const exp=rows.filter(c=>c._st==='exp'); const subCnt={}; exp.forEach(c=>{ c._sub=rExpSub(c,act); subCnt[c._sub]=(subCnt[c._sub]||0)+1; });
+  const next90=['90','60','30','15','7'].reduce((n,k)=>n+(cnt[k]||0),0);
+  if(!RSTAGE) RSTAGE=['7','15','30','60','90'].find(k=>cnt[k])||'exp';
+  // the picked stage, then search / course / city / who
+  let list=rows.filter(c=>c._st===RSTAGE);
+  if(RSTAGE==='exp' && RSUB) list=list.filter(c=>c._sub===RSUB);
+  if(q){ const t=q.toLowerCase().trim(); list=list.filter(c=>c._q.includes(t)); }
+  if(RCOURSE) list=list.filter(c=>certKind(certOf(c))===RCOURSE);
+  if(RCITY) list=list.filter(c=>rCity(rCityLabel(c))===RCITY);
+  if(RWHO==='ret') list=list.filter(cameBack); else if(RWHO==='new') list=list.filter(c=>!cameBack(c)); else if(RWHO==='flag') list=list.filter(c=>c.dup);
+  list.sort((a,b)=> RSTAGE==='exp' ? b._days-a._days : (RSTAGE==='won'||RSTAGE==='lost') ? String(((b.b||[])[0]||{}).d||'').localeCompare(String(((a.b||[])[0]||{}).d||'')) : a._days-b._days);
+  const cities=[...new Set(rows.filter(c=>c._st===RSTAGE&&(RSTAGE!=='exp'||!RSUB||c._sub===RSUB)).map(c=>rCity(rCityLabel(c))).filter(Boolean))].sort();
+  const stageName=(RSTAGES.find(x=>x.k===RSTAGE)||{l:RSTAGE==='won'?'Renewed':'Lost'}).l;
+  const step=(x,i)=>`<button class="rp-step s${i}${RSTAGE===x.k?' on':''}" data-rst="${x.k}"><div class="l">${x.l}</div><b>${(cnt[x.k]||0).toLocaleString()}</b><small>${x.s}</small></button>`;
   document.getElementById('content').innerHTML=(WARN.length?`<div class="warn">${WARN.map(esc).join('<br>')}</div>`:'')+
-    `<div class="scoreboard">
-      <div class="stat good"><div class="l">Renewed with us</div><div class="v">${ret.toLocaleString()}</div><div class="d">came back at least once</div></div>
-      <div class="stat"><div class="l">Renewed 2+ times</div><div class="v">${ret2.toLocaleString()}</div><div class="d">your most loyal students</div></div>
-      <div class="stat"><div class="l">Due, never came back</div><div class="v">${(due-dueBack).toLocaleString()}</div><div class="d">certification already expired</div></div>
-      <div class="stat purple"><div class="l">Return rate</div><div class="v">${rate}%</div><div class="d">${dueBack.toLocaleString()} of ${due.toLocaleString()} due</div></div>
+    `<div class="rp-card"><div class="rp-pipe">${RSTAGES.map(step).join('')}<div class="rp-div"></div>
+      <button class="rp-out won${RSTAGE==='won'?' on':''}" data-rst="won"><div class="l">Renewed</div><b>${(cnt.won||0).toLocaleString()}</b><small>Marked renewed</small></button>
+      <button class="rp-out lost${RSTAGE==='lost'?' on':''}" data-rst="lost"><div class="l">Lost</div><b>${(cnt.lost||0).toLocaleString()}</b><small>Emails stopped</small></button></div></div>
+    <div class="rp-tiles">
+      <div class="stat purple"><div class="l">Next 90 days</div><div class="v">${next90.toLocaleString()}</div><div class="d">getting reminder emails</div></div>
+      <div class="stat"><div class="l">Expired</div><div class="v">${exp.length.toLocaleString()}</div><div class="d">${(subCnt.sent||0).toLocaleString()} emailed · ${(subCnt.queue||0).toLocaleString()} in the queue</div></div>
+      <div class="stat good"><div class="l">Came back</div><div class="v">${ret.toLocaleString()}</div><div class="d">${dueBack.toLocaleString()} of ${due.toLocaleString()} who were due booked again</div></div>
+      <div class="stat"><div class="l">Everyone</div><div class="v">${rows.length.toLocaleString()}</div><div class="d">with a card on file</div></div>
     </div>
-    <div><span class="seg" id="rviews">${views.map(([k,l])=>`<button class="${RVIEW===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</span>
-    <span class="seg" id="rsegs">${[['all','Everyone'],['ret','Renewed with us before'],['new','First renewal'],['flag','Needs review']].map(([k,l])=>`<button class="${RSEG===k?'on':''}" data-s="${k}">${l} <em>${n[k].toLocaleString()}</em></button>`).join('')}</span></div>`+body;
-  document.querySelectorAll('#rviews button').forEach(b=>b.onclick=()=>{RVIEW=b.dataset.v;RLIMIT=300;try{localStorage.setItem('syn_rview',RVIEW)}catch{};render();});
-  document.querySelectorAll('#rsegs button').forEach(b=>b.onclick=()=>{RSEG=b.dataset.s;RLIMIT=300;render();});
-  const more=document.getElementById('rMore'); if(more) more.onclick=()=>{RLIMIT+=300;render();};
+    <div class="rp-lh"><h4>${esc(stageName)} <span style="color:var(--muted);font-weight:600">· ${list.length.toLocaleString()}</span></h4><span class="d">${RMEAN[RSTAGE]||''}</span></div>
+    ${RSTAGE==='exp'?`<div class="rp-sub"><button class="rp-chip${!RSUB?' on':''}" data-rsub="">All <em>${exp.length.toLocaleString()}</em></button>${RSUBS.filter(([k])=>subCnt[k]).map(([k,l])=>`<button class="rp-chip${RSUB===k?' on':''}" data-rsub="${k}">${l} <em>${subCnt[k].toLocaleString()}</em></button>`).join('')}</div>`:''}
+    <div class="rp-lh" style="margin-top:0"><select id="rCourse"><option value="">All courses</option>${[['bls','BLS'],['hs','Heartsaver'],['rc','Red Cross'],['acls','ACLS'],['pals','PALS'],['instructor','Instructor'],['other','Other']].map(([k,l])=>`<option value="${k}"${RCOURSE===k?' selected':''}>${l}</option>`).join('')}</select>
+      <select id="rCity"><option value="">All cities</option>${cities.map(k=>`<option value="${esc(k)}"${RCITY===k?' selected':''}>${esc(k.replace(/\b\w/g,m=>m.toUpperCase()))}</option>`).join('')}</select>
+      <select id="rWho">${[['all','Everyone'],['ret','Came back before'],['new','First renewal'],['flag','Needs review']].map(([k,l])=>`<option value="${k}"${RWHO===k?' selected':''}>${l}</option>`).join('')}</select>
+      <span class="d" style="margin-left:auto">Search with the box at the top</span></div>
+    <div class="rp-grid">${list.slice(0,RLIMIT).map(c=>rPeopleCard(c,act)).join('')||'<div class="empty" style="grid-column:1/-1">Nobody here right now.</div>'}</div>
+    ${list.length>RLIMIT?`<div style="text-align:center;margin:12px 0"><button class="btn" id="rMore">Show more (${(list.length-RLIMIT).toLocaleString()} left)</button></div>`:''}`;
+  document.querySelectorAll('#content [data-rst]').forEach(b=>b.onclick=()=>{ RSTAGE=b.dataset.rst; RSUB=''; RCITY=''; RLIMIT=60; render(); });
+  document.querySelectorAll('#content [data-rsub]').forEach(b=>b.onclick=()=>{ RSUB=b.dataset.rsub; RLIMIT=60; render(); });
+  document.getElementById('rCourse').onchange=e=>{ RCOURSE=e.target.value; RLIMIT=60; render(); };
+  document.getElementById('rCity').onchange=e=>{ RCITY=e.target.value; RLIMIT=60; render(); };
+  document.getElementById('rWho').onchange=e=>{ RWHO=e.target.value; RLIMIT=60; render(); };
+  const more=document.getElementById('rMore'); if(more) more.onclick=()=>{RLIMIT+=60;render();};
   wireOpen(); wireBoard();
 }
 function wireOpen(){ document.querySelectorAll('#content [data-open]').forEach(el=>el.onclick=(e)=>{ if(e.target.closest('a,button:not([data-open])')) return; const c=ALL.find(x=>x.e===el.dataset.open); if(c) openCard(c); }); }
