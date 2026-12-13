@@ -704,7 +704,9 @@ function rGate(c, act){
   return 'unknown';
 }
 function rStage(c){ const cl=closedAs(c); if(cl==='won') return 'won'; if(cl==='lost') return 'lost'; const d=c._days; if(d<0) return 'exp'; if(d<=7) return '7'; if(d<=15) return '15'; if(d<=30) return '30'; if(d<=60) return '60'; if(d<=90) return '90'; return 'up'; }
-function rExpSub(c, act){ if(c.pd) return 'sent'; if(!['bls','hs'].includes(certKind(certOf(c)))) return 'course'; if(c.optout) return 'unsub'; const g=rGate(c,act); return g==='yes'?'queue':g==='closed'?'closed':'held'; }
+// cities with their own site (apps/cpr-syndicate-renewals/lib/locations.js CITY_SITES): course-not-on-file students there get the expired email too
+const RSITE_CITIES=new Set(['new york','philadelphia','pasadena','los angeles','long beach','san francisco','virginia beach','tempe','columbus']);
+function rExpSub(c, act){ if(c.pd) return 'sent'; const k=certKind(certOf(c)); if(!['bls','hs'].includes(k) && !(k==='other' && RSITE_CITIES.has(rCity(rCityLabel(c))))) return 'course'; if(c.optout) return 'unsub'; const g=rGate(c,act); return g==='yes'?'queue':g==='closed'?'closed':'held'; }
 function rShortCourse(t){ const k=certKind(t); return ({bls:'BLS',hs:'Heartsaver',rc:'Red Cross',acls:'ACLS',pals:'PALS',instructor:'Instructor'})[k]||(t||'Course'); }
 function rCityLabel(c){ const b=(c.b||[]).find(x=>x.loc); return b?b.loc:(c.loc||''); }
 function rPeopleCard(c, act){
