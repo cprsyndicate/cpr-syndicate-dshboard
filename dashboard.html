@@ -81,11 +81,17 @@
   }
   .nav-item:hover { background: var(--purple-dim-2); color: var(--purple); }
   .nav-item.active { background: var(--purple-dim); color: var(--purple); font-weight: 700; }
-  .nav-item .icon { font-size: 16px; width: 18px; text-align: center; }
+  /* icons (owner 2026-12-13): generated with Ideogram in the purple duotone style he picked (B),
+     recolored to brand #6D3BF5 on a transparent background. Files: icons/*.png (96px, shown ~20px). */
+  .nav-item { color: #5B5B70; }
+  .nav-item .icon { width: 22px; height: 22px; flex: 0 0 22px; display: flex; align-items: center; justify-content: center; }
+  .nav-item .icon img { width: 22px; height: 22px; display: block; }
 
   .sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); }
   /* "Add team member" (admins only, owner picked mockup B 2026-12-13): sidebar button + popup */
   .add-member { display: none; width: calc(100% - 16px); margin: 0 8px 10px; border: 1.5px solid #CFC3FB; background: #F7F4FF; color: var(--purple); font: inherit; font-size: 13px; font-weight: 700; border-radius: 9px; padding: 8px 10px; cursor: pointer; }
+  .add-member.show { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .add-member .am-t { width: 19px; height: 19px; display: block; }
   .add-member:hover { background: var(--purple-dim); }
   .am-back { position: fixed; inset: 0; background: rgba(27,27,46,.38); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
   .am-back.open { display: flex; }
@@ -118,6 +124,8 @@
     padding: 14px 26px; display: flex; align-items: center; justify-content: space-between;
     position: sticky; top: 0; z-index: 20;
   }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .page-ico { width: 28px; height: 28px; flex: 0 0 28px; display: block; }
   .topbar-left h1 { font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
   .topbar-left p { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
   .topbar-right { display: flex; align-items: center; gap: 10px; }
@@ -174,24 +182,24 @@
     <div class="logo-icon">+</div>
     <div class="logo-text">CPR Syndicate<span>Team Dashboard</span></div>
   </div>
-  <button class="nav-item active" data-view="today"><span class="icon">☀️</span> Today</button>
+  <button class="nav-item active" data-view="today"><span class="icon"><img src="icons/today.png" alt=""></span> Today</button>
   <span class="nav-label">Schedule</span>
-  <button class="nav-item" data-view="schedule"><span class="icon">🗓️</span> Calendar</button>
-  <button class="nav-item" data-view="students"><span class="icon">👥</span> Students</button>
-  <button class="nav-item" data-view="group"><span class="icon">🏢</span> Group Training <span class="nav-badge red" id="badge-group" title="Group renewals due to contact"></span></button>
+  <button class="nav-item" data-view="schedule"><span class="icon"><img src="icons/calendar.png" alt=""></span> Calendar</button>
+  <button class="nav-item" data-view="students"><span class="icon"><img src="icons/students.png" alt=""></span> Students</button>
+  <button class="nav-item" data-view="group"><span class="icon"><img src="icons/group.png" alt=""></span> Group Training <span class="nav-badge red" id="badge-group" title="Group renewals due to contact"></span></button>
   <span class="nav-label">Sales</span>
-  <button class="nav-item" data-view="leads"><span class="icon">🛒</span> Leads <span class="nav-badge" id="badge-leads" title="Still getting follow-up emails"></span></button>
-  <button class="nav-item" data-view="renewals"><span class="icon">🔁</span> Renewals</button>
+  <button class="nav-item" data-view="leads"><span class="icon"><img src="icons/leads.png" alt=""></span> Leads <span class="nav-badge" id="badge-leads" title="Still getting follow-up emails"></span></button>
+  <button class="nav-item" data-view="renewals"><span class="icon"><img src="icons/renewals.png" alt=""></span> Renewals</button>
   <span class="nav-label">Insights</span>
-  <button class="nav-item" data-view="analytics"><span class="icon">📊</span> Analytics</button>
+  <button class="nav-item" data-view="analytics"><span class="icon"><img src="icons/analytics.png" alt=""></span> Analytics</button>
   <span class="nav-label">Growth</span>
-  <button class="nav-item" data-view="tools"><span class="icon">🧰</span> Tools</button>
+  <button class="nav-item" data-view="tools"><span class="icon"><img src="icons/tools.png" alt=""></span> Tools</button>
   <span class="nav-label">System</span>
-  <button class="nav-item" data-view="automations"><span class="icon">⚡</span> Automations</button>
-  <button class="nav-item" data-view="sop"><span class="icon">📘</span> SOP</button>
-  <button class="nav-item" data-view="team" id="nav-team" style="display:none"><span class="icon">🔑</span> Team</button>
+  <button class="nav-item" data-view="automations"><span class="icon"><img src="icons/automations.png" alt=""></span> Automations</button>
+  <button class="nav-item" data-view="sop"><span class="icon"><img src="icons/sop.png" alt=""></span> SOP</button>
+  <button class="nav-item" data-view="team" id="nav-team" style="display:none"><span class="icon"><img src="icons/team.png" alt=""></span> Team</button>
   <div class="sidebar-footer">
-    <button class="add-member" id="add-member">+ Add team member</button>
+    <button class="add-member" id="add-member"><img class="am-t" src="icons/addmember.png" alt="">Add team member</button>
     <div class="avatar-row">
       <div class="avatar" id="me-initials">CS</div>
       <div class="avatar-info"><div class="name" id="me-name">CPR Syndicate</div><div class="role" id="me-role">Team dashboard</div></div>
@@ -204,8 +212,11 @@
 <div class="main">
   <header class="topbar">
     <div class="topbar-left">
-      <h1 id="page-title">Today</h1>
-      <p id="page-sub">Classes, new bookings and what needs attention</p>
+      <img class="page-ico" id="page-ico" src="icons/today.png" alt="">
+      <div>
+        <h1 id="page-title">Today</h1>
+        <p id="page-sub">Classes, new bookings and what needs attention</p>
+      </div>
     </div>
     <div class="topbar-right">
       <button class="back-btn" id="back-tools">‹ Back to Tools</button>
@@ -369,6 +380,8 @@ const titles = {
   disputes:['Dispute record','Chargeback evidence from the booking and email records'],
 };
 const TOOL_VIEWS = ['atlas','compliance','disputes'];
+// header tile per page (pages opened from Tools use the Tools icon)
+const PAGE_ICON = { today:'today', schedule:'calendar', students:'students', group:'group', leads:'leads', renewals:'renewals', analytics:'analytics', tools:'tools', automations:'automations', sop:'sop', team:'team' };
 function showView(v){
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
   const sec = document.getElementById('view-'+v); if(!sec) return;
@@ -376,6 +389,7 @@ function showView(v){
   const fr = sec.querySelector('iframe[data-src]'); if(fr && !fr.src) fr.src = fr.dataset.src;   // load on first open
   document.getElementById('page-title').textContent = titles[v][0];
   document.getElementById('page-sub').textContent = titles[v][1];
+  document.getElementById('page-ico').src = 'icons/' + (PAGE_ICON[v] || 'tools') + '.png';
   document.getElementById('back-tools').style.display = TOOL_VIEWS.includes(v) ? 'inline-block' : 'none';
 }
 function setNav(v){ document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v)); }
@@ -424,7 +438,7 @@ async function loadMe(){
     document.getElementById('me-role').textContent = me.role==='owner' ? 'Admin' : 'Staff';
     document.getElementById('me-initials').textContent = String(label).split(/[\s@.]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('') || 'CS';
     document.getElementById('sign-out').style.display = 'inline-block';
-    if(me.role==='owner'){ document.getElementById('nav-team').style.display = ''; document.getElementById('add-member').style.display = 'block'; }
+    if(me.role==='owner'){ document.getElementById('nav-team').style.display = ''; document.getElementById('add-member').classList.add('show'); }
     else {
       const an = document.querySelector('.nav-item[data-view="analytics"]'); if(an) an.style.display = 'none';
       document.querySelectorAll('.owner-only').forEach(el => el.style.display = 'none');
