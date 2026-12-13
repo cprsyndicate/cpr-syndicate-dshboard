@@ -49,6 +49,7 @@
     position: sticky;
     top: 0;
     height: 100vh;
+    overflow-y: auto; /* short laptop screens: scroll instead of hiding the name + Sign out */
   }
   .logo {
     display: flex; align-items: center; gap: 10px;
@@ -83,6 +84,23 @@
   .nav-item .icon { font-size: 16px; width: 18px; text-align: center; }
 
   .sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); }
+  /* "Add team member" (admins only, owner picked mockup B 2026-12-13): sidebar button + popup */
+  .add-member { display: none; width: calc(100% - 16px); margin: 0 8px 10px; border: 1.5px solid #CFC3FB; background: #F7F4FF; color: var(--purple); font: inherit; font-size: 13px; font-weight: 700; border-radius: 9px; padding: 8px 10px; cursor: pointer; }
+  .add-member:hover { background: var(--purple-dim); }
+  .am-back { position: fixed; inset: 0; background: rgba(27,27,46,.38); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+  .am-back.open { display: flex; }
+  .am { background: #fff; border-radius: 14px; box-shadow: 0 16px 48px rgba(27,27,46,.18); padding: 22px; width: 100%; max-width: 390px; position: relative; }
+  .am h3 { font-size: 18px; margin: 0 0 2px; } .am .am-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+  .am-x { position: absolute; top: 12px; right: 14px; border: 0; background: none; font-size: 20px; color: var(--muted); cursor: pointer; }
+  .am label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 10px; }
+  .am input { display: block; width: 100%; margin-top: 3px; border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; font: inherit; font-size: 14px; }
+  .am-seg { display: flex; gap: 6px; margin: 3px 0 6px; }
+  .am-seg button { flex: 1; border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 8px; font: inherit; font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .am-seg button.on { border-color: var(--purple); background: #F3EFFF; color: var(--purple); }
+  .am-hint { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-bottom: 14px; }
+  .am-go { width: 100%; border: 0; background: var(--purple); color: #fff; font: inherit; font-size: 14.5px; font-weight: 700; border-radius: 9px; padding: 11px; cursor: pointer; }
+  .am-go:disabled { opacity: .6; }
+  .am-msg { font-size: 12.5px; font-weight: 700; margin-top: 10px; line-height: 1.45; }
   .avatar-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; }
   .avatar {
     width: 30px; height: 30px; border-radius: 50%;
@@ -173,6 +191,7 @@
   <button class="nav-item" data-view="sop"><span class="icon">📘</span> SOP</button>
   <button class="nav-item" data-view="team" id="nav-team" style="display:none"><span class="icon">🔑</span> Team</button>
   <div class="sidebar-footer">
+    <button class="add-member" id="add-member">+ Add team member</button>
     <div class="avatar-row">
       <div class="avatar" id="me-initials">CS</div>
       <div class="avatar-info"><div class="name" id="me-name">CPR Syndicate</div><div class="role" id="me-role">Team dashboard</div></div>
@@ -402,10 +421,10 @@ async function loadMe(){
     const me = await r.json();
     const label = me.name || me.email;
     document.getElementById('me-name').textContent = label;
-    document.getElementById('me-role').textContent = me.role==='owner' ? 'Owner' : 'Staff';
+    document.getElementById('me-role').textContent = me.role==='owner' ? 'Admin' : 'Staff';
     document.getElementById('me-initials').textContent = String(label).split(/[\s@.]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('') || 'CS';
     document.getElementById('sign-out').style.display = 'inline-block';
-    if(me.role==='owner') document.getElementById('nav-team').style.display = '';
+    if(me.role==='owner'){ document.getElementById('nav-team').style.display = ''; document.getElementById('add-member').style.display = 'block'; }
     else {
       const an = document.querySelector('.nav-item[data-view="analytics"]'); if(an) an.style.display = 'none';
       document.querySelectorAll('.owner-only').forEach(el => el.style.display = 'none');
@@ -419,6 +438,64 @@ document.getElementById('sign-out').addEventListener('click', async () => {
 });
 loadMe();
 loadBadges(); setInterval(loadBadges, 10*60*1000);
+
+// "Add team member" popup (admins only; the server refuses anyone else). Adds the person, then
+// emails their invite to set a password. Someone already on the team is not changed here.
+// (The popup markup sits after this script, so wire it up once the page has finished parsing.)
+document.addEventListener('DOMContentLoaded', function(){
+  const back = document.getElementById('am-back'), msg = document.getElementById('am-msg'), go = document.getElementById('am-go');
+  let role = 'staff';
+  const say = (t, c) => { msg.style.color = c || 'var(--muted)'; msg.textContent = t; };
+  const auth = async (a, body) => {
+    const r = await fetch('/api/auth?a='+a, { method: body ? 'POST' : 'GET', headers:{ authorization:'Bearer session', 'content-type':'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401) { synSignedOut(); throw new Error('Signed out'); }
+    if (r.status === 403) throw new Error('Only admins can add team members.');
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.ok === false) throw new Error(a === 'invite' ? 'the invite email did not send' : (d.error || 'failed').replace(/_/g,' '));
+    return d;
+  };
+  function open(){
+    document.getElementById('am-email').value = ''; document.getElementById('am-name').value = '';
+    setRole('staff'); say(''); go.disabled = false; back.classList.add('open');
+    setTimeout(() => document.getElementById('am-email').focus(), 30);
+  }
+  function close(){ back.classList.remove('open'); }
+  function setRole(r){ role = r; document.querySelectorAll('#am-seg button').forEach(b => b.classList.toggle('on', b.dataset.role === r)); }
+  document.getElementById('add-member').onclick = open;
+  document.getElementById('am-x').onclick = close;
+  back.addEventListener('click', e => { if (e.target === back) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && back.classList.contains('open')) close(); });
+  document.querySelectorAll('#am-seg button').forEach(b => b.onclick = () => setRole(b.dataset.role));
+  document.getElementById('am-form').onsubmit = async ev => {
+    ev.preventDefault();
+    const email = document.getElementById('am-email').value.trim().toLowerCase(), name = document.getElementById('am-name').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say('Enter a valid email.', 'var(--red)');
+    go.disabled = true; say('Adding');
+    try {
+      const team = await auth('team');
+      const have = (team.users || []).find(u => u.email === email);
+      if (have && have.active) { go.disabled = false; return say(email + ' is already on the team. To resend their invite, use the Team page.', 'var(--red)'); }
+      await auth('team_save', { email, name, role: role === 'admin' ? 'owner' : 'staff', active: true });
+      await auth('invite', { email });
+      say('Added. Invite sent to ' + email + '.', 'var(--green)');
+      setTimeout(close, 1800);
+    } catch (e) { go.disabled = false; say('Not done: ' + e.message, 'var(--red)'); }
+  };
+});
 </script>
+<div class="am-back" id="am-back" role="dialog" aria-modal="true" aria-labelledby="am-title">
+  <form class="am" id="am-form" autocomplete="off">
+    <button type="button" class="am-x" id="am-x" aria-label="Close">×</button>
+    <h3 id="am-title">Add team member</h3>
+    <div class="am-sub">They get an email to set their password.</div>
+    <label>Email<input id="am-email" type="email" placeholder="name@example.com"></label>
+    <label>Name<input id="am-name" placeholder="First Last" maxlength="80"></label>
+    <label>Role</label>
+    <div class="am-seg" id="am-seg"><button type="button" data-role="staff" class="on">Staff</button><button type="button" data-role="admin">Admin</button></div>
+    <div class="am-hint">Staff see everything except Analytics, referral payouts and the Team page. Admins see everything and can add people.</div>
+    <button type="submit" class="am-go" id="am-go">Add and send invite</button>
+    <div class="am-msg" id="am-msg"></div>
+  </form>
+</div>
 </body>
 </html>
