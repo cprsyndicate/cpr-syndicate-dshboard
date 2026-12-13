@@ -326,15 +326,16 @@ function updAgo(){
   const m=Math.floor((Date.now()-loadedAt)/60000);
   document.getElementById('upd').textContent=' · updated '+(m<1?'just now':m+' min ago');
 }
-async function load(){
+// fresh = build now (Refresh, or after Won / Lost / Reopen); otherwise the saved copy (lib/cache.js)
+async function load(fresh){
   setStatus('loading…');
   try{
-    const r=await fetch(`${API}/api/board?pass=${encodeURIComponent(pass())}&all=1`);
+    const r=await fetch(`${API}/api/board?pass=${encodeURIComponent(pass())}&all=1${fresh===true?'&fresh=1':''}`);
     if(r.status===401){ sessionStorage.removeItem('board_pass'); return gate('Wrong passcode'); }
     if(!r.ok) throw new Error('HTTP '+r.status);
     DATA=await r.json();
     ALL=(DATA.leads||[]).map(enrich).sort((a,b)=>a.ageHours-b.ageHours);
-    loadedAt=Date.now();
+    loadedAt=Date.parse(DATA.cachedAt||DATA.generatedAt||'')||Date.now();
     applyMonth();
     if(!sel) sel=defaultStage();
     render();
@@ -485,7 +486,7 @@ async function mark(email, status, btn){
     if(cardEl){ cardEl.classList.remove('busy'); cardEl.querySelectorAll('.ab').forEach(b=>b.disabled=false); }
     return;
   }
-  load();
+  load(true);
 }
 
 /* ---------- events (one set, on the container) ---------- */
@@ -515,7 +516,7 @@ function gate(err){
   document.getElementById('pc').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
 }
 
-document.getElementById('refresh').addEventListener('click',load);
+document.getElementById('refresh').addEventListener('click',()=>load(true));
 setInterval(updAgo,30000);
 if(new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
 pass() ? load() : gate('');

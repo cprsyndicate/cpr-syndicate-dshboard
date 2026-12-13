@@ -239,20 +239,24 @@ function fmtTime(t){ if(!t) return ''; let [h,mi]=t.split(':').map(Number); cons
 function money(c){ return '$'+((c||0)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function addDays(d,n){ const x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); }
 
-async function load(){
+// fresh = build the data now (Refresh, or after a change); otherwise the server's saved copy,
+// rebuilt every 10 minutes (speed fix 2026-12-13, apps/cpr-syndicate-renewals/lib/cache.js)
+async function load(fresh){
   if(VIEW==='group'){ // the Group Training tab only needs its own list, not all customers
     document.getElementById('content').innerHTML='<div class="loading">Loading group trainings.</div>';
-    await loadGroups();
+    await loadGroups(fresh);
     if(GROUP_ERR==='unauthorized'){ sessionStorage.removeItem('board_pass'); return gate('Wrong passcode'); }
     return render();
   }
-  document.getElementById('content').innerHTML='<div class="loading">Loading customers. This takes about 10 seconds.</div>';
+  document.getElementById('content').innerHTML='<div class="loading">'+(fresh?'Getting the latest data. This takes about 10 seconds.':'Loading customers.')+'</div>';
+  const groupsP=loadGroups(fresh);   // in parallel with the students (was one after the other)
   try{
-    const r=await fetch(`${API}/api/customers`,{headers:{authorization:'Bearer '+pass()}});
+    const r=await fetch(`${API}/api/customers${fresh===true?'?fresh=1':''}`,{headers:{authorization:'Bearer '+pass()}});
     if(r.status===401){ sessionStorage.removeItem('board_pass'); return gate('Wrong passcode'); }
     if(!r.ok) throw new Error('HTTP '+r.status);
     const d=await r.json(); ALL=d.customers||[]; COUNTS=d.counts||{}; WARN=d.warnings||[]; BOOKING=d.booking||null;
-    await loadGroups();
+    DATA_AT=Date.parse(d.cachedAt||d.generatedAt||'')||Date.now(); updLabel();
+    await groupsP;
     ALL.forEach(c=>{ c._q=[c.n,c.e,c.p,c.loc,(c.b||[]).map(x=>x.c+' '+x.loc).join(' '),c.old&&c.old.cert].join(' ').toLowerCase(); });
     render();
     // ?open=<email> (Schedule tab "Open customer card"): open that student's card
@@ -522,7 +526,7 @@ async function crmCall(payload){
   return r.json();
 }
 async function refreshAndOpen(email){
-  await load();
+  await load(true);
   const c=ALL.find(x=>x.e===email||(x.alt||[]).includes(email));
   if(c) openCard(c);
 }
@@ -822,8 +826,8 @@ function renderToday(){
 // reminders show as a yellow notice on Today with Rebooked / Contacted / Not interested,
 // and the daily job emails the business inbox once. Data: cpr-syndicate-renewals /api/group.
 let GROUPS = [], GROUP_ERR = '', GROUP_SYNC = null;
-async function loadGroups(){
-  try{ const r=await fetch(`${API}/api/group`,{headers:{authorization:'Bearer '+pass()}}); const d=await r.json(); GROUPS=d.events||[]; GROUP_SYNC=d.sync||null; GROUP_ERR=r.ok?'':(d.error||'HTTP '+r.status); }
+async function loadGroups(sync){
+  try{ const r=await fetch(`${API}/api/group${sync===true?'?sync=1':''}`,{headers:{authorization:'Bearer '+pass()}}); const d=await r.json(); GROUPS=d.events||[]; GROUP_SYNC=d.sync||null; GROUP_ERR=r.ok?'':(d.error||'HTTP '+r.status); }
   catch(e){ GROUPS=[]; GROUP_ERR=e.message; }
 }
 async function groupCall(payload){
@@ -933,7 +937,10 @@ async function bookingStatus(c,x,action,btn){
   }catch(e){ box.innerHTML=`<div class="remind no"><b>Not changed.</b> ${esc(e.message)}</div>`; btn.disabled=false; }
 }
 let qt; document.getElementById('search').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value;page=0;if(ALL.length)render();},150);});
-document.getElementById('refresh').addEventListener('click',load);
+document.getElementById('refresh').addEventListener('click',()=>load(true));
+let DATA_AT=0;
+function updLabel(){ const el=document.getElementById('refresh'); if(!el||!DATA_AT) return; const m=Math.floor((Date.now()-DATA_AT)/60000); el.title='Data from '+(m<1?'just now':m+' min ago')+'. Click for the latest.'; }
+setInterval(updLabel,30000);
 document.getElementById('export').addEventListener('click',exportCsv);
 if(new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
 pass()?load():gate('');
