@@ -208,6 +208,70 @@
   .kpi:last-child { border-bottom:none; }
   .kpi .l { font-size:12.5px; color:var(--muted); }
   .kpi .v { font-size:18px; font-weight:800; }
+
+  /* ===== Calendar redesign (owner 2026-12-13): month = busy-ness heatmap (mockup B); clicking a day
+     opens the full-page agenda (follow-up option 2); Back buttons are solid purple like + Add ===== */
+  .mcell.heat { min-height:86px; background:#FAFAFC; border:1px solid transparent; position:relative; gap:2px; }
+  .mcell.heat:hover { border-color:var(--purple); }
+  .mcell.heat.today { box-shadow:0 0 0 2px var(--ink); }
+  .mcell.heat .hd { font-size:11.5px; font-weight:700; display:flex; justify-content:space-between; align-items:center; opacity:.9; }
+  .mcell.heat .big { font-size:22px; font-weight:800; letter-spacing:-.02em; line-height:1; margin-top:5px; }
+  .mcell.heat .big small { font-size:10.5px; font-weight:600; opacity:.78; margin-left:3px; letter-spacing:0; }
+  .mcell.heat .mchip { font-size:9.5px; margin-top:2px; }
+  .rdot { display:inline-flex; align-items:center; gap:3px; background:#fff; color:var(--red); font-size:10.5px; font-weight:800; border-radius:999px; padding:1px 7px; }
+  .closedday { background:repeating-linear-gradient(135deg,#F7F7FA,#F7F7FA 6px,#EFEFF5 6px,#EFEFF5 12px) !important; color:var(--muted) !important; }
+  .heatkey { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:0 14px 12px; font-size:11px; color:var(--muted); }
+  .heatkey span { display:inline-flex; align-items:center; gap:6px; }
+  .heatkey i { width:18px; height:10px; border-radius:3px; display:inline-block; }
+  .ctl img { width:20px; height:20px; display:block; }
+  .card h3 img { width:15px; height:15px; vertical-align:-3px; margin-right:2px; }
+  .sumrow { display:flex; justify-content:space-between; align-items:baseline; padding:7px 0; border-bottom:1px solid var(--border); font-size:12.5px; }
+  .sumrow:last-child { border-bottom:none; }
+  .sumrow .l { color:var(--muted); }
+  .sumrow .v { font-weight:800; font-size:15px; }
+  .ovday { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-top:1px solid #F1F1F6; font-size:12.5px; cursor:pointer; }
+  .ovday:first-child { border-top:none; }
+  .ovday:hover { color:var(--purple); }
+  .pill-r { display:inline-flex; align-items:center; background:var(--red-bg); color:var(--red); font-weight:800; font-size:10.5px; border-radius:999px; padding:2px 8px; white-space:nowrap; }
+  .pill-p { display:inline-flex; align-items:center; background:var(--purple-dim); color:var(--purple); font-weight:800; font-size:10.5px; border-radius:999px; padding:2px 8px; white-space:nowrap; }
+  /* agenda: the side panel becomes the left column */
+  .layout.agenda { grid-template-columns:268px minmax(0,1fr); }
+  .layout.agenda .panel { order:-1; }
+  @media (max-width:1280px){ .layout.agenda { grid-template-columns:minmax(0,1fr); } }
+  .mini { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; }
+  .mini .h { font-size:9.5px; font-weight:800; color:var(--muted); padding:3px 0; }
+  .mini .m { font-size:11.5px; font-weight:600; border-radius:7px; padding:5px 0 3px; position:relative; cursor:pointer; }
+  .mini .m:hover { background:var(--purple-dim-2); }
+  .mini .m.sel { background:var(--purple); color:#fff; }
+  .mini .m.off { color:#C4C4CF; }
+  .mini .m .bar { display:block; height:3px; border-radius:2px; margin:3px auto 0; background:var(--purple); }
+  .mini .m.sel .bar { background:#fff; }
+  .mini .m .rd { position:absolute; top:2px; right:3px; width:5px; height:5px; border-radius:50%; background:var(--red); }
+  .mini-head { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+  .mini-head b { font-size:14px; flex:1; }
+  .ag-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid var(--border); }
+  .ag-head .sum { margin-left:auto; font-size:12.5px; color:var(--muted); font-weight:600; }
+  .ag-dayhead { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:14px 16px 10px; background:#fff; position:sticky; top:58px; z-index:3; border-bottom:1px solid var(--border); }
+  .ag-dayhead .dt { font-size:16px; font-weight:800; }
+  .ag-dayhead .shifts { margin-left:auto; font-size:12px; color:var(--muted); }
+  .ag-dayhead .open { font-size:12px; font-weight:700; color:var(--purple); cursor:pointer; white-space:nowrap; }
+  .ag-grp { padding:7px 16px; background:#FAFAFD; border-bottom:1px solid #F0F0F5; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; }
+  .ag-row { display:grid; grid-template-columns:72px minmax(0,1.25fr) minmax(0,1fr) 104px 168px; align-items:center; gap:10px; padding:9px 16px; border-bottom:1px solid #F3F3F7; font-size:12.5px; cursor:pointer; }
+  .ag-row:hover { background:var(--purple-dim-2); }
+  .ag-row.bad { background:var(--red-bg); }
+  .ag-row .t { font-weight:800; }
+  .ag-row .loc { display:flex; align-items:center; gap:7px; font-weight:600; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ag-row .loc .zn { color:var(--muted); font-weight:500; }
+  .ag-row .stu { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .zdot { width:8px; height:8px; border-radius:50%; flex:0 0 8px; display:inline-block; }
+  .ctag { display:inline-block; font-size:10.5px; font-weight:800; border-radius:6px; padding:2px 7px; white-space:nowrap; }
+  .st-ok { font-size:11.5px; font-weight:700; color:var(--green); display:flex; align-items:center; gap:4px; }
+  .st-bad { font-size:11.5px; font-weight:800; color:var(--red); display:flex; align-items:center; gap:8px; }
+  .st-bad .fix { color:var(--purple); text-decoration:underline; cursor:pointer; }
+  .ag-extras { padding:8px 16px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; border-bottom:1px solid #F3F3F7; }
+  .ag-extras .mchip { font-size:12px; padding:4px 9px; }
+  .ag-empty { padding:12px 16px; color:var(--muted); font-size:12.5px; border-bottom:1px solid #F3F3F7; }
+  @media (max-width:760px){ .ag-row { grid-template-columns:60px minmax(0,1fr) 90px; } .ag-row .stu, .ag-row .st-ok, .ag-row .st-bad { display:none; } }
 </style>
 </head>
 <body>
@@ -218,7 +282,7 @@
     <div><h1>Calendar</h1><p>Every location on one clock</p></div>
   </div>
   <div class="controls">
-    <span class="ctl">📅
+    <span class="ctl"><img src="icons/calendar.png" alt="">
       <button class="icon-btn" id="day-prev">‹</button>
       <button class="icon-btn" id="day-today" style="width:auto;padding:0 10px;font-size:12px;font-weight:700;">Today</button>
       <button class="icon-btn" id="day-next">›</button>
@@ -233,8 +297,8 @@
         <option value="local">My local</option>
       </select>
     </span>
-    <span class="ctl">Instructors <b id="shift-label" style="color:var(--ink)"></b></span>
-    <span class="vswitch" id="vswitch"><button data-cv="month" class="active">Month</button><button data-cv="week">Week</button><button data-cv="day">Day</button><button data-cv="shifts" title="Who is on shift each day">Shifts</button></span>
+    <select class="select" id="course-select" title="Show one course"></select>
+    <span class="vswitch" id="vswitch"><button data-cv="month" class="active">Month</button><button data-cv="week">Week</button><button data-cv="day">Day</button></span>
     <span class="addwrap"><button class="add-grp" id="add-btn">➕ Add ▾</button>
       <div class="addmenu" id="addmenu"><div data-add="booking">🎓 Booking</div><div data-add="task">✅ Task</div><div data-add="event">📌 Event</div><div data-add="group">🏢 Group training</div></div></span>
   </div>
@@ -244,7 +308,7 @@
 
 <div class="wrap">
   <div id="banner"></div>
-  <div class="legend">
+  <div class="legend" id="zlegend">
     <span><i style="background:var(--z-et)"></i> Eastern</span>
     <span><i style="background:var(--z-ct)"></i> Central</span>
     <span><i style="background:var(--z-mt)"></i> Mountain (AZ)</span>
@@ -252,16 +316,19 @@
     <span style="margin-left:auto">Right rail = Zoom sessions running at once (same cert + time = 1 session, any # of locations) vs instructors on shift</span>
   </div>
 
-  <div class="layout">
+  <div class="layout" id="layout">
     <div style="min-width:0;">
       <div class="dayback" id="dayback" style="display:none;">
-        <button class="icon-btn" id="btn-back" style="width:auto;padding:0 13px;font-size:12px;font-weight:700;">‹ Back to month</button>
+        <button class="add-grp" id="btn-back">‹ Back to month</button>
       </div>
       <div id="cf-banner"></div>
-      <div class="fchips" id="fchips"></div>
       <div class="dayitems" id="day-items" style="display:none"></div>
-      <!-- MONTH -->
-      <div class="board" id="month-board"><div class="mgrid" id="mgrid"></div></div>
+      <!-- MONTH: busy-ness heatmap -->
+      <div class="board" id="month-board"><div class="mgrid" id="mgrid"></div>
+        <div class="heatkey"><span>Fewer <i style="background:#F3EFFF"></i><i style="background:#DCD0FF"></i><i style="background:#B9A2FB"></i><i style="background:#8F6BF8"></i><i style="background:#6D3BF5"></i> More classes</span>
+          <span><span class="rdot" style="border:1px solid #FBD5D5">● 1</span> overlaps &nbsp; <i class="closedday" style="border:1px solid var(--border)"></i> closed &nbsp; Click a day for its agenda</span></div></div>
+      <!-- AGENDA: one line per class, starting at the chosen day -->
+      <div class="board" id="agenda-board" style="display:none;"><div class="ag-head"><button class="add-grp" id="ag-back">‹ Back to month</button><span class="sum" id="ag-sum"></span></div><div id="ag-list"></div></div>
       <!-- WEEK -->
       <div class="board" id="week-board" style="display:none;"><div class="wgrid" id="wgrid"></div></div>
       <!-- DAY (zoomed in) -->
@@ -273,6 +340,25 @@
     </div>
 
     <aside class="panel">
+      <div class="card" id="mini-card" style="display:none">
+        <div class="mini-head"><b id="mini-label"></b><button class="icon-btn" id="mini-prev" style="width:26px;height:26px">‹</button><button class="icon-btn" id="mini-next" style="width:26px;height:26px">›</button></div>
+        <div class="mini" id="mini"></div>
+        <div class="split-hint" style="font-size:11px;margin-top:8px">Bar = how busy · <span style="color:var(--red)">●</span> overlap</div>
+      </div>
+      <div class="card" id="show-card" style="display:none">
+        <h3>Show</h3>
+        <div class="fchips" id="fchips" style="margin:0"></div>
+      </div>
+      <div class="card" id="sum-card">
+        <h3><img src="icons/analytics.png" alt=""> <span id="sum-title">This month</span></h3>
+        <div id="sum-body"></div>
+        <div class="split-hint" style="margin-top:8px">Instructors: <b id="shift-label" style="color:var(--ink)"></b></div>
+        <a class="split-hint" id="shifts-link" href="instructors.html?from=calendar" style="display:inline-block;margin-top:6px;color:var(--purple);font-weight:700;text-decoration:none">Instructor shifts ›</a>
+      </div>
+      <div class="card" id="ovdays-card">
+        <h3>⚠️ Days with overlaps</h3>
+        <div id="ovdays"></div>
+      </div>
       <div class="card">
         <h3>🕐 Timezone converter</h3>
         <div class="conv-row">
@@ -282,16 +368,16 @@
         <div class="conv-out" id="conv-out"></div>
         <div class="conv-verdict" id="conv-verdict"></div>
       </div>
-      <div class="card">
+      <div class="card" id="conflict-card">
         <h3>⚠️ <span id="conflict-title">Conflicts</span></h3>
         <div id="conflict-body"></div>
       </div>
-      <div class="card">
-        <h3>👥 Instructor split</h3>
+      <div class="card" id="split-card">
+        <h3><img src="icons/students.png" alt=""> Instructor split</h3>
         <div id="split-body"></div>
       </div>
-      <div class="card">
-        <h3>📊 <span id="stats-title">This month</span></h3>
+      <div class="card" id="stats-card">
+        <h3><img src="icons/analytics.png" alt=""> <span id="stats-title">This month</span></h3>
         <div class="kpi"><span class="l">Total bookings</span><span class="v" id="k-total">0</span></div>
         <div class="kpi"><span class="l">Peak concurrent</span><span class="v" id="k-peak">0</span></div>
         <div class="kpi"><span class="l">Instructor capacity</span><span class="v" id="k-cap">30</span></div>
@@ -370,6 +456,16 @@ let viewMode = 'month';  // 'month' (default) or 'day' (zoomed in)
 let events = [];         // events shown in the current view
 let weekEvents = [];     // current day + next 6 days, for cross-day reschedule options
 let viewSessions = [];   // merged (same-cert/same-time) sessions for the current view
+let LIVE_OK = false;     // events came from Google Calendar (not demo data)
+let AG_SPAN = 14;        // agenda: how many days to list from the chosen day
+let AG_END = null;       // agenda: first day NOT listed
+/* Holidays: every location is closed (same list as cpr-booking lib/classRules.ts CLOSED_DATES,
+   owner 2026-12-12). Add next year's dates in both places. */
+const CLOSED_DATES = { '2026-12-24':"Christmas Eve", '2026-12-25':"Christmas Day", '2026-12-31':"New Year's Eve", '2027-01-01':"New Year's Day" };
+const HEAT = ['#FAFAFC','#F3EFFF','#DCD0FF','#B9A2FB','#8F6BF8','#6D3BF5'];   // busy-ness shades, none to most
+const ZNAME = { et:'Eastern', ct:'Central', mt:'Mountain', pt:'Pacific' };
+const CCOL = { bls:'#6D3BF5', redcross:'#E11D48', heartsaver:'#EA7C1E', acls:'#0F766E', pals:'#0EA5E9', other:'#64748B' };
+const CLABEL = { bls:'BLS', redcross:'Red Cross', heartsaver:'Heartsaver', acls:'ACLS', pals:'PALS' };
 
 async function fetchEvents(dayStart, dayEnd){
   if (!CONFIG.GCAL_API_KEY || !CONFIG.GCAL_ID) return { ok:false, reason:'unconfigured' };
@@ -662,6 +758,13 @@ async function load(){
   if (viewMode==='month'){
     const y=refDay.getFullYear(), m=refDay.getMonth();
     timeMin=new Date(y,m,1); timeMax=new Date(y,m+1,1); scope='this month';
+  } else if (viewMode==='agenda'){
+    // the whole month (for the small calendar) plus AG_SPAN days from the chosen day
+    const y=refDay.getFullYear(), m=refDay.getMonth();
+    const from=new Date(refDay); from.setHours(0,0,0,0);
+    AG_END=new Date(from); AG_END.setDate(AG_END.getDate()+AG_SPAN);
+    timeMin=new Date(Math.min(new Date(y,m,1).getTime(), from.getTime()));
+    timeMax=new Date(Math.max(new Date(y,m+1,1).getTime(), AG_END.getTime()+86400000)); scope='this month';
   } else if (viewMode==='week'){
     timeMin=weekStartOf(refDay); timeMax=new Date(timeMin); timeMax.setDate(timeMax.getDate()+7); scope='this week';
   } else {
@@ -683,11 +786,24 @@ async function load(){
     events = all.filter(e=> dayKeyInTz(e.start, displayTz())===key);
   } else { events = all; weekEvents = []; }
 
-  banner.className = cls;
-  banner.innerHTML = res.ok ? '🟢 Live — '+events.length+' sessions pulled from Google Calendar for '+scope+'.' : msg;
+  // live: no banner (the month card says "Live from Google Calendar"); demo data or errors still show one
+  LIVE_OK = !!res.ok;
+  banner.className = res.ok ? '' : cls;
+  banner.innerHTML = res.ok ? '' : msg;
   rerender();
 }
-function rerender(){ syncViewSwitch(); viewMode==='month' ? renderMonth() : viewMode==='week' ? renderWeek() : render(); renderTray(); }
+function rerender(){ syncViewSwitch(); setPanels(viewMode); viewMode==='month' ? renderMonth() : viewMode==='agenda' ? renderAgenda() : viewMode==='week' ? renderWeek() : render(); renderTray(); }
+/* which boards and side cards each view shows */
+function setPanels(mode){
+  const show=(id,on)=>{ const el=document.getElementById(id); if(el) el.style.display=on?'':'none'; };
+  document.getElementById('layout').classList.toggle('agenda', mode==='agenda');
+  show('agenda-board', mode==='agenda');
+  show('mini-card', mode==='agenda'); show('show-card', mode==='agenda');
+  show('sum-card', mode==='month'); show('ovdays-card', mode==='month');
+  show('conflict-card', mode==='week'||mode==='day'); show('stats-card', mode==='week'||mode==='day');
+  show('split-card', mode==='day');
+  show('zlegend', mode==='week'||mode==='day');
+}
 
 function dayKeyInTz(date, tz){
   const p={}; new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date).forEach(x=>p[x.type]=x.value);
@@ -705,45 +821,115 @@ function renderMonth(){
   document.getElementById('dayback').style.display='none';
   document.getElementById('cf-banner').style.display='none';
   hidePopover();
-  document.getElementById('stats-title').textContent='This month';
-  document.getElementById('split-body').innerHTML='<div class="split-hint">Open a day to see how to split it across instructors.</div>';
   const { sessions:mSessions } = assignInstructors(events);
   viewSessions = mSessions;
   const conflictByDay = {};
   let mConflicts = 0;
   mSessions.forEach(s=>{ if(s.instr<0){ const k=dayKeyInTz(s.start,tz); conflictByDay[k]=(conflictByDay[k]||0)+1; mConflicts++; } });
-  document.getElementById('conflict-title').textContent='Conflicts ('+mConflicts+')';
-  document.getElementById('conflict-body').innerHTML = mConflicts
-    ? '<div class="split-hint" style="color:var(--red);font-weight:700">'+mConflicts+' overlaps this month. Open a flagged day (🔴) for fixes.</div>'
-    : '<div class="split-hint" style="color:var(--green);font-weight:700">✓ No overlaps this month.</div>';
 
-  const grid=document.getElementById('mgrid'); grid.innerHTML='';
-  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{ const e=document.createElement('div'); e.className='mdow'; e.textContent=d; grid.appendChild(e); });
-  const firstDow=new Date(y,m,1).getDay(), dim=new Date(y,m+1,0).getDate();
+  // busy-ness heatmap: darker purple = more classes that day; red dot = overlaps; holidays hatched
   const byDay={}; events.filter(shown).forEach(ev=>{ const k=dayKeyInTz(ev.start,tz); (byDay[k]=byDay[k]||[]).push(ev); });
-  const today=new Date();
-  for(let i=0;i<firstDow;i++){ const e=document.createElement('div'); e.className='mcell empty'; grid.appendChild(e); }
+  const firstDow=new Date(y,m,1).getDay(), dim=new Date(y,m+1,0).getDate();
+  const keyOf=d=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  let maxN=10; for(let d=1; d<=dim; d++) maxN=Math.max(maxN,(byDay[keyOf(d)]||[]).length);
+  const todayKey=todayYmd();
+  let html=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>'<div class="mdow">'+d+'</div>').join('');
+  for(let i=0;i<firstDow;i++) html+='<div class="mcell empty"></div>';
   for(let day=1; day<=dim; day++){
-    const key=y+'-'+String(m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
-    const list=(byDay[key]||[]).sort((a,b)=>a.start-b.start);
-    const cell=document.createElement('div');
-    cell.className='mcell'+(today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===day?' today':'');
-    cell.dataset.day=day;
-    const cf=conflictByDay[key]||0;
-    let html='<div class="mdate"><span>'+day+'</span><span>'+(cf?'<span class="mcount" style="background:var(--red)">🔴 '+cf+'</span> ':'')+(list.length?'<span class="mcount">'+list.length+'</span>':'')+'</span></div>';
-    list.slice(0,3).forEach(ev=>{ html+='<div class="mchip" style="background:var(--z-'+ev.zone+'-bg);color:var(--z-'+ev.zone+')">'+fmtInTz(ev.start,tz)+' '+esc(ev.location)+'</div>'; });
-    if(list.length>3) html+='<div class="mchip" style="color:var(--muted)">+'+(list.length-3)+' more</div>';
-    html+=extrasHtml(key);
-    cell.innerHTML=html; grid.appendChild(cell);
+    const key=keyOf(day), n=(byDay[key]||[]).length, cf=conflictByDay[key]||0, closed=CLOSED_DATES[key];
+    const lvl=n ? Math.min(5, Math.max(1, Math.ceil(5*n/maxN))) : 0;
+    const style=closed ? '' : 'background:'+HEAT[lvl]+';color:'+(lvl>=4?'#fff':'var(--ink)');
+    const tip=closed ? closed+': closed' : n+' session'+(n===1?'':'s')+(cf?', '+cf+' overlap'+(cf>1?'s':''):'')+'. Click for the agenda.';
+    html+='<div class="mcell heat'+(key===todayKey?' today':'')+(closed?' closedday':'')+'" data-day="'+day+'" style="'+style+'" title="'+esc(tip)+'">'
+      +'<div class="hd"><span>'+day+'</span>'+(cf?'<span class="rdot">● '+cf+'</span>':'')+'</div>'
+      +(closed ? '<div style="font-size:11px;margin-top:8px">Closed</div>' : n ? '<div class="big">'+n+'<small>'+(n===1?'session':'sessions')+'</small></div>' : '')
+      +extrasHtml(key)+'</div>';
   }
+  document.getElementById('mgrid').innerHTML=html;
 
-  document.getElementById('k-total').textContent=events.length;
-  // peak concurrent = merged Zoom sessions overlapping at once (instructor demand), not raw bookings
-  const mRemote = remoteSessions(mSessions);
+  // month summary card
+  const total=events.filter(shown).length;
+  let busiest=null; for(let d=1; d<=dim; d++){ const n=(byDay[keyOf(d)]||[]).length; if(n && (!busiest||n>busiest.n)) busiest={d,n}; }
+  const mRemote=remoteSessions(mSessions);
   let peak=0; mRemote.forEach(s=>{ const n=mRemote.filter(x=>x.start<s.end&&x.end>s.start).length; if(n>peak)peak=n; });
-  document.getElementById('k-peak').textContent=peak; document.getElementById('k-cap').textContent=minInstructors()+'–'+maxInstructors();
-  const ko=document.getElementById('k-over'); ko.textContent=mConflicts?('Yes — '+mConflicts):'No'; ko.style.color=mConflicts?'var(--red)':'var(--green)';
+  const closedDays=Object.keys(CLOSED_DATES).filter(k=>k.startsWith(y+'-'+String(m+1).padStart(2,'0'))).map(k=>+k.slice(8));
+  const dayName=d=>new Date(y,m,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  document.getElementById('sum-title').textContent=MONTHS[m]+' '+y;
+  document.getElementById('sum-body').innerHTML=
+      '<div class="sumrow"><span class="l">Sessions'+(LIVE_OK?' <span style="color:var(--green);font-weight:700">● live</span>':'')+'</span><span class="v">'+total+'</span></div>'
+    + '<div class="sumrow"><span class="l">Overlaps</span><span class="v" style="color:'+(mConflicts?'var(--red)':'var(--green)')+'">'+(mConflicts||'None')+'</span></div>'
+    + '<div class="sumrow"><span class="l">Busiest day</span><span class="v" style="font-size:13px">'+(busiest?dayName(busiest.d)+' · '+busiest.n:'None')+'</span></div>'
+    + '<div class="sumrow"><span class="l">Most Zoom sessions at once</span><span class="v">'+peak+'</span></div>'
+    + '<div class="sumrow"><span class="l">Closed</span><span class="v" style="font-size:13px">'+(closedDays.length?MONS[m]+' '+closedDays.join(', '):'None')+'</span></div>';
+  // days with overlaps: click opens that day's agenda
+  const ovKeys=Object.keys(conflictByDay).filter(k=>k.startsWith(y+'-'+String(m+1).padStart(2,'0'))).sort();
+  document.getElementById('ovdays').innerHTML = ovKeys.length
+    ? ovKeys.map(k=>'<div class="ovday" data-ovday="'+k+'"><span>'+dayName(+k.slice(8))+'</span><span class="pill-r">'+conflictByDay[k]+' to fix</span></div>').join('')
+    : '<div class="split-hint" style="color:var(--green);font-weight:700">✓ No overlaps this month.</div>';
   renderConverter();
+}
+
+/* ---- AGENDA: one line per class, from the chosen day (owner picked option 2, 2026-12-13) ---- */
+let AG_EVS = [];
+function renderAgenda(){
+  const tz=displayTz(); hidePopover();
+  ['month-board','day-board','week-board','day-items','dayback','cf-banner'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('agenda-board').style.display='';
+  document.getElementById('day-label').textContent='From '+refDay.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  const { assign, sessions } = assignInstructors(events);
+  viewSessions = sessions;
+  const cfByDay={}; sessions.forEach(s=>{ if(s.instr<0){ const k=dayKeyInTz(s.start,tz); cfByDay[k]=(cfByDay[k]||0)+1; } });
+  const byDay={}; events.filter(shown).forEach(ev=>{ const k=dayKeyInTz(ev.start,tz); (byDay[k]=byDay[k]||[]).push(ev); });
+  AG_EVS=[]; let html='', nSess=0, nOver=0;
+  const d=new Date(refDay); d.setHours(12,0,0,0);
+  const end=AG_END || new Date(d.getTime()+AG_SPAN*86400000);
+  for(; d<end; d.setDate(d.getDate()+1)){
+    const key=ymdLocal(d), list=(byDay[key]||[]).sort((a,b)=>a.start-b.start), cf=cfByDay[key]||0, closed=CLOSED_DATES[key];
+    nSess+=list.length; nOver+=cf;
+    html+='<div class="ag-day" id="ag-'+key+'"><div class="ag-dayhead"><span class="dt">'+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'</span>'
+      +(list.length?'<span class="pill-p">'+list.length+' session'+(list.length===1?'':'s')+'</span>':'')
+      +(cf?'<span class="pill-r">'+cf+' overlap'+(cf>1?'s':'')+'</span>':'')
+      +'<span class="shifts"></span><span class="open" data-open-day="'+key+'" title="Hour-by-hour timeline with fixes for overlaps">Day timeline ›</span></div>';
+    const ex=extrasHtml(key);
+    if(ex) html+='<div class="ag-extras">'+ex+'</div>';
+    if(closed) html+='<div class="ag-empty">Closed: '+esc(closed)+'</div>';
+    else if(!list.length) html+='<div class="ag-empty">No classes</div>';
+    let grp='';
+    list.forEach(ev=>{
+      const mins=minutesInTz(ev.start,tz), g=mins<720?'Morning':mins<1020?'Afternoon':'Evening';
+      if(g!==grp){ grp=g; html+='<div class="ag-grp">'+g+'</div>'; }
+      const ii=assign.get(ev), bad=!(ii>=0), idx=AG_EVS.push(ev)-1, ck=courseKey(ev.course), col=CCOL[ck]||CCOL.other;
+      html+='<div class="ag-row'+(bad?' bad':'')+'" data-ag="'+idx+'" title="Open this student">'
+        +'<span class="t">'+fmtInTz(ev.start,tz)+'</span>'
+        +'<span class="loc"><span class="zdot" style="background:var(--z-'+ev.zone+')"></span>'+esc(ev.location)+' <span class="zn">'+ZNAME[ev.zone]+'</span></span>'
+        +'<span class="stu">'+esc(ev.student||'')+'</span>'
+        +'<span><span class="ctag" style="background:'+col+'1A;color:'+col+'">'+esc(CLABEL[ck]||ev.course||'Class')+'</span></span>'
+        +(bad ? '<span class="st-bad">No instructor free <span class="fix" data-open-day="'+key+'">Fix ›</span></span>'
+              : '<span class="st-ok"><span class="ipill" style="background:'+INSTRUCTORS[ii].color+'">'+INSTRUCTORS[ii].initials+'</span>Covered</span>')
+        +'</div>';
+    });
+    html+='</div>';
+  }
+  html+='<div class="ag-empty" style="text-align:center;border-bottom:none;padding:16px"><span class="fchip" id="ag-more">Show 2 more weeks</span></div>';
+  document.getElementById('ag-list').innerHTML=html;
+  document.getElementById('ag-sum').textContent=AG_SPAN+' days · '+nSess+' session'+(nSess===1?'':'s')+' · '+(nOver?nOver+' overlap'+(nOver>1?'s':''):'no overlaps');
+  renderMini(cfByDay, byDay);
+  renderConverter();
+}
+/* the small month on the left of the agenda */
+function renderMini(cfByDay, byDay){
+  const y=refDay.getFullYear(), m=refDay.getMonth(), dim=new Date(y,m+1,0).getDate(), fd=new Date(y,m,1).getDay();
+  document.getElementById('mini-label').textContent=MONTHS[m]+' '+y;
+  const keyOf=d=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  let maxN=10; for(let d=1; d<=dim; d++) maxN=Math.max(maxN,(byDay[keyOf(d)]||[]).length);
+  let h=['S','M','T','W','T','F','S'].map(x=>'<div class="h">'+x+'</div>').join('');
+  for(let i=0;i<fd;i++) h+='<div></div>';
+  for(let d=1; d<=dim; d++){
+    const key=keyOf(d), n=(byDay[key]||[]).length;
+    h+='<div class="m'+(d===refDay.getDate()?' sel':'')+(CLOSED_DATES[key]?' off':'')+'" data-mday="'+key+'" title="'+n+' session'+(n===1?'':'s')+'">'+d
+      +(cfByDay[key]?'<span class="rd"></span>':'')+'<span class="bar" style="width:'+(n?Math.max(4,Math.round(22*n/maxN)):0)+'px"></span></div>';
+  }
+  document.getElementById('mini').innerHTML=h;
 }
 
 function render(){
@@ -1006,12 +1192,29 @@ document.getElementById('day-prev').addEventListener('click', ()=>{ viewMode==='
 document.getElementById('day-next').addEventListener('click', ()=>{ viewMode==='month' ? refDay.setMonth(refDay.getMonth()+1) : refDay.setDate(refDay.getDate()+(viewMode==='week'?7:1)); load(); });
 document.getElementById('day-today').addEventListener('click', ()=>{ refDay = new Date(); load(); });
 document.getElementById('btn-back').addEventListener('click', ()=>{ viewMode='month'; load(); });
-// click a day in the month grid -> zoom into that day
+document.getElementById('ag-back').addEventListener('click', ()=>{ viewMode='month'; load(); });
+// click a day in the month heatmap -> that day's agenda (the whole page becomes the list)
+function openAgenda(y, m, d){ refDay = new Date(y, m, d, 12, 0, 0); AG_SPAN = 14; viewMode='agenda'; load(); window.scrollTo(0,0); }
 document.getElementById('mgrid').addEventListener('click', e=>{
   if(extrasClick(e)) return;
   const cell=e.target.closest('.mcell'); if(!cell || cell.classList.contains('empty')) return;
-  refDay = new Date(refDay.getFullYear(), refDay.getMonth(), +cell.dataset.day, 12, 0, 0);
-  viewMode='day'; load();
+  openAgenda(refDay.getFullYear(), refDay.getMonth(), +cell.dataset.day);
+});
+document.getElementById('ovdays').addEventListener('click', e=>{
+  const o=e.target.closest('[data-ovday]'); if(!o) return;
+  const [y,m,d]=o.dataset.ovday.split('-').map(Number); openAgenda(y, m-1, d);
+});
+document.getElementById('mini').addEventListener('click', e=>{
+  const c=e.target.closest('[data-mday]'); if(!c) return;
+  const [y,m,d]=c.dataset.mday.split('-').map(Number); openAgenda(y, m-1, d);
+});
+document.getElementById('mini-prev').addEventListener('click', ()=>openAgenda(refDay.getFullYear(), refDay.getMonth()-1, 1));
+document.getElementById('mini-next').addEventListener('click', ()=>openAgenda(refDay.getFullYear(), refDay.getMonth()+1, 1));
+document.getElementById('ag-list').addEventListener('click', e=>{
+  if(extrasClick(e)) return;
+  const o=e.target.closest('[data-open-day]'); if(o){ const [y,m,d]=o.dataset.openDay.split('-').map(Number); refDay=new Date(y,m-1,d,12); viewMode='day'; load(); window.scrollTo(0,0); return; }
+  if(e.target.id==='ag-more'){ AG_SPAN+=14; load(); return; }
+  const r=e.target.closest('[data-ag]'); if(r){ const ev=AG_EVS[+r.dataset.ag]; if(ev) showBookingActions(ev); }
 });
 
 if (new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
@@ -1114,14 +1317,22 @@ let FILTER = (()=>{ try{ return localStorage.getItem('syn_sched_filter')||'all';
 const FILTERS = [['all','All'],['bls','BLS'],['acls','ACLS'],['pals','PALS'],['heartsaver','Heartsaver'],['redcross','Red Cross']];
 function courseKey(c){ c=String(c||''); if(/acls/i.test(c)) return 'acls'; if(/pals/i.test(c)) return 'pals'; if(/heartsaver/i.test(c)) return 'heartsaver'; if(/red\s*cross|first aid/i.test(c)) return 'redcross'; if(/bls/i.test(c)) return 'bls'; return 'other'; }
 function shown(ev){ return FILTER==='all' || courseKey(ev.course)===FILTER; }
-function renderFilters(){ document.getElementById('fchips').innerHTML=FILTERS.map(([k,l])=>'<span class="fchip'+(FILTER===k?' active':'')+'" data-f="'+k+'">'+l+'</span>').join(''); }
+function renderFilters(){
+  document.getElementById('fchips').innerHTML=FILTERS.map(([k,l])=>'<span class="fchip'+(FILTER===k?' active':'')+'" data-f="'+k+'">'+l+'</span>').join('');
+  const sel=document.getElementById('course-select');
+  if(!sel.options.length) sel.innerHTML=FILTERS.map(([k,l])=>'<option value="'+k+'">'+(k==='all'?'All courses':l)+'</option>').join('');
+  sel.value=FILTER;
+}
+document.getElementById('course-select').addEventListener('change', e=>{ FILTER=e.target.value; try{ localStorage.setItem('syn_sched_filter',FILTER); }catch(err){} renderFilters(); rerender(); });
 document.getElementById('fchips').addEventListener('click', e=>{ const c=e.target.closest('[data-f]'); if(!c) return; FILTER=c.dataset.f; try{ localStorage.setItem('syn_sched_filter',FILTER); }catch(err){} renderFilters(); rerender(); });
 renderFilters();
 
 function ymdLocal(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function todayYmd(){ return ymdLocal(new Date()); }
 function weekStartOf(d){ const x=new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()-x.getDay()); return x; }
-function syncViewSwitch(){ document.querySelectorAll('#vswitch [data-cv]').forEach(b=>b.classList.toggle('active', b.dataset.cv===viewMode)); }
+function syncViewSwitch(){ const v=viewMode==='agenda'?'month':viewMode; document.querySelectorAll('#vswitch [data-cv]').forEach(b=>b.classList.toggle('active', b.dataset.cv===v)); }
+// owner 2026-12-13: Shifts left the view switch; it is a link on the month card (keeps embed mode)
+if(new URLSearchParams(location.search).get('embed')) document.getElementById('shifts-link').href='instructors.html?from=calendar&embed=1';
 document.getElementById('vswitch').addEventListener('click', e=>{
   const b=e.target.closest('[data-cv]'); if(!b || b.dataset.cv===viewMode) return;
   if(b.dataset.cv==='shifts'){ location.href='instructors.html?from=calendar'+(new URLSearchParams(location.search).get('embed')?'&embed=1':''); return; }
@@ -1206,7 +1417,7 @@ document.getElementById('addmenu').addEventListener('click', e=>{
   const a=e.target.closest('[data-add]'); if(!a) return;
   document.getElementById('addmenu').classList.remove('open');
   const k=a.dataset.add;
-  if(k==='group') openAddGroup(); else if(k==='booking') openBookingModal(); else openItemModal(k, viewMode==='day'?ymdLocal(refDay):null);
+  if(k==='group') openAddGroup(); else if(k==='booking') openBookingModal(); else openItemModal(k, (viewMode==='day'||viewMode==='agenda')?ymdLocal(refDay):null);
 });
 
 // ---- shared helpers ----
