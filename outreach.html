@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="auth.js"></script>
+<meta charset="UTF-8" />
+<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CPR Syndicate · Cold Email</title>
+<!-- Cold Email tab (owner 2026-12-14): is the cold-email pipeline running, and its daily numbers.
+     Layout C from docs/mockups/syndicate-outreach-tab.html (one status line + one table), plus
+     percentages and 7 days / 30 days / month / year / all-time filters. Data: /api/outreach
+     (cpr-syndicate-renewals), read only from the outreach database. -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{--purple:#6D3BF5;--purple-2:#7C3AED;--dim:#EEEAFE;--dim2:#F6F3FF;--ink:#1B1B2E;--soft:#55556A;--muted:#8A8A99;--border:#E6E6F0;--line:#F1F1F6;--bg:#F5F5FA;
+    --green:#16A34A;--green-bg:#ECFDF3;--red:#DC2626;--red-bg:#FEF2F2;--amber:#B45309;--amber-bg:#FFFBEB;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased;}
+  button,select{font:inherit;color:inherit;}
+  button,select{cursor:pointer;}
+  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:30;}
+  .left{display:flex;align-items:center;gap:14px;min-width:0;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .logo-icon{width:32px;height:32px;border-radius:9px;}
+  .brand h1{font-size:16px;font-weight:800;letter-spacing:-.02em;}
+  body.embed .brand{display:none;}
+  .sum{font-size:12.5px;color:var(--soft);}
+  .right{display:flex;align-items:center;gap:8px;}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 11px;font-weight:700;font-size:12px;color:var(--ink);white-space:nowrap;text-decoration:none;}
+  .btn:hover{border-color:var(--purple);color:var(--purple);}
+  .wrap{padding:16px 22px 60px;max-width:1240px;}
+  .card{background:#fff;border:1px solid var(--border);border-radius:14px;}
+  .loading{color:var(--muted);padding:30px 4px;}
+  .err{color:var(--red);padding:20px 4px;font-weight:600;}
+
+  /* status line */
+  .okline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;font-weight:700;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(22,163,74,.15);flex:none;display:inline-block;}
+  .dot.late{background:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.18);}
+  .dot.error{background:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.15);}
+  .okline .nx{color:var(--soft);font-weight:600;margin-left:auto;font-size:12px;}
+  .jobs{display:flex;flex-wrap:wrap;gap:6px 16px;padding:0 14px 12px;font-size:11.5px;color:var(--soft);}
+  .jobs span b{color:var(--ink);font-weight:700;}
+  .jobs span.late b,.jobs span.error b{color:var(--red);}
+  .jobs .dot{width:6px;height:6px;box-shadow:none;margin-right:5px;vertical-align:1px;}
+  .warn{background:var(--amber-bg);border:1px solid #FDE68A;color:#78350F;border-radius:12px;padding:9px 14px;font-size:12.5px;line-height:1.5;margin-top:10px;}
+  .warn b{font-weight:800;}
+
+  /* filters */
+  .filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:14px 0 10px;}
+  .chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:12px;color:var(--soft);}
+  .chip:hover{border-color:var(--purple);color:var(--purple);}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff;}
+  select.chip{appearance:none;-webkit-appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238A8A99' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;}
+  select.chip.on{background-color:var(--ink);background-repeat:no-repeat;background-position:right 10px center;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");}
+  select.chip option,select.chip optgroup{color:var(--ink);background:#fff;}
+  .filters .sep{width:1px;height:22px;background:var(--border);margin:0 4px;}
+  .custom{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--soft);font-weight:600;}
+  .custom input{border:1px solid var(--border);border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;color:var(--ink);background:#fff;}
+  .filters .range{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;}
+
+  /* period summary */
+  .stats{display:grid;grid-template-columns:repeat(8,1fr);overflow:hidden;}
+  .stat{padding:12px 14px;border-right:1px solid var(--line);}
+  .stat:last-child{border-right:none;}
+  .stat .l{font-size:11.5px;font-weight:700;color:var(--soft);}
+  .stat .n{font-size:21px;font-weight:800;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums;}
+  .stat .c{font-size:11.5px;font-weight:700;margin-top:2px;color:var(--muted);}
+  .stat .c.up{color:var(--green);} .stat .c.dn{color:var(--red);}
+
+  /* table */
+  .tbl{margin-top:12px;overflow:auto;}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:800;text-align:right;padding:9px 12px;border-bottom:1px solid var(--border);background:#FAFAFD;white-space:nowrap;position:sticky;top:0;}
+  th:first-child,td:first-child{text-align:left;}
+  td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  tr.we td{color:var(--muted);background:#FCFCFE;}
+  tr.today td{background:var(--dim2);}
+  tr.tot td{font-weight:800;border-top:2px solid var(--border);background:#FAFAFD;}
+  tr.prev td{color:var(--soft);font-weight:700;background:#FAFAFD;}
+  .z{color:#C4C4D0;}
+  .p{color:var(--muted);font-size:11px;font-weight:600;margin-left:5px;}
+  tr.tot .p{color:var(--soft);}
+  .sec{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px;}
+  table.cats a{color:var(--purple);font-weight:700;text-decoration:none;}
+  table.cats a:hover{text-decoration:underline;}
+  tr.sel td{background:var(--dim2);font-weight:700;}
+  td.wc b{color:var(--green);}
+  .warmst .n{color:var(--green);}
+  table.replies td{vertical-align:top;}
+  table.replies td.said{white-space:normal;text-align:left;color:var(--soft);max-width:520px;line-height:1.45;}
+  table.replies td.bn{text-align:left;font-weight:700;white-space:normal;}
+  table.replies td:nth-child(3){text-align:left;}
+  table.replies th:nth-child(n+2){text-align:left;}
+  .pill{display:inline-flex;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap;}
+  .pill.warm{background:var(--green-bg);color:var(--green);}
+  .pill.no{background:#F3F4F6;color:#6B7280;}
+  .note{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.6;}
+  @media (max-width:900px){ .stats{grid-template-columns:repeat(2,1fr);} .stat{border-bottom:1px solid var(--line);} .okline .nx{margin-left:0;width:100%;} }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="left">
+    <div class="brand"><img class="logo-icon" src="brand/logo-shield.png" alt="CPR Syndicate"><h1>Cold Email</h1></div>
+    <div class="sum" id="sum">Loading…</div>
+  </div>
+  <div class="right">
+    <a class="btn" href="https://outreach.cprsyndicate.com" target="_blank" rel="noopener">Open outreach board ↗</a>
+    <button class="btn" id="refresh">↻ Refresh</button>
+  </div>
+</div>
+<div class="wrap" id="content"><div class="loading">Loading cold email numbers…</div></div>
+
+<script>
+const API = window.SYN_API;
+function pass(){ return sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : ''); }
+if (new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
+
+let DATA = null;
+let SEL = JSON.parse(sessionStorage.getItem('coldemail_sel') || 'null') || { mode: '7' };   // '7' | '30' | 'month' | 'year' | 'all'
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+const pct = (a, b) => b ? (100 * a / b) : null;
+const pctTxt = (v) => v === null ? '' : (v >= 10 || v === 0 ? Math.round(v) : v.toFixed(1)) + '%';
+const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const dow = (d) => new Date(d + 'T12:00:00Z').getUTCDay();
+const dayName = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const monthName = (m) => new Date(m + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const whenTxt = (iso) => {
+  if (!iso) return 'never';
+  const d = new Date(iso), now = new Date();
+  const t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
+  const ld = (x) => x.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  if (ld(d) === ld(now)) return 'today ' + t;
+  if (ld(d) === ld(new Date(now - 864e5))) return 'yesterday ' + t;
+  return d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/Los_Angeles' }) + ' ' + t;
+};
+const KEYS = ['found', 'found_email', 'crawled', 'emails', 'checked', 'good', 'sent', 'first_sent', 'replies', 'optouts', 'bounces', 'warm', 'rbiz'];
+const sum = (rows) => rows.reduce((a, r) => { for (const k of KEYS) a[k] += r[k] || 0; return a; }, Object.fromEntries(KEYS.map((k) => [k, 0])));
+
+async function load(){
+  $('sum').textContent = 'Loading…';
+  try {
+    const r = await fetch(API + '/api/outreach', { headers: { authorization: 'Bearer ' + pass() } });
+    if (r.status === 401) { if (window.synSignedOut) return window.synSignedOut(); throw new Error('signed out'); }
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    DATA = j; addWarm(); render();
+  } catch (e) {
+    $('content').innerHTML = '<div class="err">Could not load the cold email numbers: ' + esc(e.message) + '</div>';
+    $('sum').textContent = '';
+  }
+}
+
+// The period picked in the filters: { from, to, unit:'day'|'month', label, prev:{from,to} }
+// The period picked in the filters: { from, to, unit:'day'|'month', label, prev:{from,to,label} }
+// Modes: last 7 / 14 / 30 days, last month, a picked month or year, all time, or a custom range.
+const monthEnd = (mm) => addDays((mm.slice(5) === '12' ? `${+mm.slice(0, 4) + 1}-01` : `${mm.slice(0, 4)}-${String(+mm.slice(5) + 1).padStart(2, '0')}`) + '-01', -1);
+const prevMonth = (m) => { const [y, mo] = m.split('-').map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; };
+const spanDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+const shortDay = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+function lastDays(n){
+  const today = DATA.today;
+  return { from: addDays(today, -(n - 1)), to: today, unit: 'day', label: `Last ${n} days`, prev: { from: addDays(today, -(2 * n - 1)), to: addDays(today, -n), label: `${n} days before` } };
+}
+function monthPeriod(m, label){
+  const pm = prevMonth(m);
+  return { from: m + '-01', to: monthEnd(m), unit: 'day', label: label || monthName(m), month: m, prev: { from: pm + '-01', to: monthEnd(pm), label: monthName(pm) } };
+}
+function period(){
+  const today = DATA.today, months = monthsWithData(), years = [...new Set(months.map((m) => m.slice(0, 4)))];
+  if (SEL.mode === '14') return lastDays(14);
+  if (SEL.mode === '30') return lastDays(30);
+  if (SEL.mode === 'lastmonth') { const m = prevMonth(today.slice(0, 7)); return monthPeriod(m, 'Last month, ' + monthName(m)); }
+  if (SEL.mode === 'month') return monthPeriod(months.includes(SEL.month) ? SEL.month : months[0]);
+  if (SEL.mode === 'year') {
+    const y = years.includes(SEL.year) ? SEL.year : years[0];
+    return { from: y + '-01-01', to: y + '-12-31', unit: 'month', label: 'All of ' + y, year: y, prev: { from: (y - 1) + '-01-01', to: (y - 1) + '-12-31', label: String(y - 1) } };
+  }
+  if (SEL.mode === 'all') return { from: '2000-01-01', to: '2999-12-31', unit: 'month', label: 'All time', prev: null };
+  if (SEL.mode === 'custom' && SEL.from && SEL.to) {
+    const from = SEL.from <= SEL.to ? SEL.from : SEL.to, to = SEL.from <= SEL.to ? SEL.to : SEL.from, n = spanDays(from, to);
+    return { from, to, unit: n > 62 ? 'month' : 'day', label: shortDay(from) + ' to ' + shortDay(to), custom: true,
+      prev: { from: addDays(from, -n), to: addDays(from, -1), label: `the ${n} days before` } };
+  }
+  return lastDays(7);
+}
+// Warm leads (owner 2026-12-14): a business that replied with any interest. The API marks each
+// business that replied (DATA.replies: d = first reply day, warm_d = first interested reply day).
+// Put the counts on the daily rows and the per-category rows so every table and filter uses them.
+function addWarm(){
+  const bump = (list, match, make, k) => { let r = list.find(match); if (!r) { r = make(); list.push(r); } r[k] = (r[k] || 0) + 1; };
+  for (const r of DATA.days) { r.warm = 0; r.rbiz = 0; }
+  for (const r of DATA.cat_days) { r.warm = 0; r.rbiz = 0; }
+  for (const b of DATA.replies) {
+    for (const [k, d] of [['rbiz', b.d], ['warm', b.warm_d]]) {
+      if (!d) continue;
+      bump(DATA.days, (r) => r.d === d, () => ({ d }), k);
+      bump(DATA.cat_days, (r) => r.d === d && r.cat === b.cat, () => ({ d, cat: b.cat }), k);
+    }
+  }
+  DATA.days.sort((a, b) => a.d.localeCompare(b.d));
+}
+function monthsWithData(){ return [...new Set(DATA.days.filter((r) => KEYS.some((k) => r[k])).map((r) => r.d.slice(0, 7)))].sort().reverse(); }
+// Rows for the picked category (all categories = the overall daily rows).
+const src = () => SEL.cat ? DATA.cat_days.filter((r) => r.cat === SEL.cat) : DATA.days;
+const inRange = (p) => src().filter((r) => r.d >= p.from && r.d <= p.to);
+const CAT_WORDS = { aba: 'ABA', childrens: "Children's" };
+const catName = (c) => c === 'other' ? 'Other' : c.split('_').map((w, i) => CAT_WORDS[w] || (i ? w : w[0].toUpperCase() + w.slice(1))).join(' ');
+
+function render(){
+  const p = period(), rows = inRange(p), t = sum(rows);
+  const prevRows = p.prev ? src().filter((r) => r.d >= p.prev.from && r.d <= p.prev.to) : [], pv = sum(prevRows);
+  const hasPrev = prevRows.some((r) => KEYS.some((k) => r[k]));
+
+  // ---- status line ----
+  const bad = DATA.jobs.filter((j) => j.state !== 'ok');
+  const head = bad.length
+    ? `<i class="dot ${bad.some((j) => j.state === 'error') ? 'error' : 'late'}"></i>${bad.map((j) => esc(j.label) + ': ' + esc(j.why)).join(' · ')}`
+    : `<i class="dot"></i>All ${DATA.jobs.length} jobs ran on time`;
+  const jobLine = DATA.jobs.map((j) => `<span class="${j.state}"><i class="dot ${j.state === 'ok' ? '' : j.state}"></i><b>${esc(j.label)}</b> ${esc(whenTxt(j.at))}</span>`).join('');
+
+  // no first emails lately, while follow-ups did go out (what happened Nov 6 to Dec 11)
+  const last10 = DATA.days.filter((r) => r.d > addDays(DATA.today, -10)), s10 = sum(last10);
+  const warn = s10.sent > 0 && s10.first_sent === 0
+    ? `<div class="warn"><b>No first emails to new businesses in the last 10 days.</b> Only follow-ups went out. Usually this means no new addresses passed the email check (check credits).</div>` : '';
+
+  // ---- filters ----
+  const months = monthsWithData(), years = [...new Set(months.map((m) => m.slice(0, 4)))];
+  const cats = [...new Set(DATA.cat_days.map((r) => r.cat))].sort((a, b) => catName(a).localeCompare(catName(b)));
+  // custom range boxes start from the picked period (clamped to the days that have data)
+  const first = DATA.days.length ? DATA.days[0].d : DATA.today;
+  const cFrom = SEL.mode === 'custom' ? SEL.from : (p.from < first ? first : p.from);
+  const cTo = SEL.mode === 'custom' ? SEL.to : (p.to > DATA.today ? DATA.today : p.to);
+  const filters = `<div class="filters">
+    ${[['7', 'Last 7 days'], ['14', 'Last 14 days'], ['30', 'Last 30 days'], ['lastmonth', 'Last month']].map(([m, l]) => `<button class="chip ${SEL.mode === m ? 'on' : ''}" data-mode="${m}">${l}</button>`).join('')}
+    <select class="chip ${SEL.mode === 'month' ? 'on' : ''}" id="fmonth"><option value="">Month…</option>${years.map((y) => `<optgroup label="${y}">${months.filter((m) => m.startsWith(y)).map((m) => `<option value="${m}" ${SEL.mode === 'month' && p.month === m ? 'selected' : ''}>${monthName(m)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <select class="chip ${SEL.mode === 'year' ? 'on' : ''}" id="fyear"><option value="">Year…</option>${years.map((y) => `<option value="${y}" ${SEL.mode === 'year' && p.year === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+    <button class="chip ${SEL.mode === 'all' ? 'on' : ''}" data-mode="all">All time</button>
+    <button class="chip ${SEL.mode === 'custom' ? 'on' : ''}" id="fcustom">Custom range</button>
+    <span class="custom" id="customBox" style="${SEL.mode === 'custom' || SEL.showCustom ? '' : 'display:none'}">
+      <input type="date" id="cfrom" value="${esc(cFrom)}" min="${first}" max="${DATA.today}"> to <input type="date" id="cto" value="${esc(cTo)}" min="${first}" max="${DATA.today}">
+      <button class="btn" id="capply">Apply</button>
+    </span>
+    <span class="sep"></span>
+    <select class="chip ${SEL.cat ? 'on' : ''}" id="fcat"><option value="">All categories</option>${cats.map((c) => `<option value="${c}" ${SEL.cat === c ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select>
+    <span class="range">${esc(p.label)}${p.unit === 'day' ? '' : ' · by month'}${SEL.cat ? ' · ' + esc(catName(SEL.cat)) : ''}</span>
+  </div>`;
+
+  // ---- period summary (with change vs the period before) ----
+  const cmp = (now, before, isRate) => {
+    if (!hasPrev || before === null || now === null) return '';
+    if (isRate) { const d = now - before; if (Math.abs(d) < 0.05) return `<div class="c">same as ${esc(p.prev.label)}</div>`; return `<div class="c ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'} from ${pctTxt(before)}</div>`; }
+    if (!before) return now ? `<div class="c up">↑ from 0</div>` : '';
+    const d = Math.round(100 * (now - before) / before); return `<div class="c ${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '↑' : '↓'} ${Math.abs(d)}% vs ${esc(p.prev.label)}</div>`;
+  };
+  const badCmp = (now, before) => {   // for opt-out / bounce rates, lower is better
+    if (!hasPrev || before === null || now === null) return '';
+    const d = now - before; if (Math.abs(d) < 0.05) return `<div class="c">same as ${esc(p.prev.label)}</div>`;
+    return `<div class="c ${d < 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'} from ${pctTxt(before)}</div>`;
+  };
+  const R = (a, b) => pct(a, b);
+  const stats = `<div class="card stats">
+    <div class="stat"><div class="l">Businesses found</div><div class="n">${fmt(t.found)}</div>${cmp(t.found, pv.found)}</div>
+    <div class="stat"><div class="l">Have an email</div><div class="n">${pctTxt(R(t.found_email, t.found)) || '–'}</div><div class="c">${fmt(t.found_email)} of ${fmt(t.found)} found</div></div>
+    <div class="stat"><div class="l">Passed email check</div><div class="n">${pctTxt(R(t.good, t.checked)) || '–'}</div><div class="c">${fmt(t.good)} of ${fmt(t.checked)} checked</div></div>
+    <div class="stat"><div class="l">Emails sent</div><div class="n">${fmt(t.sent)}</div><div class="c">${t.sent ? (pctTxt(R(t.first_sent, t.sent)) + ' first emails') : 'none'}</div>${cmp(t.sent, pv.sent)}</div>
+    <div class="stat"><div class="l">Reply rate</div><div class="n">${pctTxt(R(t.replies, t.sent)) || '–'}</div>${cmp(R(t.replies, t.sent), R(pv.replies, pv.sent), true) || `<div class="c">${fmt(t.replies)} replies</div>`}</div>
+    <div class="stat warmst"><div class="l">Warm leads</div><div class="n">${fmt(t.warm)}</div><div class="c">${t.rbiz ? `${fmt(t.warm)} of ${fmt(t.rbiz)} that replied` : 'no replies'}${t.warm && t.sent ? ` · 1 per ${fmt(Math.round(t.sent / t.warm))} sent` : ''}</div>${cmp(t.warm, pv.warm)}</div>
+    <div class="stat"><div class="l">Opt-out rate</div><div class="n">${pctTxt(R(t.optouts, t.sent)) || '–'}</div>${badCmp(R(t.optouts, t.sent), R(pv.optouts, pv.sent)) || `<div class="c">${fmt(t.optouts)} opt-outs</div>`}</div>
+    <div class="stat"><div class="l">Bounce rate</div><div class="n">${pctTxt(R(t.bounces, t.sent)) || '–'}</div>${badCmp(R(t.bounces, t.sent), R(pv.bounces, pv.sent)) || `<div class="c">${fmt(t.bounces)} bounces</div>`}</div>
+  </div>`;
+
+  // ---- table: one row per day (7 / 30 days, a month) or per month (a year, all time) ----
+  let lines = [];
+  if (p.unit === 'day') {
+    for (let d = p.to > DATA.today ? DATA.today : p.to; d >= p.from; d = addDays(d, -1)) {
+      const r = rows.find((x) => x.d === d) || { d };
+      lines.push({ key: d, label: dayName(d) + (d === DATA.today ? ' (today)' : ''), r: sum([r]), cls: (d === DATA.today ? 'today' : '') + ([0, 6].includes(dow(d)) ? ' we' : '') });
+    }
+  } else {
+    const ms = [...new Set(rows.map((r) => r.d.slice(0, 7)))].sort().reverse();
+    lines = ms.map((m) => ({ key: m, label: monthName(m), r: sum(rows.filter((r) => r.d.startsWith(m))), cls: m === DATA.today.slice(0, 7) ? 'today' : '' }));
+  }
+  const n = (v) => v ? fmt(v) : '<span class="z">0</span>';
+  const cell = (v, base) => n(v) + (v && base ? `<span class="p">${pctTxt(pct(v, base))}</span>` : '');
+  const sentCell = (r) => n(r.sent) + (r.sent ? `<span class="p">${fmt(r.first_sent)} first</span>` : '');
+  const row = (label, r, cls) => `<tr class="${cls || ''}"><td>${label}</td><td>${n(r.found)}${r.found ? `<span class="p">${pctTxt(pct(r.found_email, r.found))} email</span>` : ''}</td><td>${n(r.emails)}</td><td>${cell(r.good, r.checked)}</td><td>${sentCell(r)}</td><td>${cell(r.replies, r.sent)}</td><td class="wc">${r.warm ? `<b>${fmt(r.warm)}</b>` : '<span class="z">0</span>'}${r.warm && r.rbiz ? `<span class="p">${pctTxt(pct(r.warm, r.rbiz))} of replied</span>` : ''}</td><td>${cell(r.optouts, r.sent)}</td><td>${cell(r.bounces, r.sent)}</td></tr>`;
+  const table = `<div class="card tbl"><table>
+    <tr><th>${p.unit === 'day' ? 'Day' : 'Month'}</th><th>Businesses found</th><th>Emails found</th><th>Passed check</th><th>Emails sent</th><th>Replies</th><th>Warm leads</th><th>Opt-outs</th><th>Bounces</th></tr>
+    ${lines.map((l) => row(esc(l.label), l.r, l.cls)).join('') || '<tr><td colspan="9" class="z">Nothing in this period</td></tr>'}
+    ${row('Total · ' + esc(p.label), t, 'tot')}
+    ${hasPrev ? row(esc(p.prev.label), pv, 'prev') : ''}
+  </table></div>`;
+
+  // ---- by category, for the picked period (click a row to filter by it) ----
+  const catRows = new Map();
+  for (const r of DATA.cat_days) if (r.d >= p.from && r.d <= p.to) { if (!catRows.has(r.cat)) catRows.set(r.cat, []); catRows.get(r.cat).push(r); }
+  const catList = [...catRows.entries()].map(([c, rs]) => ({ c, r: sum(rs) })).filter((x) => KEYS.some((k) => x.r[k]))
+    .sort((a, b) => (b.r.sent - a.r.sent) || (b.r.found - a.r.found));
+  const catTable = `<div class="sec">By category · ${esc(p.label)}</div><div class="card tbl"><table class="cats">
+    <tr><th>Category</th><th>Businesses found</th><th>Emails found</th><th>Passed check</th><th>Emails sent</th><th>Replies</th><th>Warm leads</th><th>Opt-outs</th><th>Bounces</th></tr>
+    ${catList.map((x) => row(`<a href="#" data-cat="${x.c}">${esc(catName(x.c))}</a>`, x.r, SEL.cat === x.c ? 'sel' : '')).join('') || '<tr><td colspan="9" class="z">Nothing in this period</td></tr>'}
+  </table></div>`;
+
+  // ---- who replied, and whether it counted as a warm lead (so the count can be checked) ----
+  const rl = DATA.replies.filter((b) => { const d = b.warm_d || b.d; return d >= p.from && d <= p.to && (!SEL.cat || b.cat === SEL.cat); });
+  const replyList = `<div class="sec">Who replied · ${esc(p.label)}${SEL.cat ? ' · ' + esc(catName(SEL.cat)) : ''} · ${fmt(rl.filter((b) => b.warm_d).length)} warm of ${fmt(rl.length)}</div>
+    <div class="card tbl"><table class="replies">
+    <tr><th>Day</th><th>Business</th><th>Category</th><th>What they said</th><th>Counted as</th></tr>
+    ${rl.map((b) => `<tr><td>${esc(dayName(b.warm_d || b.d))}</td><td class="bn">${esc(b.name || 'Unknown')}</td><td>${esc(catName(b.cat))}</td><td class="said">${esc(b.said || '(no text)')}</td><td>${b.warm_d ? '<span class="pill warm">Warm lead</span>' : '<span class="pill no">Not interested</span>'}</td></tr>`).join('') || '<tr><td colspan="5" class="z">No replies in this period</td></tr>'}
+  </table></div>`;
+
+  const note = `<div class="note">
+    Percentages: businesses found = share of them that have an email · emails found = new emails the email finder found that night · passed check = share of checked addresses that are safe to send to · replies, opt-outs and bounces = share of emails sent that day.
+    Warm lead = a business that replied with any interest (asked for a quote, price, dates or class details, gave a group size, or said to keep the info for later); counted once, on the day of its first interested reply. Replies, opt-outs and bounces count each email once.
+    "first" = first emails to new businesses (the rest are follow-ups). A business counts under its first category. Nightly jobs show on the next morning's date. Sending runs weekdays 10:15 AM to 3 PM Pacific.
+  </div>`;
+
+  $('content').innerHTML = `<div class="card"><div class="okline">${head}<span class="nx">Next send: ${esc(DATA.next_send.label)}</span></div><div class="jobs">${jobLine}</div></div>${warn}${filters}${stats}${table}${catTable}${replyList}${note}`;
+  $('sum').textContent = `${p.label}${SEL.cat ? ', ' + catName(SEL.cat) : ''}: ${fmt(t.sent)} emails sent, ${fmt(t.replies)} replies (${pctTxt(pct(t.replies, t.sent)) || '0%'})`;
+
+  const keepCat = (o) => ({ ...o, cat: SEL.cat || '' });
+  document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => setSel(keepCat({ mode: b.dataset.mode })));
+  $('fmonth').onchange = (e) => e.target.value && setSel(keepCat({ mode: 'month', month: e.target.value }));
+  $('fyear').onchange = (e) => e.target.value && setSel(keepCat({ mode: 'year', year: e.target.value }));
+  $('fcat').onchange = (e) => setSel({ ...SEL, cat: e.target.value });
+  $('fcustom').onclick = () => { const b = $('customBox'); b.style.display = b.style.display === 'none' ? '' : 'none'; if (b.style.display === '') $('cfrom').focus(); };
+  $('capply').onclick = () => { const f = $('cfrom').value, t = $('cto').value; if (f && t) setSel(keepCat({ mode: 'custom', from: f, to: t })); };
+  document.querySelectorAll('a[data-cat]').forEach((a) => a.onclick = (e) => { e.preventDefault(); setSel({ ...SEL, cat: SEL.cat === a.dataset.cat ? '' : a.dataset.cat }); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+}
+function setSel(s){ SEL = s; sessionStorage.setItem('coldemail_sel', JSON.stringify(s)); render(); }
+
+$('refresh').onclick = load;
+load();
+</script>
+</body>
+</html>

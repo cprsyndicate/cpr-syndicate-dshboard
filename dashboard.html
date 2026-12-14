@@ -196,6 +196,7 @@
   <span class="nav-label">Insights</span>
   <button class="nav-item" data-view="analytics"><span class="icon"><img src="icons/analytics.png" alt=""></span> Analytics</button>
   <span class="nav-label">Growth</span>
+  <button class="nav-item" data-view="coldemail"><span class="icon"><img src="icons/coldemail.png" alt=""></span> Cold Email</button>
   <button class="nav-item" data-view="tools"><span class="icon"><img src="icons/tools.png" alt=""></span> Tools</button>
   <span class="nav-label">System</span>
   <button class="nav-item" data-view="automations"><span class="icon"><img src="icons/automations.png" alt=""></span> Automations</button>
@@ -255,6 +256,11 @@
     <!-- ============ LEADS (abandoned checkouts + their follow-up emails; was "Pipeline") ============ -->
     <section class="view" id="view-leads" style="margin:-22px -26px -40px;">
       <iframe src="board.html?embed=1" loading="lazy" title="Leads" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    </section>
+
+    <!-- ============ COLD EMAIL (outreach pipeline health + daily numbers, owner 2026-12-14) ============ -->
+    <section class="view" id="view-coldemail" style="margin:-22px -26px -40px;">
+      <iframe data-src="outreach.html?embed=1" title="Cold Email" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
     <!-- ============ STUDENTS (embedded directory) ============ -->
@@ -382,6 +388,7 @@ const titles = {
   leads:['Leads','People who started checkout and never paid, and their follow-up emails'],
   renewals:['Renewals','Every student by renewal date, plus the expired-email queue'],
   analytics:['Analytics','Bookings by course, location, day and hour'],
+  coldemail:['Cold Email','Is the cold email running, and what it did each day'],
   tools:['Tools','Every Syndicate app, one click away'],
   automations:['Automations','Every automatic job, and whether it ran on time'],
   sop:['SOP','How we do things, step by step: CPR Syndicate SOPs'],
@@ -394,7 +401,7 @@ const titles = {
 };
 const TOOL_VIEWS = ['atlas','compliance','disputes','courselinks'];
 // header tile per page (pages opened from Tools use the Tools icon)
-const PAGE_ICON = { today:'today', schedule:'calendar', students:'students', group:'group', leads:'leads', renewals:'renewals', analytics:'analytics', tools:'tools', automations:'automations', sop:'sop', team:'team' };
+const PAGE_ICON = { today:'today', schedule:'calendar', students:'students', group:'group', leads:'leads', renewals:'renewals', analytics:'analytics', coldemail:'coldemail', tools:'tools', automations:'automations', sop:'sop', team:'team' };
 function showView(v){
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
   const sec = document.getElementById('view-'+v); if(!sec) return;
