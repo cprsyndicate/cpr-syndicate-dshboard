@@ -79,6 +79,15 @@
   table.mx td.z{color:var(--muted);opacity:.45;}
   table.mx td.tot{font-weight:800;}
   table.mx tfoot td{border-top:2px solid var(--border,#e6e6ef);font-weight:800;}
+  /* Google Ads: best windows (owner 2026-12-15, same as the West Covina Google Ads tab) */
+  .bw-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px;}
+  .bw-sel{font:inherit;font-size:13px;font-weight:700;color:var(--ink);padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:#fff;max-width:100%;}
+  .bw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;}
+  .bw-c{border:1px solid var(--border);border-radius:12px;padding:13px 15px;background:#FAFAFE;}
+  .bw-c .l{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+  .bw-c .v{font-size:27px;font-weight:800;color:var(--purple);letter-spacing:-.02em;margin:7px 0 4px;line-height:1;}
+  .bw-c .d{font-size:12.5px;color:var(--muted);}
+  .bw-empty{font-size:13px;color:var(--muted);}
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
@@ -114,6 +123,10 @@
       <button id="csv" class="csvbtn">&darr; CSV</button>
     </h3>
     <div class="mxwrap" id="matrix"></div>
+  </div>
+  <div class="card" id="bwCard">
+    <h3>Google Ads: best windows <span style="font-weight:600;text-transform:none;color:var(--muted)">(strongest days in a row, Google Ads numbers)</span></h3>
+    <div id="bwBody"><div class="bw-empty">Loading Google Ads numbers.</div></div>
   </div>
 </div>
 
@@ -341,6 +354,72 @@ document.getElementById('next').addEventListener('click',()=>{ref.setMonth(ref.g
 document.getElementById('today').addEventListener('click',()=>{ref=new Date();load();});
 if(new URLSearchParams(location.search).get('embed'))document.body.classList.add('embed');
 load();
+
+// ===== Google Ads: best windows (owner 2026-12-15) =====
+// Same rules as the West Covina Google Ads tab: the best run of 3 or 7 days in a row per stat,
+// from Google Ads daily numbers. A run needs 15 clicks and $25 of spend; campaigns need $100 in all.
+// Ignores the month arrows on purpose. Numbers come from /api/ads-best (owner only).
+const BW={data:null,camp:null,w:3,err:null};
+const BW_STATS=[
+  ['roas','Best ROAS',false,v=>v.toFixed(1)+'x'],
+  ['ctr','Best click-through rate',false,v=>(100*v).toFixed(1)+'%'],
+  ['cvr','Best conversion rate',false,v=>(100*v).toFixed(1)+'%'],
+  ['cpc','Cheapest clicks',true,v=>'$'+v.toFixed(2)],
+  ['cpa','Cheapest booking',true,v=>'$'+Math.round(v).toLocaleString('en-US')],
+  ['conv','Most conversions',false,v=>Math.abs(v-Math.round(v))<0.05?String(Math.round(v)):v.toFixed(1)]];
+const BW_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function bwEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function bwAdd(d,n){const t=Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))+n*864e5;return new Date(t).toISOString().slice(0,10);}
+function bwDay(d){return BW_MON[+d.slice(5,7)-1]+' '+(+d.slice(8,10));}
+function bwRange(b){return b.from===b.to?bwDay(b.from)+', '+b.from.slice(0,4):(b.from.slice(0,4)===b.to.slice(0,4)?bwDay(b.from)+' to '+bwDay(b.to)+', '+b.to.slice(0,4):bwDay(b.from)+', '+b.from.slice(0,4)+' to '+bwDay(b.to)+', '+b.to.slice(0,4));}
+function bwDays(rows,camp){
+  const m={};let first=null,last=null;
+  rows.forEach(r=>{if(camp!=='all'&&r.c!==camp)return;const o=m[r.d]||(m[r.d]={cost:0,clicks:0,impr:0,conv:0,value:0});
+    o.cost+=r.cost;o.clicks+=r.clicks;o.impr+=r.impr;o.conv+=r.conv;o.value+=r.value||0;
+    if(!first||r.d<first)first=r.d;if(!last||r.d>last)last=r.d;});
+  const out=[];if(!first)return out;
+  for(let d=first;d<=last;d=bwAdd(d,1))out.push({d,s:m[d]||{cost:0,clicks:0,impr:0,conv:0,value:0}});
+  return out;
+}
+function bwBest(days,W){
+  const best={};
+  for(let i=0;i+W<=days.length;i++){
+    const s={cost:0,clicks:0,impr:0,conv:0,value:0};
+    for(let k=i;k<i+W;k++){const o=days[k].s;s.cost+=o.cost;s.clicks+=o.clicks;s.impr+=o.impr;s.conv+=o.conv;s.value+=o.value;}
+    if(s.clicks<15||s.cost<25)continue;
+    const v={roas:s.value>0?s.value/s.cost:null,ctr:s.impr>0?s.clicks/s.impr:null,cvr:s.conv/s.clicks,cpc:s.cost/s.clicks,cpa:s.conv>=1?s.cost/s.conv:null,conv:s.conv>0?s.conv:null};
+    BW_STATS.forEach(([k,,low])=>{const x=v[k];if(x===null||!isFinite(x))return;const b=best[k];
+      if(!b||(low?x<b.v-1e-9:x>b.v+1e-9))best[k]={v:x,from:days[i].d,to:days[i+W-1].d};});
+  }
+  return best;
+}
+function bwRender(){
+  const el=document.getElementById('bwBody');if(!el)return;
+  if(BW.err){el.innerHTML='<div class="bw-empty">'+bwEsc(BW.err)+'</div>';return;}
+  if(!BW.data){el.innerHTML='<div class="bw-empty">Loading Google Ads numbers.</div>';return;}
+  const rows=BW.data.days||[];
+  if(!rows.length){el.innerHTML='<div class="bw-empty">No Google Ads numbers yet. The CPR Syndicate Google Ads feed has not sent any days so far.</div>';return;}
+  const spent={};rows.forEach(r=>{spent[r.c]=(spent[r.c]||0)+r.cost;});
+  const camps=[{id:'all',name:'Whole account'}].concat((BW.data.campaigns||[]).filter(c=>(spent[c.id]||0)>=100).sort((a,b)=>(spent[b.id]||0)-(spent[a.id]||0)).map(c=>({id:c.id,name:c.name||('Campaign '+c.id)})));
+  if(!camps.some(c=>c.id===BW.camp))BW.camp='all';
+  const best=bwBest(bwDays(rows,BW.camp),BW.w);
+  const cards=BW_STATS.filter(s=>best[s[0]]).map(([k,label,,f])=>'<div class="bw-c"><div class="l">'+bwEsc(label)+'</div><div class="v">'+f(best[k].v)+'</div><div class="d">'+bwEsc(bwRange(best[k]))+'</div></div>').join('');
+  el.innerHTML='<div class="bw-bar"><select class="bw-sel" id="bwCamp" aria-label="Campaign">'+camps.map(c=>'<option value="'+bwEsc(c.id)+'"'+(c.id===BW.camp?' selected':'')+'>'+bwEsc(c.name)+'</option>').join('')+'</select>'+
+    '<div class="segctl">'+[3,7].map(n=>'<button type="button" class="segbtn'+(n===BW.w?' on':'')+'" data-bww="'+n+'">Best '+n+' days</button>').join('')+'</div></div>'+
+    (cards?'<div class="bw-grid">'+cards+'</div>':'<div class="bw-empty">Not enough clicks yet for this campaign.</div>');
+  document.getElementById('bwCamp').onchange=e=>{BW.camp=e.target.value;bwRender();};
+  el.querySelectorAll('[data-bww]').forEach(b=>b.onclick=()=>{BW.w=+b.dataset.bww===7?7:3;bwRender();});
+}
+async function bwLoad(){
+  try{
+    const r=await fetch(API+'/api/ads-best',{headers:{authorization:'Bearer '+pass()}});
+    if(r.status===401||r.status===403){document.getElementById('bwCard').style.display='none';return;}
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    BW.data=await r.json();BW.err=null;
+  }catch(e){BW.err='Could not load the Google Ads numbers right now.';}
+  bwRender();
+}
+bwLoad();
 </script>
 </body>
 </html>
