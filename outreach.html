@@ -300,7 +300,8 @@ function render(){
   // ---- by category, for the picked period (click a row to filter by it) ----
   const catRows = new Map();
   for (const r of DATA.cat_days) if (r.d >= p.from && r.d <= p.to) { if (!catRows.has(r.cat)) catRows.set(r.cat, []); catRows.get(r.cat).push(r); }
-  const catList = [...catRows.entries()].map(([c, rs]) => ({ c, r: sum(rs) })).filter((x) => KEYS.some((k) => x.r[k]))
+  const SHOWN = ['found', 'emails', 'good', 'sent', 'replies', 'warm', 'optouts', 'bounces'];   // hide rows that would be all zeros
+  const catList = [...catRows.entries()].map(([c, rs]) => ({ c, r: sum(rs) })).filter((x) => SHOWN.some((k) => x.r[k]))
     .sort((a, b) => (b.r.sent - a.r.sent) || (b.r.found - a.r.found));
   const catTable = `<div class="sec">By category · ${esc(p.label)}</div><div class="card tbl"><table class="cats">
     <tr><th>Category</th><th>Businesses found</th><th>Emails found</th><th>Passed check</th><th>Emails sent</th><th>Replies</th><th>Warm leads</th><th>Opt-outs</th><th>Bounces</th></tr>
@@ -317,7 +318,7 @@ function render(){
 
   const note = `<div class="note">
     Percentages: businesses found = share of them that have an email · emails found = new emails the email finder found that night · passed check = share of checked addresses that are safe to send to · replies, opt-outs and bounces = share of emails sent that day.
-    Warm lead = a business that replied with any interest (asked for a quote, price, dates or class details, gave a group size, or said to keep the info for later); counted once, on the day of its first interested reply. Replies, opt-outs and bounces count each email once.
+    Warm lead = a business that replied with any interest (asked for a quote, price, dates or class details, gave a group size, named a future date, or said to keep the info for later; auto-replies, polite no's and messages from existing customers do not count); counted once, on the day of its first interested reply. Replies, opt-outs and bounces count each email once.
     "first" = first emails to new businesses (the rest are follow-ups). A business counts under its first category. Nightly jobs show on the next morning's date. Sending runs weekdays 10:15 AM to 3 PM Pacific.
   </div>`;
 
