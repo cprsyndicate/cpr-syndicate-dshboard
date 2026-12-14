@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="auth.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CPR Syndicate · Course links</title>
+<!-- Pre-bought AHA HeartCode BLS links for the NY ad page's $125 all-inclusive
+     offer (owner 2026-12-14). Each paid Manhattan $125 student is handed one
+     automatically from this pool when they click "Start your online course" in
+     their confirmation email (cpr-booking lib/courseLinks.ts). Data:
+     /api/course-links (cpr-syndicate-renewals). -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{--purple:#6D3BF5;--purple-2:#7C3AED;--purple-dim:#EEEAFE;--bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;--green:#16A34A;--amber:#B45309;--red:#DC2626;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);}
+  .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;}
+  body.embed .topbar{display:none;}
+  .topbar h1{font-size:16px;font-weight:800;}
+  .wrap{padding:18px 22px 60px;max-width:900px;}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;}
+  .stat b{display:block;font-size:32px;line-height:1.1;font-weight:800;}
+  .stat span{font-size:13px;color:var(--muted);font-weight:600;}
+  .stat.left b{color:var(--green);}
+  .stat.left.low{background:#FFF7ED;border-color:#FED7AA;} .stat.left.low b{color:var(--amber);}
+  .stat.left.out{background:#FEF2F2;border-color:#FECACA;} .stat.left.out b{color:var(--red);}
+  .warn{display:none;margin-bottom:14px;padding:12px 16px;border-radius:12px;font-size:13.5px;font-weight:600;}
+  .warn.low{display:block;background:#FFF7ED;border:1px solid #FED7AA;color:var(--amber);}
+  .warn.out{display:block;background:#FEF2F2;border:1px solid #FECACA;color:var(--red);}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:14px;}
+  .card h2{font-size:15px;margin-bottom:4px;} .card p{font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:12px;}
+  textarea{width:100%;min-height:160px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font:13px ui-monospace,Menlo,monospace;resize:vertical;}
+  textarea:focus{outline:2px solid var(--purple-dim);border-color:var(--purple);}
+  .row{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap;}
+  .btn{border:none;background:var(--purple);color:#fff;border-radius:10px;padding:10px 18px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;min-height:44px;}
+  .btn:disabled{opacity:.5;cursor:default;}
+  .msg{font-size:13px;font-weight:600;}
+  .msg.ok{color:var(--green);} .msg.bad{color:var(--red);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  td{padding:7px 0;border-top:1px solid var(--border);} td:last-child{text-align:right;color:var(--muted);}
+  .muted{color:var(--muted);font-size:13px;}
+  @media(max-width:600px){.stats{grid-template-columns:minmax(0,1fr);}}
+</style>
+</head>
+<body>
+<header class="topbar"><h1>Course links</h1></header>
+<div class="wrap">
+  <div class="warn" id="warn"></div>
+  <div class="stats">
+    <div class="stat left" id="leftBox"><b id="left">…</b><span>links left</span></div>
+    <div class="stat"><b id="used">…</b><span>handed out</span></div>
+    <div class="stat"><b id="total">…</b><span>uploaded in total</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Add HeartCode links</h2>
+    <p>Paste your pre-bought AHA HeartCode BLS links, one per line. Each paid student from the NY $125 ad page gets one automatically when they click "Start your online course" in their confirmation email. Duplicates are skipped. You get an email when 5 or fewer are left.</p>
+    <textarea id="links" placeholder="https://...&#10;https://..."></textarea>
+    <div class="row"><button class="btn" id="add">Add links</button><span class="msg" id="msg"></span></div>
+  </div>
+
+  <div class="card">
+    <h2>Last handed out</h2>
+    <div id="recent" class="muted">Loading…</div>
+  </div>
+</div>
+<script>
+{
+const API = window.SYN_API;
+const H = { authorization: 'Bearer session' };
+const $ = (id) => document.getElementById(id);
+function when(iso){ try { return new Date(iso).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); } catch(e){ return ''; } }
+function show(d){
+  $('left').textContent = d.left; $('used').textContent = d.used; $('total').textContent = d.total;
+  const box = $('leftBox'), w = $('warn');
+  box.classList.remove('low','out'); w.className = 'warn';
+  if (d.left === 0) { box.classList.add('out'); w.className = 'warn out'; w.textContent = 'No links left. Paid NY students cannot get their online course until you add more.'; }
+  else if (d.low) { box.classList.add('low'); w.className = 'warn low'; w.textContent = 'Running low: ' + d.left + ' left. Add more soon.'; }
+  $('recent').innerHTML = (d.recent || []).length
+    ? '<table>' + d.recent.map(r => '<tr><td>Link #' + (Number(r.i) + 1) + '</td><td>' + when(r.at) + '</td></tr>').join('') + '</table>'
+    : 'None handed out yet.';
+}
+async function load(){
+  const r = await fetch(API + '/api/course-links', { headers: H, cache: 'no-store' });
+  if (r.status === 401) return window.synSignedOut && synSignedOut();
+  const d = await r.json(); if (d.ok) show(d); else $('recent').textContent = 'Could not load: ' + (d.error || r.status);
+}
+$('add').addEventListener('click', async () => {
+  const text = $('links').value.trim(); const msg = $('msg');
+  if (!text) { msg.className = 'msg bad'; msg.textContent = 'Paste at least one link.'; return; }
+  $('add').disabled = true; msg.className = 'msg'; msg.textContent = 'Adding…';
+  try {
+    const r = await fetch(API + '/api/course-links', { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ links: text }) });
+    if (r.status === 401) return window.synSignedOut && synSignedOut();
+    const d = await r.json();
+    if (!d.ok) { msg.className = 'msg bad'; msg.textContent = 'Not added: ' + (d.error || r.status); return; }
+    msg.className = 'msg ok';
+    msg.textContent = 'Added ' + d.added + (d.duplicates ? ', skipped ' + d.duplicates + ' already there' : '') + (d.invalid ? ', ' + d.invalid + ' not a valid https link' : '') + '.';
+    if (d.added) $('links').value = '';
+    load();
+  } catch (e) { msg.className = 'msg bad'; msg.textContent = 'Not added: no connection.'; }
+  finally { $('add').disabled = false; }
+});
+if (new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
+load();
+}
+</script>
+</body>
+</html>

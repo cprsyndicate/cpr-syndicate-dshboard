@@ -260,6 +260,9 @@
     <section class="view" id="view-students" style="margin:-22px -26px -40px;">
       <iframe src="students.html?embed=1" loading="lazy" title="Students" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
+    <section class="view" id="view-courselinks" style="margin:-22px -26px -40px;">
+      <iframe data-src="course-links.html?embed=1" title="Course links" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    </section>
     <section class="view" id="view-disputes" style="margin:-22px -26px -40px;">
       <iframe src="disputes.html?embed=1" loading="lazy" title="Disputes" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
@@ -316,6 +319,12 @@
               <div class="tool-name">Dispute record</div>
               <div class="tool-desc">Chargeback evidence for one student</div>
               <div class="tool-url">Opens here · also on every customer card</div>
+            </button>
+            <button class="tool-card" data-open="courselinks">
+              <div class="tool-ico"><img src="icons/tools.png" alt=""></div>
+              <div class="tool-name">Course links</div>
+              <div class="tool-desc">HeartCode links for the NY $125 bookings: add more, see how many are left</div>
+              <div class="tool-url">Opens here</div>
             </button>
           </div>
         </div>
@@ -380,8 +389,9 @@ const titles = {
   atlas:['Atlas','Monthly listing verification, screenshots per city and course'],
   compliance:['Compliance','AI audit of instructor class transcripts'],
   disputes:['Dispute record','Chargeback evidence from the booking and email records'],
+  courselinks:['Course links','Pre-bought HeartCode links handed to paid NY $125 students'],
 };
-const TOOL_VIEWS = ['atlas','compliance','disputes'];
+const TOOL_VIEWS = ['atlas','compliance','disputes','courselinks'];
 // header tile per page (pages opened from Tools use the Tools icon)
 const PAGE_ICON = { today:'today', schedule:'calendar', students:'students', group:'group', leads:'leads', renewals:'renewals', analytics:'analytics', tools:'tools', automations:'automations', sop:'sop', team:'team' };
 function showView(v){
