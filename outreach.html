@@ -254,7 +254,9 @@ function render(){
     if (!hasPrev || before === null || now === null) return '';
     if (isRate) { const d = now - before; if (Math.abs(d) < 0.05) return `<div class="c">same as ${esc(p.prev.label)}</div>`; return `<div class="c ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'} from ${pctTxt(before)}</div>`; }
     if (!before) return now ? `<div class="c up">↑ from 0</div>` : '';
-    const d = Math.round(100 * (now - before) / before); return `<div class="c ${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '↑' : '↓'} ${Math.abs(d)}% vs ${esc(p.prev.label)}</div>`;
+    const d = Math.round(100 * (now - before) / before);
+    if (d === 0) return `<div class="c">same as ${esc(p.prev.label)}</div>`;
+    return `<div class="c ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'} ${Math.abs(d)}% vs ${esc(p.prev.label)}</div>`;
   };
   const badCmp = (now, before) => {   // for opt-out / bounce rates, lower is better
     if (!hasPrev || before === null || now === null) return '';
