@@ -12,35 +12,59 @@
      /api/course-links (cpr-syndicate-renewals). -->
 <style>
   *{box-sizing:border-box;margin:0;padding:0;}
-  :root{--purple:#6D3BF5;--purple-2:#7C3AED;--purple-dim:#EEEAFE;--bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;--green:#16A34A;--amber:#B45309;--red:#DC2626;}
+  :root{--purple:#6D3BF5;--purple-dim:#EEEAFE;--bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#77778A;--border:#E6E6F0;--green:#15803D;--amber:#B45309;--red:#DC2626;}
   body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);}
+  button{font:inherit;cursor:pointer;}
+  button:focus-visible,textarea:focus-visible{outline:2px solid var(--purple);outline-offset:2px;}
   .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;}
   body.embed .topbar{display:none;}
   .topbar h1{font-size:16px;font-weight:800;}
-  .wrap{padding:18px 22px 60px;max-width:900px;}
-  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px;}
-  .stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;}
-  .stat b{display:block;font-size:32px;line-height:1.1;font-weight:800;}
-  .stat span{font-size:13px;color:var(--muted);font-weight:600;}
-  .stat.left b{color:var(--green);}
-  .stat.left.low{background:#FFF7ED;border-color:#FED7AA;} .stat.left.low b{color:var(--amber);}
-  .stat.left.out{background:#FEF2F2;border-color:#FECACA;} .stat.left.out b{color:var(--red);}
-  .warn{display:none;margin-bottom:14px;padding:12px 16px;border-radius:12px;font-size:13.5px;font-weight:600;}
-  .warn.low{display:block;background:#FFF7ED;border:1px solid #FED7AA;color:var(--amber);}
-  .warn.out{display:block;background:#FEF2F2;border:1px solid #FECACA;color:var(--red);}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:14px;}
-  .card h2{font-size:15px;margin-bottom:4px;} .card p{font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:12px;}
-  textarea{width:100%;min-height:160px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font:13px ui-monospace,Menlo,monospace;resize:vertical;}
-  textarea:focus{outline:2px solid var(--purple-dim);border-color:var(--purple);}
-  .row{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap;}
-  .btn{border:none;background:var(--purple);color:#fff;border-radius:10px;padding:10px 18px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;min-height:44px;}
+  .wrap{padding:18px 22px 60px;max-width:1160px;}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;margin-bottom:14px;}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 18px;}
+  .stat b{font-size:28px;font-weight:800;margin-right:8px;font-variant-numeric:tabular-nums;}
+  .stat span{font-size:13.5px;color:var(--muted);font-weight:600;}
+  .stat.low{background:#FFF7ED;border-color:#FED7AA;} .stat.low b,.stat.low span{color:var(--amber);}
+  .stat.out{background:#FEF2F2;border-color:#FECACA;} .stat.out b,.stat.out span{color:var(--red);}
+  .btn{border:0;background:var(--purple);color:#fff;border-radius:12px;padding:0 22px;font-size:14.5px;font-weight:800;min-height:48px;white-space:nowrap;}
   .btn:disabled{opacity:.5;cursor:default;}
-  .msg{font-size:13px;font-weight:600;}
-  .msg.ok{color:var(--green);} .msg.bad{color:var(--red);}
-  table{width:100%;border-collapse:collapse;font-size:13px;}
-  td{padding:7px 0;border-top:1px solid var(--border);} td:last-child{text-align:right;color:var(--muted);}
-  .muted{color:var(--muted);font-size:13px;}
-  @media(max-width:600px){.stats{grid-template-columns:minmax(0,1fr);}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:14px;overflow:hidden;}
+  .add{padding:18px 20px;} .add[hidden]{display:none;}
+  .add h2{font-size:15px;margin-bottom:4px;} .add p{font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:12px;}
+  textarea{width:100%;min-height:140px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font:13px ui-monospace,Menlo,monospace;resize:vertical;}
+  .row{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap;}
+  .msg{font-size:13px;font-weight:600;} .msg.ok{color:var(--green);} .msg.bad{color:var(--red);}
+  .head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);}
+  .tab{border:0;background:none;font-size:13.5px;font-weight:700;color:var(--muted);padding:8px 14px;border-radius:9px;min-height:38px;}
+  .tab.on{background:var(--purple-dim);color:var(--purple);}
+  .head .r{margin-left:auto;color:var(--muted);font-size:12.5px;padding-right:4px;}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:10px 18px;background:#FAFAFD;}
+  td{padding:12px 18px;border-top:1px solid var(--border);vertical-align:middle;}
+  td b{font-weight:700;overflow-wrap:anywhere;} .s{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere;}
+  .num{color:var(--muted);font-weight:700;width:52px;} .m{color:var(--muted);} .nw{white-space:nowrap;}
+  .u{font:12.5px ui-monospace,Menlo,monospace;color:#4A4A5E;}
+  .cp{border:1px solid var(--border);background:#fff;border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:700;color:var(--purple);margin-left:8px;min-width:66px;min-height:32px;}
+  .cp.done{color:var(--green);border-color:#BBE5C8;}
+  .p{display:inline-block;font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 11px;white-space:nowrap;}
+  .p.free{background:#E9F9EF;color:var(--green);} .p.waiting{background:#FFF4E2;color:var(--amber);} .p.handed{background:var(--purple-dim);color:var(--purple);} .p.cancelled{background:#FEF2F2;color:var(--red);}
+  .empty{padding:22px 18px;color:var(--muted);font-size:13.5px;} .more{display:block;width:100%;border:0;border-top:1px solid var(--border);background:#FAFAFD;color:var(--purple);font-size:13.5px;font-weight:700;min-height:44px;}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:600;max-width:calc(100vw - 32px);z-index:50;} .toast[hidden]{display:none;}
+  @media(max-width:760px){
+    .wrap{padding:14px 14px 70px;}
+    .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;} .stats .btn{grid-column:1/-1;}
+    .stat{padding:12px;} .stat b{display:block;font-size:25px;} .stat span{font-size:12.5px;}
+    .head{padding:8px;gap:2px;} .tab{padding:8px 9px;font-size:13px;min-height:44px;} .head .r{margin:0;padding:2px 9px 4px;width:100%;}
+    thead{display:none;} table,tbody{display:block;}
+    tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:13px 16px;border-top:1px solid var(--border);}
+    tbody tr:first-child{border-top:0;}
+    td{display:block;border:0;padding:0;width:auto;}
+    td.num,td.none{display:none;}
+    td.who{grid-column:1;grid-row:1;} td.st{grid-column:2;grid-row:1;}
+    td.cls,td.lnk,td.opn{grid-column:1/-1;} td.cls .s,td.opn .s{display:inline;margin-left:5px;font-size:inherit;}
+    td[data-l]::before{content:attr(data-l);display:inline-block;width:62px;color:var(--muted);font-size:12.5px;font-weight:600;}
+    .cp{min-height:40px;}
+  }
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
@@ -48,46 +72,104 @@
 <body>
 <header class="topbar"><h1>Course links</h1></header>
 <div class="wrap">
-  <div class="warn" id="warn"></div>
   <div class="stats">
-    <div class="stat left" id="leftBox"><b id="left">…</b><span>links left</span></div>
+    <div class="stat" id="leftBox"><b id="left">…</b><span id="leftText">links left</span></div>
     <div class="stat"><b id="used">…</b><span>handed out</span></div>
-    <div class="stat"><b id="total">…</b><span>uploaded in total</span></div>
+    <div class="stat"><b id="waiting">…</b><span>paid, not opened yet</span></div>
+    <button class="btn" id="openAdd" aria-expanded="false" aria-controls="addBox">+ Add links</button>
   </div>
 
-  <div class="card">
+  <div class="card add" id="addBox" hidden>
     <h2>Add HeartCode links</h2>
-    <p>Paste your pre-bought AHA HeartCode BLS links, one per line. Each paid student from the NY $125 ad page gets one automatically when they click "Start your online course" in their confirmation email. Duplicates are skipped. You get an email when 5 or fewer are left.</p>
-    <textarea id="links" placeholder="https://...&#10;https://..."></textarea>
-    <div class="row"><button class="btn" id="add">Add links</button><span class="msg" id="msg"></span></div>
+    <p>Paste your pre-bought AHA HeartCode BLS links, one per line. Each paid student from the NY $125 ad page gets one when they click "Start your online course" in their confirmation email. Duplicates are skipped. You get an email when 5 or fewer are left.</p>
+    <textarea id="links" aria-label="HeartCode links, one per line" placeholder="https://...&#10;https://..."></textarea>
+    <div class="row"><button class="btn" id="add">Add links</button><span class="msg" id="msg" role="status"></span></div>
   </div>
 
   <div class="card">
-    <h2>Last handed out</h2>
-    <div id="recent" class="muted">Loading…</div>
+    <div class="head" id="tabs"></div>
+    <div id="list"><div class="empty">Loading…</div></div>
   </div>
 </div>
+<div class="toast" id="toast" role="status" hidden></div>
 <script>
 {
 const API = window.SYN_API;
 const H = { authorization: 'Bearer session' };
 const $ = (id) => document.getElementById(id);
-function when(iso){ try { return new Date(iso).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); } catch(e){ return ''; } }
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const PAGE = 100;
+let D = null, tab = 'all', full = false;
+
+// All times are New York time: the class and the student are there.
+const NY = { timeZone: 'America/New_York' };
+const nyDay = (iso) => new Date(iso).toLocaleDateString('en-US', { ...NY, month: 'short', day: 'numeric' });
+const nyTime = (iso) => new Date(iso).toLocaleTimeString('en-US', { ...NY, hour: 'numeric', minute: '2-digit' });
+const classDay = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+function classTime(t){ const [h, m] = String(t).split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); }
+// The end of the link is what differs from one to the next (real ones end in "=" padding: leave that out).
+function shortLink(u){ const end = '…' + String(u).replace(/(=|%3D)+$/i, '').slice(-6); try { return new URL(u).hostname.split('.').slice(-2).join('.') + '/' + end; } catch (e) { return end; } }
+
+const LABEL = { waiting: 'Not opened', handed: 'Handed out', free: 'Free' };
+function rowHtml(r){
+  const dash = '<span class="m">&ndash;</span>';
+  const who = r.status === 'free' ? '<span class="m">Nobody yet</span>'
+    : '<b>' + esc(r.name || 'Booking not found') + '</b>' + (r.email ? '<span class="s">' + esc(r.email) + '</span>' : '');
+  const cls = r.date ? classDay(r.date) + (r.time ? '<span class="s">' + classTime(r.time) + '</span>' : '') : dash;
+  const lnk = r.url ? '<span class="u">' + esc(shortLink(r.url)) + '</span><button class="cp" data-i="' + r.i + '" aria-label="Copy link ' + (r.i + 1) + '">Copy</button>'
+    : '<span class="m">' + (r.status === 'waiting' ? 'Assigned when they open it' : 'Link not found') + '</span>';
+  const opn = r.at ? nyDay(r.at) + '<span class="s">' + nyTime(r.at) + '</span>' : dash;
+  return '<tr><td class="num">' + (r.i == null ? '&ndash;' : r.i + 1) + '</td><td class="who">' + who + '</td>'
+    + '<td class="cls nw' + (r.date ? '' : ' none') + '" data-l="Class">' + cls + '</td>'
+    + '<td class="lnk" data-l="Link">' + lnk + '</td>'
+    + '<td class="opn nw' + (r.at ? '' : ' none') + '" data-l="Opened">' + opn + '</td>'
+    + '<td class="st">' + (r.cancelled ? '<span class="p cancelled">Cancelled</span>' : '<span class="p ' + r.status + '">' + LABEL[r.status] + '</span>') + '</td></tr>';
+}
+const EMPTY = { all: 'No links yet. Click Add links to load some.', handed: 'None handed out yet.', waiting: 'Every paid student has opened their course.', free: 'No free links. Paid NY students cannot start their online course until you add more.' };
+function draw(){
+  const n = { all: D.rows.length, handed: D.used, waiting: D.waiting, free: D.left };
+  $('tabs').innerHTML = [['all','All'],['handed','Handed out'],['waiting','Not opened'],['free','Free']]
+    .map(([k, t]) => '<button class="tab' + (k === tab ? ' on' : '') + '" aria-pressed="' + (k === tab) + '" data-t="' + k + '">' + t + ' ' + n[k] + '</button>').join('') + '<span class="r">Times are New York time</span>';
+  const rows = tab === 'all' ? D.rows : D.rows.filter((r) => r.status === tab);
+  const shown = full ? rows : rows.slice(0, PAGE);
+  $('list').innerHTML = rows.length
+    ? '<table><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Course link</th><th>Opened</th><th>Status</th></tr></thead><tbody>' + shown.map(rowHtml).join('') + '</tbody></table>'
+      + (shown.length < rows.length ? '<button class="more" id="more">Show all ' + rows.length + '</button>' : '')
+    : '<div class="empty">' + EMPTY[tab] + '</div>';
+}
 function show(d){
-  $('left').textContent = d.left; $('used').textContent = d.used; $('total').textContent = d.total;
-  const box = $('leftBox'), w = $('warn');
-  box.classList.remove('low','out'); w.className = 'warn';
-  if (d.left === 0) { box.classList.add('out'); w.className = 'warn out'; w.textContent = 'No links left. Paid NY students cannot get their online course until you add more.'; }
-  else if (d.low) { box.classList.add('low'); w.className = 'warn low'; w.textContent = 'Running low: ' + d.left + ' left. Add more soon.'; }
-  $('recent').innerHTML = (d.recent || []).length
-    ? '<table>' + d.recent.map(r => '<tr><td>Link #' + (Number(r.i) + 1) + '</td><td>' + when(r.at) + '</td></tr>').join('') + '</table>'
-    : 'None handed out yet.';
+  D = d;
+  $('left').textContent = d.left; $('used').textContent = d.used; $('waiting').textContent = d.waiting;
+  $('leftBox').className = 'stat' + (d.left === 0 ? ' out' : d.low ? ' low' : '');
+  $('leftText').textContent = (d.left === 1 ? 'link left' : 'links left') + (d.left === 0 ? ', add more now' : d.low ? ', running low' : '');
+  draw();
 }
 async function load(){
-  const r = await fetch(API + '/api/course-links', { headers: H, cache: 'no-store' });
-  if (r.status === 401) return window.synSignedOut && synSignedOut();
-  const d = await r.json(); if (d.ok) show(d); else $('recent').textContent = 'Could not load: ' + (d.error || r.status);
+  try {
+    const r = await fetch(API + '/api/course-links', { headers: H, cache: 'no-store' });
+    if (r.status === 401) return window.synSignedOut && synSignedOut();
+    const d = await r.json(); if (d.ok) return show(d);
+    throw new Error(d.error || r.status);
+  } catch (e) { if (!D) $('list').innerHTML = '<div class="empty">Could not load the links. Refresh to try again.</div>'; else toast('Could not refresh the list. Reload the page.'); }
 }
+let toastT;
+function toast(t){ const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 4500); }
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok;
+}
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; full = false; draw(); } });
+$('list').addEventListener('click', async (e) => {
+  if (e.target.closest('#more')) { full = true; return draw(); }
+  const b = e.target.closest('.cp'); if (!b) return;
+  const r = D.rows.find((x) => x.i === Number(b.dataset.i) && x.url); if (!r) return;
+  if (!(await copyText(r.url))) return toast('Could not copy. Try again.');
+  b.textContent = 'Copied'; b.classList.add('done');
+  setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1800);
+  if (r.status === 'free') toast('Copied. This link is still free, so the next student will get it too.');
+});
+$('openAdd').addEventListener('click', () => { const box = $('addBox'); box.hidden = !box.hidden; $('openAdd').setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) $('links').focus(); });
 $('add').addEventListener('click', async () => {
   const text = $('links').value.trim(); const msg = $('msg');
   if (!text) { msg.className = 'msg bad'; msg.textContent = 'Paste at least one link.'; return; }
