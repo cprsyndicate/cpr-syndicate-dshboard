@@ -109,10 +109,11 @@
   .ecpop .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0 12px;}
   .ecpop .two>*{display:block;border:1px solid var(--border);border-radius:12px;padding:12px 4px 13px;font-size:12.5px;font-weight:700;color:#6B6B7E;}
   .ecpop .two b{display:block;font-size:36px;line-height:1.1;font-weight:800;color:var(--purple);margin:3px 0 8px;}
+  .ecpop .two .cy{display:block;font-size:12px;font-weight:600;margin:-3px 0 8px;}
   .ecpop .two input{display:block;width:78px;height:46px;margin:6px auto 0;font-size:24px;border:2px solid var(--purple);border-radius:10px;}
   .ecpop .bt{display:flex;gap:8px;margin-top:16px;} .ecpop .bt button{flex:1;height:42px;border-radius:10px;font-size:13.5px;border:1px solid var(--border);background:#fff;color:var(--ink);}
   .ecpop .bt .p{background:var(--purple);border-color:var(--purple);color:#fff;} .ecpop .er{margin-top:10px;}
-  @media(max-width:760px){.ec{flex-direction:column;align-items:stretch;} .ec .g{padding:12px 0 0;border:0;border-top:1px solid var(--border);flex-wrap:wrap;} .ec .g>span:last-child{order:1;margin-left:auto;} .ec .g label{order:2;flex:1 0 60%;} .ec .g input{order:3;} .ec input{height:44px;width:56px;font-size:16px;} .ec .sv{margin:0;height:46px;}}
+  @media(max-width:760px){.ec{flex-direction:column;align-items:stretch;} .ec .g{display:grid;grid-template-columns:auto minmax(0,1fr) auto;padding:12px 0 0;border:0;border-top:1px solid var(--border);white-space:normal;} .ec .g>b{grid-area:1/1;} .ec .g>b+span{grid-area:1/2;} .ec .g>span:last-child{grid-area:1/3;} .ec .g label{grid-area:2/1/auto/span 2;} .ec .g input{grid-area:2/3;justify-self:end;} .ec input{height:44px;width:56px;font-size:16px;} .ec .sv{margin:0;height:46px;}}
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
@@ -396,12 +397,13 @@ if(new URLSearchParams(location.search).get('embed'))document.body.classList.add
 // ===== ACLS/PALS eCards (owner 2026-12-17) =====
 // To send = students in ACLS / PALS classes HELD in the month on screen (a bundle counts once in each),
 // in both the Taught and Sold views. Bought = typed here, one number each per month (/api/ecards, owner only).
-let EC={key:null,label:'',need:null,saved:undefined};
+// What a month ends with, extra or owed, carries into the next one (owner 2026-12-17), counted from December 2026.
+let EC={key:null,label:'',need:null,saved:undefined,carry:undefined,tracked:true};
 const ecEl=id=>document.getElementById(id);
 function ecMonth(key,label){
-  const st=EC={key,label,need:null,saved:undefined};
+  const st=EC={key,label,need:null,saved:undefined,carry:undefined,tracked:true};
   ecClose(); ecEl('ecErr').textContent=''; ecLine(true);
-  ecApi('?month='+key).then(d=>{ st.saved=d.saved; if(st===EC) ecLine(true); })
+  ecApi('?month='+key).then(d=>{ st.saved=d.saved; st.carry=d.carry; st.tracked=d.tracked; if(st===EC) ecLine(true); })
     .catch(e=>{ if(st!==EC) return; if(e.message==='owner only'){ st.off=true; ecLine(false); return; } ecEl('ecErr').textContent='Could not load the saved numbers. Refresh to try again.'; });
   return st;
 }
@@ -417,12 +419,18 @@ async function ecApi(q,body){
   return d;
 }
 function ecPill(k){
-  if(!EC.need||EC.saved===undefined) return '';
-  const n=EC.need[k]-(EC.saved?EC.saved[k]:0);
+  if(!EC.need||EC.saved===undefined||!EC.carry) return '';
+  if(!EC.tracked&&!EC.saved) return ''; // before December 2026: settled with prepaid cards, nothing to buy
+  const n=EC.need[k]-(EC.saved?EC.saved[k]:0)-EC.carry[k];
   return n>0?'<span class="ecp buy">'+n+' to buy</span>':n<0?'<span class="ecp extra">'+(-n)+' extra</span>':'<span class="ecp even">Even</span>';
 }
+// "8 left from Dec" / "2 owed from Dec"; nothing when the last month ended even.
+function ecCarry(k){
+  const c=EC.carry; if(!c||!c.from||!c[k]) return '';
+  return Math.abs(c[k])+(c[k]>0?' left':' owed')+' from '+MONTHS[+c.from.slice(5)-1].slice(0,3);
+}
 function ecLine(fill){
-  const need=k=>EC.need?EC.need[k]+' to send':EC.need===false?'count unavailable':'…';
+  const need=k=>EC.need?EC.need[k]+' to send'+(ecCarry(k)?', '+ecCarry(k):EC.carry===null?', carryover unavailable':''):EC.need===false?'count unavailable':'…';
   ecEl('ecNeedA').textContent=need('acls'); ecEl('ecNeedP').textContent=need('pals');
   ecEl('ecPillA').innerHTML=ecPill('acls'); ecEl('ecPillP').innerHTML=ecPill('pals');
   if(fill){ ecEl('ecA').value=EC.saved?EC.saved.acls:''; ecEl('ecP').value=EC.saved?EC.saved.pals:''; }
@@ -446,7 +454,7 @@ async function ecSave(a,p,err,btn){
 }
 function ecShow(edit){
   const s=EC.saved, day=new Date(s.savedAt).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
-  const box=(k,l)=>edit?'<label>'+l+'<input id="ecE'+k+'" inputmode="numeric" maxlength="2" autocomplete="off" value="'+(+s[k])+'"></label>':'<div>'+l+'<b>'+(+s[k])+'</b>'+ecPill(k)+'</div>';
+  const box=(k,l)=>edit?'<label>'+l+'<input id="ecE'+k+'" inputmode="numeric" maxlength="2" autocomplete="off" value="'+(+s[k])+'"></label>':'<div>'+l+'<b>'+(+s[k])+'</b>'+(ecCarry(k)?'<span class="cy">'+ecCarry(k)+'</span>':'')+ecPill(k)+'</div>';
   ecEl('ecPop').innerHTML='<h3 id="ecPopT">eCards bought</h3><div class="mo">'+EC.label+'</div><div class="two">'+box('acls','ACLS')+box('pals','PALS')+'</div>'
     +'<div class="d">'+(edit?'Last saved ':'Saved ')+day+'</div><div class="er" id="ecPopErr" role="alert"></div>'
     +'<div class="bt">'+(edit?'<button type="button" id="ecCancel">Cancel</button><button class="p" id="ecPopSave" type="submit">Save</button>':'<button type="button" id="ecEdit">Edit</button><button class="p" type="button" id="ecDone">Done</button>')+'</div>';
