@@ -88,32 +88,30 @@
   .bw-c .v{font-size:27px;font-weight:800;color:var(--purple);letter-spacing:-.02em;margin:7px 0 4px;line-height:1;}
   .bw-c .d{font-size:12.5px;color:var(--muted);}
   .bw-empty{font-size:13px;color:var(--muted);}
-  /* ACLS/PALS eCards: to send vs bought (owner 2026-12-17, picked A) */
-  .ec{display:flex;align-items:center;flex-wrap:wrap;gap:12px 26px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 18px;margin-bottom:20px;}
-  .ec[hidden]{display:none;}
-  .ec h3{font-size:13.5px;font-weight:800;}
-  .ec .g{display:flex;align-items:center;gap:9px;font-size:13.5px;color:#6B6B7E;padding-left:24px;border-left:1px solid var(--border);white-space:nowrap;}
-  .ec .g b{color:var(--ink);font-weight:800;}
-  .ec input,.ecpop input{border:1px solid #D5D5E3;border-radius:8px;text-align:center;font:inherit;font-weight:800;color:var(--ink);background:#fff;}
-  .ec input{width:50px;height:36px;font-size:15px;}
+  /* ACLS/PALS eCard stock: issued, bought, left (owner 2026-12-17, picked A) */
+  .ec{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 18px;margin-bottom:20px;}
+  .ec[hidden],.ecov[hidden]{display:none;}
+  .ec h3{font-size:13.5px;font-weight:800;} .ec h3 small{display:block;font-size:12px;font-weight:600;color:#6B6B7E;margin-top:2px;}
+  .ec .g{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#6B6B7E;padding-left:20px;border-left:1px solid var(--border);white-space:nowrap;}
+  .ec .g b{color:var(--ink);font-weight:800;margin-right:3px;}
+  .ec input,.ecpop input{width:48px;height:36px;border:1px solid #D5D5E3;border-radius:8px;text-align:center;font:inherit;font-size:15px;font-weight:800;color:var(--ink);background:#fff;}
   .ec button,.ecpop button{font:inherit;font-weight:800;cursor:pointer;}
-  .ec .sv{margin-left:auto;height:38px;border:0;border-radius:9px;background:var(--purple);color:#fff;font-size:13px;padding:0 18px;}
-  .ec .sv:disabled,.ecpop button:disabled{opacity:.5;cursor:default;}
-  .ec .er,.ecpop .er{font-size:12.5px;font-weight:600;color:#DC2626;} .ec .er{flex-basis:100%;} .ec .er:empty,.ecpop .er:empty{display:none;}
+  .ec .e{margin-left:auto;display:flex;align-items:center;gap:6px;}
+  .ec .sv{height:38px;border:0;border-radius:9px;background:var(--purple);color:#fff;font-size:13px;padding:0 18px;}
+  .ec .lk,.ecpop .lk{border:0;background:none;color:var(--purple);font-size:13px;font-weight:700;height:38px;padding:0 8px;border-radius:8px;}
+  .ec .lk:hover,.ecpop .lk:hover{background:var(--purple-dim);}
+  .ec button:disabled,.ecpop button:disabled{opacity:.5;cursor:default;}
+  .ec .er,.ecpop .er{font-size:12.5px;font-weight:600;color:#DC2626;} .ec .er{flex-basis:100%;} .ecpop .er{margin-top:10px;text-align:center;} .ec .er:empty,.ecpop .er:empty{display:none;}
   .ec :focus-visible,.ecpop :focus-visible{outline:2px solid var(--purple);outline-offset:2px;}
-  .ecp{display:inline-block;font-size:12.5px;font-weight:800;border-radius:99px;padding:5px 12px;white-space:nowrap;}
-  .ecp.buy{background:#FFF4E2;color:#B45309;} .ecp.even{background:#E9F9EF;color:#15803D;} .ecp.extra{background:var(--purple-dim);color:var(--purple);}
-  .ecov{position:fixed;inset:0;background:rgba(27,27,46,.38);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px;} .ecov[hidden]{display:none;}
-  .ecpop{background:#fff;border-radius:16px;width:330px;max-width:100%;padding:20px 22px 18px;box-shadow:0 18px 50px rgba(27,27,46,.28);text-align:center;}
-  .ecpop h3{font-size:14.5px;font-weight:800;} .ecpop .mo,.ecpop .d{font-size:12.5px;color:#6B6B7E;} .ecpop .mo{margin-top:2px;}
-  .ecpop .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0 12px;}
-  .ecpop .two>*{display:block;border:1px solid var(--border);border-radius:12px;padding:12px 4px 13px;font-size:12.5px;font-weight:700;color:#6B6B7E;}
-  .ecpop .two b{display:block;font-size:36px;line-height:1.1;font-weight:800;color:var(--purple);margin:3px 0 8px;}
-  .ecpop .two .cy{display:block;font-size:12px;font-weight:600;margin:-3px 0 8px;}
-  .ecpop .two input{display:block;width:78px;height:46px;margin:6px auto 0;font-size:24px;border:2px solid var(--purple);border-radius:10px;}
-  .ecpop .bt{display:flex;gap:8px;margin-top:16px;} .ecpop .bt button{flex:1;height:42px;border-radius:10px;font-size:13.5px;border:1px solid var(--border);background:#fff;color:var(--ink);}
-  .ecpop .bt .p{background:var(--purple);border-color:var(--purple);color:#fff;} .ecpop .er{margin-top:10px;}
-  @media(max-width:760px){.ec{flex-direction:column;align-items:stretch;} .ec .g{display:grid;grid-template-columns:auto minmax(0,1fr) auto;padding:12px 0 0;border:0;border-top:1px solid var(--border);white-space:normal;} .ec .g>b{grid-area:1/1;} .ec .g>b+span{grid-area:1/2;} .ec .g>span:last-child{grid-area:1/3;} .ec .g label{grid-area:2/1/auto/span 2;} .ec .g input{grid-area:2/3;justify-self:end;} .ec input{height:44px;width:56px;font-size:16px;} .ec .sv{margin:0;height:46px;}}
+  .ecp{display:inline-block;font-size:12.5px;font-weight:800;border-radius:99px;padding:5px 12px;white-space:nowrap;background:var(--purple-dim);color:var(--purple);}
+  .ecp.low{background:#FFF4E2;color:#B45309;}
+  .ecov{position:fixed;inset:0;background:rgba(27,27,46,.38);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px;}
+  .ecpop{background:#fff;border-radius:16px;width:360px;max-width:100%;max-height:100%;overflow:auto;padding:20px 22px 18px;box-shadow:0 18px 50px rgba(27,27,46,.28);} .ecpop.w{width:500px;}
+  .ecpop h3{font-size:14.5px;font-weight:800;text-align:center;} .ecpop .mo{font-size:12.5px;color:#6B6B7E;margin:2px 0 10px;text-align:center;}
+  .ecpop table{width:100%;border-collapse:collapse;} .ecpop th{font-size:12px;color:#6B6B7E;text-align:left;padding:7px 4px 7px 0;font-weight:700;} .ecpop td{padding:8px 4px 8px 0;border-top:1px solid var(--border);font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;} .ecpop td.d{color:#6B6B7E;font-weight:600;}
+  .ecpop .bt{display:flex;gap:8px;margin-top:14px;} .ecpop .bt button{flex:1;height:42px;border-radius:10px;font-size:13.5px;border:1px solid var(--border);background:#fff;color:var(--ink);}
+  .ecpop .bt .p{background:var(--purple);border-color:var(--purple);color:#fff;}
+  @media(max-width:760px){.ec{flex-direction:column;align-items:stretch;} .ec .g{padding:12px 0 0;border:0;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 56px auto 56px;justify-content:space-between;gap:10px 8px;} .ec .g b{grid-area:1/1/auto/span 2;align-self:center;} .ec .g>span{grid-area:1/3/auto/span 2;justify-self:end;} .ec input{height:44px;width:56px;font-size:16px;} .ec .e{margin:0;} .ec .sv{flex:1;height:46px;order:-1;} .ec .lk{height:46px;} .ecpop{padding:18px 16px 16px;} .ecpop input{height:44px;font-size:16px;} .ecpop .lk{height:42px;}}
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
@@ -135,10 +133,10 @@
   <div id="banner"></div>
   <div class="kpis" id="kpis"></div>
   <form class="ec" id="ec" hidden novalidate>
-    <h3>ACLS/PALS eCards</h3>
-    <div class="g"><b>ACLS</b> <span id="ecNeedA"></span> <label for="ecA">bought</label><input id="ecA" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="ACLS eCards bought"><span id="ecPillA"></span></div>
-    <div class="g"><b>PALS</b> <span id="ecNeedP"></span> <label for="ecP">bought</label><input id="ecP" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="PALS eCards bought"><span id="ecPillP"></span></div>
-    <button class="sv" id="ecSave" type="submit">Save</button>
+    <h3>ACLS/PALS eCards<small id="ecSince"></small></h3>
+    <div class="g"><b>ACLS</b> <label for="ecIa">issued</label><input id="ecIa" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="ACLS cards issued"> <label for="ecBa">bought</label><input id="ecBa" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="ACLS cards bought"><span id="ecLa"></span></div>
+    <div class="g"><b>PALS</b> <label for="ecIp">issued</label><input id="ecIp" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="PALS cards issued"> <label for="ecBp">bought</label><input id="ecBp" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="PALS cards bought"><span id="ecLp"></span></div>
+    <div class="e"><button class="lk" id="ecRec" type="button">Record</button><button class="sv" id="ecSave" type="submit">Save</button></div>
     <div class="er" id="ecErr" role="alert"></div>
   </form>
   <div class="grid2">
@@ -239,11 +237,10 @@ async function load(){
   const banner=document.getElementById('banner');
   document.getElementById('sub').textContent =
     mode==='sold' ? 'Bookings purchased this month' : 'Classes taught this month';
-  let evs=[], held=null; feedErrors.clear();
-  const ec=ecMonth(mKey(y,m),MONTHS[m]+' '+y);
+  let evs=[]; feedErrors.clear();
   try{
     if(mode==='taught'){
-      evs=held=await fetchMonth(mKey(y,m));
+      evs=await fetchMonth(mKey(y,m));
       banner.className='banner ok';
       banner.innerHTML='🟢 Live — <b>'+evs.length+'</b> classes taught in '+MONTHS[m]+' (by class date).'+feedNote();
     }else{
@@ -251,9 +248,7 @@ async function load(){
       // usually for a class days away and sometimes months out. Pull a forward
       // window of class-months, then keep only what was PURCHASED this month.
       const keys=[]; for(let k=0;k<4;k++){ const d=new Date(y,m+k,1); keys.push(mKey(d.getFullYear(),d.getMonth())); }
-      const months=await Promise.all(keys.map(fetchMonth));
-      held=months[0]; // classes HELD this month: the eCards line counts these in both views
-      const all=months.flat();
+      const all=(await Promise.all(keys.map(fetchMonth))).flat();
       const want=mKey(y,m);
       evs=all.filter(e=>e.bookedKey===want);
       banner.className='banner ok';
@@ -267,8 +262,6 @@ async function load(){
       : '🔴 Booking API error ('+err.message+').';
   }
   render(evs);
-  // Every ACLS/PALS class is in Rancho's feed today: with that feed down the count would be wrong, so show none.
-  ecCounts(ec,held&&!feedErrors.size?held:null);
 }
 
 function setMode(next){
@@ -393,78 +386,93 @@ document.getElementById('prev').addEventListener('click',()=>{ref=new Date(ref.g
 document.getElementById('next').addEventListener('click',()=>{ref=new Date(ref.getFullYear(),ref.getMonth()+1,1);load();});
 document.getElementById('today').addEventListener('click',()=>{ref=new Date();load();});
 if(new URLSearchParams(location.search).get('embed'))document.body.classList.add('embed');
+load();
 
-// ===== ACLS/PALS eCards (owner 2026-12-17) =====
-// To send = students in ACLS / PALS classes HELD in the month on screen (a bundle counts once in each),
-// in both the Taught and Sold views. Bought = typed here, one number each per month (/api/ecards, owner only).
-// What a month ends with, extra or owed, carries into the next one (owner 2026-12-17), counted from December 2026.
-let EC={key:null,label:'',need:null,saved:undefined,carry:undefined,tracked:true};
+// ===== ACLS/PALS eCard stock (owner 2026-12-17) =====
+// A running stock count, so the month arrows and Taught / Sold do not change it:
+//   left = what was left after the last update - issued since then + bought now.
+// Issued is filled in from the bookings and can be typed over. Each Save adds a line to the record.
+// Data: /api/ecards (owner only).
+let EC=null, ecNext=null;
 const ecEl=id=>document.getElementById(id);
-function ecMonth(key,label){
-  const st=EC={key,label,need:null,saved:undefined,carry:undefined,tracked:true};
-  ecClose(); ecEl('ecErr').textContent=''; ecLine(true);
-  ecApi('?month='+key).then(d=>{ st.saved=d.saved; st.carry=d.carry; st.tracked=d.tracked; if(st===EC) ecLine(true); })
-    .catch(e=>{ if(st!==EC) return; if(e.message==='owner only'){ st.off=true; ecLine(false); return; } ecEl('ecErr').textContent='Could not load the saved numbers. Refresh to try again.'; });
-  return st;
+const ecDay=(iso,o)=>{ const d=new Date(iso); return d.toLocaleDateString('en-US',o||(d.getFullYear()===new Date().getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'})); };
+const ecPill=n=>'<span class="ecp'+(n<=0?' low':'')+'">'+(n<0?(-n)+' owed':n+' left')+'</span>';
+// Cards left after line i of the record (all of it by default).
+function ecLeft(i=EC.updates.length-1){
+  const t={...EC.open}; EC.updates.slice(0,i+1).forEach(u=>['acls','pals'].forEach(k=>{ t[k]+=u.bought[k]-u.issued[k]; })); return t;
 }
-function ecCounts(st,evs){
-  st.need=evs?{acls:evs.filter(e=>/\bACLS\b/i.test(e.cert)).length,pals:evs.filter(e=>/\bPALS\b/i.test(e.cert)).length}:false;
-  if(st===EC) ecLine(false);
-}
-async function ecApi(q,body){
-  const r=await fetch(API+'/api/ecards'+q,{method:body?'POST':'GET',headers:{authorization:'Bearer '+pass(),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+// Whole number 0 to 99, null if it is anything else. Blank = blank (what an empty box means).
+function ecNum(el,blank){ const v=el.value.trim(); return v===''?blank:/^\d{1,2}$/.test(v)?+v:null; }
+async function ecApi(body){
+  const r=await fetch(API+'/api/ecards',{method:body?'POST':'GET',headers:{authorization:'Bearer '+pass(),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});
   if(r.status===401&&window.SYN_ON_VERCEL){ synSignedOut(); throw new Error('signed out'); }
   const d=await r.json().catch(()=>({}));
   if(!r.ok||!d.ok) throw new Error(d.error||'HTTP '+r.status);
   return d;
 }
-function ecPill(k){
-  if(!EC.need||EC.saved===undefined||!EC.carry) return '';
-  if(!EC.tracked&&!EC.saved) return ''; // before December 2026: settled with prepaid cards, nothing to buy
-  const n=EC.need[k]-(EC.saved?EC.saved[k]:0)-EC.carry[k];
-  return n>0?'<span class="ecp buy">'+n+' to buy</span>':n<0?'<span class="ecp extra">'+(-n)+' extra</span>':'<span class="ecp even">Even</span>';
+async function ecLoad(){
+  try{ ecSet(await ecApi()); }
+  catch(e){ if(e.message==='owner only'||e.message==='signed out') return; ecEl('ec').hidden=false; ecEl('ecSave').disabled=ecEl('ecRec').disabled=true; ecEl('ecErr').textContent='Could not load the eCards. Refresh to try again.'; }
 }
-// "8 left from Dec" / "2 owed from Dec"; nothing when the last month ended even.
-function ecCarry(k){
-  const c=EC.carry; if(!c||!c.from||!c[k]) return '';
-  return Math.abs(c[k])+(c[k]>0?' left':' owed')+' from '+MONTHS[+c.from.slice(5)-1].slice(0,3);
+function ecSet(d){
+  EC=d;
+  ecEl('ecSince').textContent='Since '+ecDay(d.updates[d.updates.length-1].at);
+  ecEl('ecIa').value=d.issuedNow?d.issuedNow.acls:''; ecEl('ecIp').value=d.issuedNow?d.issuedNow.pals:'';
+  ecEl('ecBa').value=ecEl('ecBp').value='';
+  ecEl('ecErr').textContent=d.issuedNow?'':'Could not count the issued cards from the bookings. Refresh, or type them in.';
+  ecEl('ecSave').disabled=ecEl('ecRec').disabled=false; ecEl('ec').hidden=false; ecPreview();
 }
-function ecLine(fill){
-  const need=k=>EC.need?EC.need[k]+' to send'+(ecCarry(k)?', '+ecCarry(k):EC.carry===null?', carryover unavailable':''):EC.need===false?'count unavailable':'…';
-  ecEl('ecNeedA').textContent=need('acls'); ecEl('ecNeedP').textContent=need('pals');
-  ecEl('ecPillA').innerHTML=ecPill('acls'); ecEl('ecPillP').innerHTML=ecPill('pals');
-  if(fill){ ecEl('ecA').value=EC.saved?EC.saved.acls:''; ecEl('ecP').value=EC.saved?EC.saved.pals:''; }
-  ecEl('ecSave').disabled=EC.saved===undefined; ecEl('ec').hidden=!!EC.off;
+function ecPreview(){
+  if(!EC) return; const left=ecLeft();
+  [['acls','a'],['pals','p']].forEach(([k,x])=>{ const i=ecNum(ecEl('ecI'+x),null), b=ecNum(ecEl('ecB'+x),0);
+    ecEl('ecL'+x).innerHTML=i===null||b===null?'':ecPill(left[k]-i+b); });
 }
-// Blank = 0. Anything that is not a whole number 0 to 99 = null.
-function ecNum(v){ v=v.trim(); return v===''?0:/^\d{1,2}$/.test(v)?+v:null; }
-async function ecSave(a,p,err,btn){
-  const acls=ecNum(a.value), pals=ecNum(p.value), st=EC;
+// Sends one save. ok() runs with the fresh record; errors land in the given box.
+async function ecSend(body,err,btn,ok){
+  const v=[body.issued.acls,body.issued.pals,body.bought.acls,body.bought.pals];
   err.textContent='';
-  if(acls===null||pals===null){ err.textContent='Use whole numbers from 0 to 99.'; (acls===null?a:p).focus(); return; }
-  // Same numbers as last time: just show them, and keep the date they were saved.
-  if(st.saved&&st.saved.acls===acls&&st.saved.pals===pals) return ecShow(false);
+  if(v.includes(null)){ err.textContent='Use whole numbers from 0 to 99.'; return; }
   btn.disabled=true; btn.textContent='Saving';
-  try{
-    const d=await ecApi('',{month:st.key,acls,pals}); st.saved=d.saved;
-    if(st!==EC) return;
-    ecLine(true); ecShow(false);
-  }catch(e){ if(st===EC) err.textContent='Not saved. Check your connection and try again.'; }
-  finally{ btn.textContent='Save'; btn.disabled=false; }
+  try{ ecSet(await ecApi({...body,rev:EC.rev})); ok(); }
+  catch(e){
+    if(e.message==='old page'){ await ecLoad(); ecClose(); ecEl('ecErr').textContent='The record was changed in another tab. The latest numbers are showing now. Check them and save again.'; }
+    else err.textContent='Not saved. Check your connection and try again.';
+  }
+  finally{ btn.disabled=false; btn.textContent='Save'; }
 }
-function ecShow(edit){
-  const s=EC.saved, day=new Date(s.savedAt).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
-  const box=(k,l)=>edit?'<label>'+l+'<input id="ecE'+k+'" inputmode="numeric" maxlength="2" autocomplete="off" value="'+(+s[k])+'"></label>':'<div>'+l+'<b>'+(+s[k])+'</b>'+(ecCarry(k)?'<span class="cy">'+ecCarry(k)+'</span>':'')+ecPill(k)+'</div>';
-  ecEl('ecPop').innerHTML='<h3 id="ecPopT">eCards bought</h3><div class="mo">'+EC.label+'</div><div class="two">'+box('acls','ACLS')+box('pals','PALS')+'</div>'
-    +'<div class="d">'+(edit?'Last saved ':'Saved ')+day+'</div><div class="er" id="ecPopErr" role="alert"></div>'
-    +'<div class="bt">'+(edit?'<button type="button" id="ecCancel">Cancel</button><button class="p" id="ecPopSave" type="submit">Save</button>':'<button type="button" id="ecEdit">Edit</button><button class="p" type="button" id="ecDone">Done</button>')+'</div>';
-  ecEl('ecOv').hidden=false;
-  if(edit){ ecEl('ecCancel').onclick=()=>ecShow(false); ecEl('ecEacls').select(); }
-  else{ ecEl('ecEdit').onclick=()=>ecShow(true); ecEl('ecDone').onclick=ecClose; ecEl('ecDone').focus(); }
+const ecRow=(l,a,p)=>'<tr><td class="d">'+l+'</td><td>'+a+'</td><td>'+p+'</td></tr>';
+function ecOpen(html,wide){ ecEl('ecPop').className='ecpop'+(wide?' w':''); ecEl('ecPop').innerHTML=html; ecEl('ecOv').hidden=false; }
+// One line of the record: what was saved, or the boxes to change it. back = where Done / Cancel go.
+function ecLinePop(i,edit,back){
+  const u=EC.updates[i], left=ecLeft(i), f=(id,v,l)=>edit?'<input id="'+id+'" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="'+l+'" value="'+(+v)+'">':+v;
+  ecOpen('<h3 id="ecPopT">'+(edit?'Edit update':'Update saved')+'</h3><div class="mo">'+ecDay(u.at,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+'</div>'
+    +'<table><tr><th></th><th>ACLS</th><th>PALS</th></tr>'
+    +ecRow('Issued'+(i?' since '+ecDay(EC.updates[i-1].at):''),f('ecE1',u.issued.acls,'ACLS cards issued'),f('ecE2',u.issued.pals,'PALS cards issued'))
+    +ecRow('Bought',f('ecE3',u.bought.acls,'ACLS cards bought'),f('ecE4',u.bought.pals,'PALS cards bought'))
+    +(edit?'':ecRow('Left',ecPill(left.acls),ecPill(left.pals)))+'</table><div class="er" id="ecPopErr" role="alert"></div>'
+    +'<div class="bt">'+(edit?'<button type="button" id="ecCancel">Cancel</button><button class="p" type="submit" id="ecPopSave">Save</button>':'<button type="button" id="ecEdit">Edit</button><button class="p" type="button" id="ecDone">Done</button>')+'</div>');
+  ecNext=null;
+  if(edit){
+    ecEl('ecCancel').onclick=back||(()=>ecLinePop(i,false)); ecEl('ecE1').select();
+    ecNext=()=>ecSend({action:'edit',id:u.id,issued:{acls:ecNum(ecEl('ecE1'),0),pals:ecNum(ecEl('ecE2'),0)},bought:{acls:ecNum(ecEl('ecE3'),0),pals:ecNum(ecEl('ecE4'),0)}},ecEl('ecPopErr'),ecEl('ecPopSave'),back||(()=>ecLinePop(i,false)));
+  }else{ ecEl('ecEdit').onclick=()=>ecLinePop(i,true); ecEl('ecDone').onclick=ecClose; ecEl('ecDone').focus(); }
 }
-function ecClose(){ if(!ecEl('ecOv').hidden){ ecEl('ecOv').hidden=true; ecEl('ecSave').focus(); } }
-ecEl('ec').addEventListener('submit',e=>{ e.preventDefault(); if(!ecEl('ecSave').disabled) ecSave(ecEl('ecA'),ecEl('ecP'),ecEl('ecErr'),ecEl('ecSave')); });
-ecEl('ecPop').addEventListener('submit',e=>{ e.preventDefault(); const b=ecEl('ecPopSave'); if(b&&!b.disabled) ecSave(ecEl('ecEacls'),ecEl('ecEpals'),ecEl('ecPopErr'),b); });
+function ecRecord(){
+  const rows=EC.updates.map((u,i)=>{ const l=ecLeft(i); return '<tr><td class="d">'+ecDay(u.at)+'</td><td>'+(+u.issued.acls)+' / '+(+u.issued.pals)+'</td><td>'+(+u.bought.acls)+' / '+(+u.bought.pals)+'</td><td>'+l.acls+' / '+l.pals+'</td><td><button class="lk" type="button" data-ece="'+i+'" aria-label="Edit the '+ecDay(u.at)+' update">Edit</button></td></tr>'; }).reverse().join('');
+  ecOpen('<h3 id="ecPopT">eCards record</h3><div class="mo">Every update you saved, ACLS / PALS</div><table><tr><th>Updated</th><th>Issued</th><th>Bought</th><th>Left</th><th></th></tr>'+rows+'</table><div class="bt"><button class="p" type="button" id="ecDone">Done</button></div>',true);
+  ecNext=null; ecEl('ecDone').onclick=ecClose; ecEl('ecDone').focus();
+  ecEl('ecPop').querySelectorAll('[data-ece]').forEach(b=>b.onclick=()=>ecLinePop(+b.dataset.ece,true,ecRecord));
+}
+function ecClose(){ if(!ecEl('ecOv').hidden){ ecEl('ecOv').hidden=true; ecNext=null; ecEl('ecSave').focus(); } }
+ecEl('ec').addEventListener('input',ecPreview);
+ecEl('ec').addEventListener('submit',e=>{
+  e.preventDefault(); if(!EC||ecEl('ecSave').disabled) return;
+  const issued={acls:ecNum(ecEl('ecIa'),null),pals:ecNum(ecEl('ecIp'),null)}, bought={acls:ecNum(ecEl('ecBa'),0),pals:ecNum(ecEl('ecBp'),0)};
+  if(![issued.acls,issued.pals,bought.acls,bought.pals].some(v=>v!==0)){ ecEl('ecErr').textContent='Nothing new to save: no cards issued or bought since '+ecDay(EC.updates[EC.updates.length-1].at)+'.'; return; }
+  ecSend({action:'add',issued,bought,countedTo:EC.countedTo},ecEl('ecErr'),ecEl('ecSave'),()=>ecLinePop(EC.updates.length-1,false));
+});
+ecEl('ecRec').addEventListener('click',ecRecord);
+ecEl('ecPop').addEventListener('submit',e=>{ e.preventDefault(); const b=ecEl('ecPopSave'); if(ecNext&&b&&!b.disabled) ecNext(); });
 ecEl('ecOv').addEventListener('mousedown',e=>{ if(e.target===ecEl('ecOv')) ecClose(); });
 document.addEventListener('keydown',e=>{
   if(ecEl('ecOv').hidden) return;
@@ -473,8 +481,7 @@ document.addEventListener('keydown',e=>{
   const f=[...ecEl('ecPop').querySelectorAll('input,button')], i=f.indexOf(document.activeElement);
   if(e.shiftKey?i<=0:i===f.length-1||i<0){ e.preventDefault(); f[e.shiftKey?f.length-1:0].focus(); }
 });
-
-load();
+ecLoad();
 
 // ===== Google Ads: best windows (owner 2026-12-15) =====
 // Same rules as the West Covina Google Ads tab: the best run of 3 or 7 days in a row per stat,
