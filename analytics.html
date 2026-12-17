@@ -105,13 +105,18 @@
   .ec :focus-visible,.ecpop :focus-visible{outline:2px solid var(--purple);outline-offset:2px;}
   .ecp{display:inline-block;font-size:12.5px;font-weight:800;border-radius:99px;padding:5px 12px;white-space:nowrap;background:var(--purple-dim);color:var(--purple);}
   .ecp.low{background:#FFF4E2;color:#B45309;}
+  /* Bank version (owner 2026-12-17): paid bookings take cards out on their own, below zero = owed */
+  #ecBody{display:contents;} .ec .g.s{gap:10px;} .ec .g.s .ecp{font-size:14px;padding:6px 14px;}
+  .ecp.owe{background:#FDECEC;color:#B91C1C;}
+  .ecpop .mi{color:#B91C1C;} .ecpop .pl{color:#15803D;} .ecpop td.w{font-size:13px;font-weight:600;color:var(--ink);} .ecpop td.w small{display:block;font-size:11.5px;color:#6B6B7E;font-weight:600;}
+  .ecpop .nt{font-size:12.5px;color:#6B6B7E;margin-top:10px;text-align:center;}
   .ecov{position:fixed;inset:0;background:rgba(27,27,46,.38);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px;}
   .ecpop{background:#fff;border-radius:16px;width:360px;max-width:100%;max-height:100%;overflow:auto;padding:20px 22px 18px;box-shadow:0 18px 50px rgba(27,27,46,.28);} .ecpop.w{width:500px;}
   .ecpop h3{font-size:14.5px;font-weight:800;text-align:center;} .ecpop .mo{font-size:12.5px;color:#6B6B7E;margin:2px 0 10px;text-align:center;}
   .ecpop table{width:100%;border-collapse:collapse;} .ecpop th{font-size:12px;color:#6B6B7E;text-align:left;padding:7px 4px 7px 0;font-weight:700;} .ecpop td{padding:8px 4px 8px 0;border-top:1px solid var(--border);font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;} .ecpop td.d{color:#6B6B7E;font-weight:600;}
   .ecpop .bt{display:flex;gap:8px;margin-top:14px;} .ecpop .bt button{flex:1;height:42px;border-radius:10px;font-size:13.5px;border:1px solid var(--border);background:#fff;color:var(--ink);}
   .ecpop .bt .p{background:var(--purple);border-color:var(--purple);color:#fff;}
-  @media(max-width:760px){.ec{flex-direction:column;align-items:stretch;} .ec .g{padding:12px 0 0;border:0;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 56px auto 56px;justify-content:space-between;gap:10px 8px;} .ec .g b{grid-area:1/1/auto/span 2;align-self:center;} .ec .g>span{grid-area:1/3/auto/span 2;justify-self:end;} .ec input{height:44px;width:56px;font-size:16px;} .ec .e{margin:0;} .ec .sv{flex:1;height:46px;order:-1;} .ec .lk{height:46px;} .ecpop{padding:18px 16px 16px;} .ecpop input{height:44px;font-size:16px;} .ecpop .lk{height:42px;}}
+  @media(max-width:760px){.ec{flex-direction:column;align-items:stretch;} .ec .g{padding:12px 0 0;border:0;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 56px auto 56px;justify-content:space-between;gap:10px 8px;} .ec .g b{grid-area:1/1/auto/span 2;align-self:center;} .ec .g>span{grid-area:1/3/auto/span 2;justify-self:end;} .ec .g.s{display:flex;justify-content:space-between;} .ec input{height:44px;width:56px;font-size:16px;} .ec .e{margin:0;} .ec .sv{flex:1;height:46px;order:-1;} .ec .lk{height:46px;} .ecpop{padding:18px 16px 16px;} .ecpop input{height:44px;font-size:16px;} .ecpop .lk{height:42px;}}
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
@@ -134,9 +139,8 @@
   <div class="kpis" id="kpis"></div>
   <form class="ec" id="ec" hidden novalidate>
     <h3>ACLS/PALS eCards<small id="ecSince"></small></h3>
-    <div class="g"><b>ACLS</b> <label for="ecIa">issued</label><input id="ecIa" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="ACLS cards issued"> <label for="ecBa">bought</label><input id="ecBa" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="ACLS cards bought"><span id="ecLa"></span></div>
-    <div class="g"><b>PALS</b> <label for="ecIp">issued</label><input id="ecIp" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="PALS cards issued"> <label for="ecBp">bought</label><input id="ecBp" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="PALS cards bought"><span id="ecLp"></span></div>
-    <div class="e"><button class="lk" id="ecRec" type="button">Record</button><button class="sv" id="ecSave" type="submit">Save</button></div>
+    <div id="ecBody"></div>
+    <div class="e"><button class="lk" id="ecRec" type="button">Record</button><button class="sv" id="ecSave" type="submit">Add cards</button></div>
     <div class="er" id="ecErr" role="alert"></div>
   </form>
   <div class="grid2">
@@ -388,19 +392,17 @@ document.getElementById('today').addEventListener('click',()=>{ref=new Date();lo
 if(new URLSearchParams(location.search).get('embed'))document.body.classList.add('embed');
 load();
 
-// ===== ACLS/PALS eCard stock (owner 2026-12-17) =====
-// A running stock count, so the month arrows and Taught / Sold do not change it:
-//   left = what was left after the last update - issued since then + bought now.
-// Issued is filled in from the bookings and can be typed over. Each Save adds a line to the record.
-// Data: /api/ecards (owner only).
+// ===== ACLS/PALS eCard bank (owner 2026-12-17, second version) =====
+// Starts at 8 ACLS / 8 PALS. Every PAID booking takes cards out on its own, the moment it is paid:
+// ACLS = 1 ACLS, PALS = 1 PALS, a bundle = 1 of each it holds. Below zero = cards owed to the instructor.
+// "Add cards" records cards bought. A refunded booking drops out of the feeds and gives its cards back.
+// The month arrows and Taught / Sold do not change it. Data: /api/ecards (owner only).
 let EC=null, ecNext=null;
 const ecEl=id=>document.getElementById(id);
 const ecDay=(iso,o)=>{ const d=new Date(iso); return d.toLocaleDateString('en-US',o||(d.getFullYear()===new Date().getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'})); };
-const ecPill=n=>'<span class="ecp'+(n<=0?' low':'')+'">'+(n<0?(-n)+' owed':n+' left')+'</span>';
-// Cards left after line i of the record (all of it by default).
-function ecLeft(i=EC.updates.length-1){
-  const t={...EC.open}; EC.updates.slice(0,i+1).forEach(u=>['acls','pals'].forEach(k=>{ t[k]+=u.bought[k]-u.issued[k]; })); return t;
-}
+const ecEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ecPill=n=>'<span class="ecp'+(n<0?' owe':n===0?' low':'')+'"'+(n<0?' title="Cards owed to the instructor"':'')+'>'+(n<0?(-n)+' owed':n+' left')+'</span>';
+const ecSign=n=>n>0?'<span class="pl">+'+n+'</span>':n<0?'<span class="mi">'+n+'</span>':'0';
 // Whole number 0 to 99, null if it is anything else. Blank = blank (what an empty box means).
 function ecNum(el,blank){ const v=el.value.trim(); return v===''?blank:/^\d{1,2}$/.test(v)?+v:null; }
 async function ecApi(body){
@@ -412,64 +414,75 @@ async function ecApi(body){
 }
 async function ecLoad(){
   try{ ecSet(await ecApi()); }
-  catch(e){ if(e.message==='owner only'||e.message==='signed out') return; ecEl('ec').hidden=false; ecEl('ecSave').disabled=ecEl('ecRec').disabled=true; ecEl('ecErr').textContent='Could not load the eCards. Refresh to try again.'; }
+  catch(e){ if(e.message==='owner only'||e.message==='signed out') return; ecEl('ec').hidden=false; ecEl('ecBody').innerHTML=''; ecEl('ecSave').disabled=ecEl('ecRec').disabled=true; ecEl('ecErr').textContent='Could not load the eCards. Refresh to try again.'; }
 }
+const ecBox=(id,v,l)=>'<input id="'+id+'" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="'+l+'" value="'+v+'">';
 function ecSet(d){
-  EC=d;
-  ecEl('ecSince').textContent='Since '+ecDay(d.updates[d.updates.length-1].at);
-  ecEl('ecIa').value=d.issuedNow?d.issuedNow.acls:''; ecEl('ecIp').value=d.issuedNow?d.issuedNow.pals:'';
-  ecEl('ecBa').value=ecEl('ecBp').value='';
-  ecEl('ecErr').textContent=d.issuedNow?'':'Could not count the issued cards from the bookings. Refresh, or type them in.';
-  ecEl('ecSave').disabled=ecEl('ecRec').disabled=false; ecEl('ec').hidden=false; ecPreview();
-}
-function ecPreview(){
-  if(!EC) return; const left=ecLeft();
-  [['acls','a'],['pals','p']].forEach(([k,x])=>{ const i=ecNum(ecEl('ecI'+x),null), b=ecNum(ecEl('ecB'+x),0);
-    ecEl('ecL'+x).innerHTML=i===null||b===null?'':ecPill(left[k]-i+b); });
-}
-// Sends one save. ok() runs with the fresh record; errors land in the given box.
-async function ecSend(body,err,btn,ok){
-  const v=[body.issued.acls,body.issued.pals,body.bought.acls,body.bought.pals];
-  err.textContent='';
-  if(v.includes(null)){ err.textContent='Use whole numbers from 0 to 99.'; return; }
-  btn.disabled=true; btn.textContent='Saving';
-  try{ ecSet(await ecApi({...body,rev:EC.rev})); ok(); }
-  catch(e){
-    if(e.message==='old page'){ await ecLoad(); ecClose(); ecEl('ecErr').textContent='The record was changed in another tab. The latest numbers are showing now. Check them and save again.'; }
-    else err.textContent='Not saved. Check your connection and try again.';
+  EC=d; ecEl('ec').hidden=false; ecEl('ecErr').textContent='';
+  ecEl('ecSave').disabled=ecEl('ecRec').disabled=false;
+  if(d.setup){
+    // Not started yet: one click starts the count from now.
+    ecEl('ecSince').textContent='Paid ACLS / PALS bookings take a card from the moment you start';
+    ecEl('ecBody').innerHTML='<div class="g"><b>ACLS</b> <label for="ecSa">start at</label>'+ecBox('ecSa',8,'ACLS cards to start with')+'</div>'
+      +'<div class="g"><b>PALS</b> <label for="ecSp">start at</label>'+ecBox('ecSp',8,'PALS cards to start with')+'</div>';
+    ecEl('ecSave').textContent='Start'; ecEl('ecRec').hidden=true; return;
   }
-  finally{ btn.disabled=false; btn.textContent='Save'; }
+  ecEl('ecSave').textContent='Add cards'; ecEl('ecRec').hidden=false;
+  ecEl('ecSince').textContent='Counting paid bookings since '+ecDay(d.startAt);
+  if(!d.left){
+    ecEl('ecBody').innerHTML='';
+    ecEl('ecErr').textContent='Could not read the bookings, so the balance is hidden for now. Refresh to try again.'; return;
+  }
+  ecEl('ecBody').innerHTML='<div class="g s"><b>ACLS</b>'+ecPill(d.left.acls)+'</div><div class="g s"><b>PALS</b>'+ecPill(d.left.pals)+'</div>';
 }
-const ecRow=(l,a,p)=>'<tr><td class="d">'+l+'</td><td>'+a+'</td><td>'+p+'</td></tr>';
+// Sends one save. ok() runs with the fresh bank; errors land in the given box.
+async function ecSend(body,err,btn,ok){
+  err.textContent='';
+  if(body.acls===null||body.pals===null){ err.textContent='Use whole numbers from 0 to 99.'; return; }
+  const label=btn.textContent; btn.disabled=true; btn.textContent='Saving';
+  try{ ecSet(await ecApi({...body,rev:EC.rev})); ok&&ok(); }
+  catch(e){
+    if(e.message==='old page'){ await ecLoad(); ecClose(); ecEl('ecErr').textContent='The bank was changed in another tab. The latest numbers are showing now. Check them and try again.'; }
+    else err.textContent=/^(Nothing|Use)/.test(e.message)?e.message:'Not saved. Check your connection and try again.';
+  }
+  finally{ btn.disabled=false; btn.textContent=label; }
+}
 function ecOpen(html,wide){ ecEl('ecPop').className='ecpop'+(wide?' w':''); ecEl('ecPop').innerHTML=html; ecEl('ecOv').hidden=false; }
-// One line of the record: what was saved, or the boxes to change it. back = where Done / Cancel go.
-function ecLinePop(i,edit,back){
-  const u=EC.updates[i], left=ecLeft(i), f=(id,v,l)=>edit?'<input id="'+id+'" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="'+l+'" value="'+(+v)+'">':+v;
-  ecOpen('<h3 id="ecPopT">'+(edit?'Edit update':'Update saved')+'</h3><div class="mo">'+ecDay(u.at,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+'</div>'
-    +'<table><tr><th></th><th>ACLS</th><th>PALS</th></tr>'
-    +ecRow('Issued'+(i?' since '+ecDay(EC.updates[i-1].at):''),f('ecE1',u.issued.acls,'ACLS cards issued'),f('ecE2',u.issued.pals,'PALS cards issued'))
-    +ecRow('Bought',f('ecE3',u.bought.acls,'ACLS cards bought'),f('ecE4',u.bought.pals,'PALS cards bought'))
-    +(edit?'':ecRow('Left',ecPill(left.acls),ecPill(left.pals)))+'</table><div class="er" id="ecPopErr" role="alert"></div>'
-    +'<div class="bt">'+(edit?'<button type="button" id="ecCancel">Cancel</button><button class="p" type="submit" id="ecPopSave">Save</button>':'<button type="button" id="ecEdit">Edit</button><button class="p" type="button" id="ecDone">Done</button>')+'</div>');
-  ecNext=null;
-  if(edit){
-    ecEl('ecCancel').onclick=back||(()=>ecLinePop(i,false)); ecEl('ecE1').select();
-    ecNext=()=>ecSend({action:'edit',id:u.id,issued:{acls:ecNum(ecEl('ecE1'),0),pals:ecNum(ecEl('ecE2'),0)},bought:{acls:ecNum(ecEl('ecE3'),0),pals:ecNum(ecEl('ecE4'),0)}},ecEl('ecPopErr'),ecEl('ecPopSave'),back||(()=>ecLinePop(i,false)));
-  }else{ ecEl('ecEdit').onclick=()=>ecLinePop(i,true); ecEl('ecDone').onclick=ecClose; ecEl('ecDone').focus(); }
+// Add cards bought, or fix one line (i = its place in EC.lines). back = where Cancel goes.
+function ecBuyPop(i,back){
+  const l=i==null?null:EC.lines[i], k=l?{acls:l.acls,pals:l.pals}:{acls:'',pals:''};
+  ecOpen('<h3 id="ecPopT">'+(l?'Fix cards bought':'Add cards bought')+'</h3><div class="mo">'+(l?ecDay(l.at,{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'They go straight into the bank')+'</div>'
+    +'<table><tr><th></th><th>ACLS</th><th>PALS</th></tr><tr><td class="d">Bought</td><td>'+ecBox('ecE1',k.acls,'ACLS cards bought')+'</td><td>'+ecBox('ecE2',k.pals,'PALS cards bought')+'</td></tr>'
+    +'<tr><td class="d">Bank after</td><td id="ecA1"></td><td id="ecA2"></td></tr></table>'
+    +(l?'<div class="nt">Set both to 0 if these cards were never bought.</div>':'')
+    +'<div class="er" id="ecPopErr" role="alert"></div><div class="bt"><button type="button" id="ecCancel">Cancel</button><button class="p" type="submit" id="ecPopSave">Save</button></div>');
+  const prev=()=>{ if(!EC.left) return; [['acls',1],['pals',2]].forEach(([c,n])=>{ const v=ecNum(ecEl('ecE'+n),0); ecEl('ecA'+n).innerHTML=v===null?'':ecPill(EC.left[c]+v-(l?l[c]:0)); }); };
+  ecEl('ecPop').oninput=prev; prev();
+  ecEl('ecCancel').onclick=back||ecClose; ecEl('ecE1').focus();
+  ecNext=()=>ecSend({action:l?'edit':'buy',id:l?l.id:undefined,acls:ecNum(ecEl('ecE1'),0),pals:ecNum(ecEl('ecE2'),0)},ecEl('ecPopErr'),ecEl('ecPopSave'),back||ecClose);
 }
+// Everything since the start, newest first, with the bank after each line.
 function ecRecord(){
-  const rows=EC.updates.map((u,i)=>{ const l=ecLeft(i); return '<tr><td class="d">'+ecDay(u.at)+'</td><td>'+(+u.issued.acls)+' / '+(+u.issued.pals)+'</td><td>'+(+u.bought.acls)+' / '+(+u.bought.pals)+'</td><td>'+l.acls+' / '+l.pals+'</td><td><button class="lk" type="button" data-ece="'+i+'" aria-label="Edit the '+ecDay(u.at)+' update">Edit</button></td></tr>'; }).reverse().join('');
-  ecOpen('<h3 id="ecPopT">eCards record</h3><div class="mo">Every update you saved, ACLS / PALS</div><table><tr><th>Updated</th><th>Issued</th><th>Bought</th><th>Left</th><th></th></tr>'+rows+'</table><div class="bt"><button class="p" type="button" id="ecDone">Done</button></div>',true);
+  const ev=[{at:EC.startAt,w:'Started the bank',acls:EC.start.acls,pals:EC.start.pals}]
+    .concat(EC.lines.map((l,i)=>({at:l.at,w:'Cards bought',acls:l.acls,pals:l.pals,i})))
+    .concat((EC.used||[]).map(u=>({at:u.at,w:ecEsc(u.cert)+'<small>'+ecEsc(u.location)+(u.class?' · class '+ecDay(u.class):'')+'</small>',acls:-u.acls,pals:-u.pals})))
+    .sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+  const t={acls:0,pals:0};
+  const rows=ev.map(e=>{ t.acls+=e.acls; t.pals+=e.pals;
+    return '<tr><td class="d">'+ecDay(e.at)+'</td><td class="w">'+e.w+'</td><td>'+ecSign(e.acls)+' / '+ecSign(e.pals)+'</td><td>'+t.acls+' / '+t.pals+'</td><td>'
+      +(e.i!=null?'<button class="lk" type="button" data-ecb="'+e.i+'" aria-label="Fix the cards bought on '+ecDay(e.at)+'">Fix</button>':'')+'</td></tr>'; }).reverse().join('');
+  ecOpen('<h3 id="ecPopT">eCards record</h3><div class="mo">ACLS / PALS, since '+ecDay(EC.startAt)+'</div><table><tr><th>Date</th><th>What</th><th>Cards</th><th>Bank</th><th></th></tr>'+rows+'</table>'
+    +(EC.used?'':'<div class="er">Could not read the bookings, so paid classes are missing from this list.</div>')
+    +'<div class="nt">Paid bookings take cards on their own. A refunded booking gives its cards back.</div>'
+    +'<div class="bt"><button class="p" type="button" id="ecDone">Done</button></div>',true);
   ecNext=null; ecEl('ecDone').onclick=ecClose; ecEl('ecDone').focus();
-  ecEl('ecPop').querySelectorAll('[data-ece]').forEach(b=>b.onclick=()=>ecLinePop(+b.dataset.ece,true,ecRecord));
+  ecEl('ecPop').querySelectorAll('[data-ecb]').forEach(b=>b.onclick=()=>ecBuyPop(+b.dataset.ecb,ecRecord));
 }
-function ecClose(){ if(!ecEl('ecOv').hidden){ ecEl('ecOv').hidden=true; ecNext=null; ecEl('ecSave').focus(); } }
-ecEl('ec').addEventListener('input',ecPreview);
+function ecClose(){ if(!ecEl('ecOv').hidden){ ecEl('ecOv').hidden=true; ecNext=null; ecEl('ecPop').oninput=null; ecEl('ecSave').focus(); } }
 ecEl('ec').addEventListener('submit',e=>{
   e.preventDefault(); if(!EC||ecEl('ecSave').disabled) return;
-  const issued={acls:ecNum(ecEl('ecIa'),null),pals:ecNum(ecEl('ecIp'),null)}, bought={acls:ecNum(ecEl('ecBa'),0),pals:ecNum(ecEl('ecBp'),0)};
-  if(![issued.acls,issued.pals,bought.acls,bought.pals].some(v=>v!==0)){ ecEl('ecErr').textContent='Nothing new to save: no cards issued or bought since '+ecDay(EC.updates[EC.updates.length-1].at)+'.'; return; }
-  ecSend({action:'add',issued,bought,countedTo:EC.countedTo},ecEl('ecErr'),ecEl('ecSave'),()=>ecLinePop(EC.updates.length-1,false));
+  if(EC.setup) return ecSend({action:'start',acls:ecNum(ecEl('ecSa'),null),pals:ecNum(ecEl('ecSp'),null)},ecEl('ecErr'),ecEl('ecSave'));
+  ecBuyPop(null);
 });
 ecEl('ecRec').addEventListener('click',ecRecord);
 ecEl('ecPop').addEventListener('submit',e=>{ e.preventDefault(); const b=ecEl('ecPopSave'); if(ecNext&&b&&!b.disabled) ecNext(); });
