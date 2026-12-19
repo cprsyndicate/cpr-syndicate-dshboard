@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="auth.js"></script>
+<meta charset="UTF-8" />
+<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CPR Syndicate · Landing Pages</title>
+<!-- Landing Pages tab (owner 2026-12-19, copied from the CPR West Covina dashboard's Landing Pages tab):
+     one card per Google Ads campaign, drawn like the ad itself on Google. "Sponsored", the site and display
+     path, the blue headline line, the description, the ad's final URL (Main URL), then every live sitelink
+     with its URL. Search filters by campaign, headline, sitelink or URL.
+     Data: the LP_DATA snapshot below, read by hand from Google Ads (no API call). To update, replace
+     LP_DATA with a new snapshot. Removed sitelinks are left out. No em dashes in any copy. -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{--purple:#6D3BF5;--dim:#EEEAFE;--dim2:#F6F3FF;--ink:#1B1B2E;--soft:#55556A;--muted:#8A8A99;--border:#E6E6F0;--line:#F1F1F6;--bg:#F5F5FA;
+    --green:#16A34A;--green-bg:#ECFDF3;--red:#DC2626;
+    --g-blue:#1A0DAB;--g-ink:#202124;--g-soft:#4D5156;--g-green:#188038;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased;}
+  button,input{font:inherit;color:inherit;}
+  button{cursor:pointer;}
+  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:30;}
+  .brand{display:flex;align-items:center;gap:10px;} .logo-icon{width:32px;height:32px;}
+  .brand h1{font-size:16px;font-weight:800;letter-spacing:-.02em;}
+  body.embed .topbar{display:none;}
+  .wrap{padding:16px 22px 60px;max-width:1240px;}
+  .msg{color:var(--muted);padding:30px 4px;font-size:13.5px;line-height:1.5;text-align:center;}
+
+  /* search + counts */
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;}
+  .search{flex:1 1 260px;max-width:400px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13.5px;background:#fff;}
+  .search:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(109,59,245,.12);}
+  .count{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;text-align:right;}
+  .count b{color:var(--ink);font-weight:800;}
+
+  /* campaign cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:14px;align-items:start;}
+  .card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px 16px 16px;min-width:0;}
+  .ch{display:flex;align-items:flex-start;gap:8px;margin-bottom:12px;}
+  .camp{flex:1;min-width:0;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1.45;overflow-wrap:anywhere;}
+  .camp small{display:block;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--soft);margin-top:2px;}
+  .pill{display:inline-flex;align-items:center;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap;}
+  .pill.on{background:var(--green-bg);color:var(--green);}
+  .pill.off{background:#F3F4F6;color:#6B7280;}
+
+  /* the Google ad preview */
+  .ad{font-family:Arial,Helvetica,sans-serif;min-width:0;}
+  .ad + .ad{margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);}
+  .spon{font-size:12px;font-weight:700;color:var(--g-ink);margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .spon .ag{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;font-size:11px;font-weight:700;color:var(--muted);}
+  .site{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--g-ink);line-height:1.3;min-width:0;}
+  .fav{width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid #DADCE0;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:var(--g-soft);flex:none;}
+  .fav img{display:block;width:18px;height:18px;object-fit:contain;}
+  .site b{display:block;font-weight:400;}
+  .site .dp{display:block;font-size:12px;color:var(--g-soft);overflow-wrap:anywhere;}
+  .h{font-size:19px;line-height:1.3;color:var(--g-blue);margin:8px 0 4px;overflow-wrap:anywhere;}
+  .d{font-size:13.5px;line-height:1.5;color:var(--g-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .lbl{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0;}
+  .chip{display:inline-flex;justify-content:center;min-width:62px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;font-size:10.5px;font-weight:800;letter-spacing:.02em;border-radius:6px;padding:2px 7px;white-space:nowrap;flex:none;}
+  .chip.main{background:var(--purple);color:#fff;}
+  .chip.slk{background:var(--dim);color:#4C1FD1;border:1px solid #DCD2FD;}
+  .url{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;font-size:12.5px;font-weight:700;color:var(--purple);text-decoration:none;overflow-wrap:anywhere;word-break:break-word;min-width:0;}
+  .url:hover{text-decoration:underline;}
+  .sls{margin-top:12px;border-top:1px solid var(--line);}
+  .sl{padding:9px 0 9px 14px;border-bottom:1px solid var(--line);font-family:Arial,Helvetica,sans-serif;}
+  .slt{font-size:15px;color:var(--g-blue);line-height:1.3;}
+  .sld{font-size:12.5px;color:var(--g-soft);line-height:1.4;margin-top:2px;}
+  .sl .lbl{margin-top:4px;}
+  .slh{display:flex;align-items:baseline;gap:8px;}
+  .slh .slt{flex:1;min-width:0;}
+  .sl .lvl{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;}
+  .lbl .chip{align-self:flex-start;margin-top:1px;}
+
+  /* every headline / description */
+  details.all{margin-top:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;}
+  details.all summary{font-size:12px;font-weight:700;color:var(--soft);cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:5px;}
+  details.all summary::-webkit-details-marker{display:none;}
+  details.all summary::before{content:'+';font-weight:800;color:var(--purple);}
+  details.all[open] summary::before{content:'\2212';}
+  details.all summary:hover{color:var(--purple);}
+  .lists{margin-top:8px;background:#FAFAFD;border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
+  .lists h4{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 4px;}
+  .lists h4 + ol{margin-bottom:10px;}
+  .lists ol{padding-left:22px;font-size:12.5px;line-height:1.55;color:var(--ink);}
+  .lists ol:last-child{margin-bottom:0;}
+
+  /* paused ad group: muted */
+  .ad.paused .h,.ad.paused .slt{color:#8E8AB8;}
+  .ad.paused .d,.ad.paused .site{color:#A3A3A3;}
+  .ad.paused .chip.main{background:#C9C9D6;}
+  .ad.paused .url{color:#9F93C9;}
+
+  .foot{font-size:11.5px;color:var(--muted);margin-top:14px;line-height:1.6;}
+  @media(max-width:600px){
+    .wrap{padding:12px 12px 50px;}
+    .search{max-width:none;flex-basis:100%;}
+    .count{margin-left:0;width:100%;text-align:left;}
+    .card{padding:13px 13px 14px;}
+    .h{font-size:17.5px;}
+    .sl{padding-left:8px;}
+  }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="brand"><img class="logo-icon" src="brand/logo-shield.png" alt="CPR Syndicate"><h1>Landing Pages</h1></div></header>
+<div class="wrap">
+  <div class="bar">
+    <input type="search" class="search" id="q" placeholder="Search campaign, headline, sitelink or URL" aria-label="Search landing pages">
+    <span class="count" id="count"></span>
+  </div>
+  <div id="grid"></div>
+  <div class="foot" id="foot"></div>
+</div>
+<script>
+if(new URLSearchParams(location.search).get('embed'))document.body.classList.add('embed');
+
+/* LP_DATA: Google Ads snapshot (read only, nothing in Google Ads was changed). */
+const LP_DATA = {
+  "snapshotDate": "2026-12-19",
+  "source": "Google Ads account 246-799-6168 (CPR Syndicate), read live on 2026-12-19 from each campaign's Ads list, the ad editor (read only, nothing saved) and the Assets table (sitelink Final URLs from their hover cards). Removed sitelinks left out. Statuses as shown that day.",
+  "campaigns": [
+    {
+      "name": "BLS Certification - NY",
+      "id": "23988387118",
+      "status": "Enabled",
+      "servingStatus": "Eligible (Learning)",
+      "dailyBudget": 17,
+      "ads": [
+        {
+          "adGroup": "Ad group 1",
+          "status": "Eligible",
+          "finalUrl": "https://cprsyndicate.com/pages/ads/bls-manhattan",
+          "displayPath": "cprsyndicate.com/bls/certification",
+          "headlines": [
+            "$125 AHA BLS Certification",
+            "Includes Course Materials",
+            "Get BLS Certified for $125",
+            "American Heart Association BLS",
+            "Fast & Easy BLS Certification",
+            "Same-Day AHA eCard",
+            "For Healthcare Providers",
+            "AHA BLS Renewal Available",
+            "NYC BLS Certification",
+            "Book Your BLS Class Now",
+            "Classes 7 Days a Week",
+            "Done in Under 75 Minutes",
+            "Official AHA Training Site",
+            "In Midtown Manhattan",
+            "Nights & Weekends Available"
+          ],
+          "descriptions": [
+            "Same-day AHA BLS eCard. Fast, easy classes in NYC. Book today.",
+            "Get BLS Certified Today. AHA Approved Classes for Healthcare Providers in NYC.",
+            "Official AHA BLS Provider course. $125 includes the online course. Same-day eCard."
+          ]
+        }
+      ],
+      "sitelinks": [
+        {
+          "text": "BLS Renewal $125",
+          "d1": "Course materials included",
+          "d2": "Same-day AHA eCard",
+          "url": "https://cprsyndicate.com/pages/ads/bls-renewal-manhattan",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "HeartCode Skill Check $89",
+          "d1": "Online course not included",
+          "d2": "Add it at checkout",
+          "url": "https://cprsyndicate.com/pages/ads/bls-heartcode-manhattan",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "200+ Google Reviews",
+          "d1": "4.7-star average on Google",
+          "d2": "See what students say",
+          "url": "https://cprsyndicate.com/pages/ads/bls-manhattan#reviews",
+          "level": "Campaign",
+          "status": "Eligible"
+        }
+      ]
+    },
+    {
+      "name": "SYN | CPRWC BLS Instructor | Search | 25mi | 2026-11",
+      "id": "24542152078",
+      "status": "Enabled",
+      "servingStatus": "Eligible (Limited)",
+      "dailyBudget": 25,
+      "ads": [
+        {
+          "adGroup": "BLS Instructor",
+          "status": "Eligible",
+          "finalUrl": "https://cprwestcovina.com/become-an-instructor",
+          "displayPath": "cprwestcovina.com/bls-instructor/aha-course",
+          "headlines": [
+            "$600 BLS Instructor Course",
+            "AHA BLS Instructor Course",
+            "Become a BLS Instructor",
+            "Business Setup Packages",
+            "End of Year Special: $600",
+            "Special Ends December 31",
+            "BLS Instructor Certification",
+            "Saturdays, 12 to 4 PM",
+            "AHA Aligned Training Site",
+            "West Covina, CA Training Site",
+            "Get Your AHA Instructor Card",
+            "Manual and Materials Included",
+            "Monitored First Class Included",
+            "Teach Under Our AHA Center",
+            "Rated 4.9 From 355+ Reviews"
+          ],
+          "descriptions": [
+            "AHA BLS Instructor Course in West Covina. Saturdays 12 to 4 PM. Book your spot online.",
+            "Certify $600: instructor card, manual, Training Center alignment and a monitored class.",
+            "End of Year Special through Dec 31: Certify $600, Launch $2,800, Scale $5,000.",
+            "Launch $2,800 adds your website, booking calendar, equipment, LLC and mentorship."
+          ]
+        },
+        {
+          "adGroup": "BLS Instructor",
+          "status": "Eligible",
+          "finalUrl": "https://cprwestcovina.com/become-an-instructor",
+          "displayPath": "cprwestcovina.com/bls-instructor/become",
+          "headlines": [
+            "$600 BLS Instructor Course",
+            "AHA BLS Instructor Course",
+            "Teach AHA BLS Classes",
+            "How to Become a BLS Instructor",
+            "12 Months of Mentorship",
+            "End of Year Special: $600",
+            "Become a BLS Instructor",
+            "Start Teaching in 4 Steps",
+            "Saturdays, 12 to 4 PM",
+            "AHA Aligned Training Site",
+            "BLS Instructor Training",
+            "Monitored First Class Included",
+            "Teach Under Our AHA Center",
+            "Special Ends December 31",
+            "Start Your Own CPR Business"
+          ],
+          "descriptions": [
+            "Take our Saturday AHA BLS Instructor Course in West Covina, then start teaching.",
+            "Teach a monitored class, get aligned with our Training Center, then start teaching.",
+            "End of Year Special through Dec 31: Certify $600, Launch $2,800, Scale $5,000.",
+            "Not sure where to start? Reach out and we will walk you through every step."
+          ]
+        },
+        {
+          "adGroup": "CPR Instructor",
+          "status": "Not eligible: Ad group paused",
+          "finalUrl": "https://cprwestcovina.com/become-an-instructor",
+          "displayPath": "cprwestcovina.com/cpr-instructor/course",
+          "headlines": [
+            "CPR Instructor Course",
+            "$600 CPR Instructor Course",
+            "Become a CPR Instructor",
+            "CPR Instructor Classes",
+            "CPR Instructor Certification",
+            "AHA BLS Instructor Course",
+            "Learn to Teach CPR Classes",
+            "Saturdays, 12 to 4 PM",
+            "West Covina, CA Training Site",
+            "Get Your AHA Instructor Card",
+            "Manual and Materials Included",
+            "Monitored First Class Included",
+            "Teach Under Our AHA Center",
+            "Rated 4.9 From 380+ Reviews",
+            "AHA Aligned Training Site"
+          ],
+          "descriptions": [
+            "AHA BLS Instructor Course in West Covina. Saturdays 12 to 4 PM. Book your spot online.",
+            "Learn to teach CPR. $600 covers the course, manual and your monitored first class.",
+            "Teach a monitored class, get aligned with our Training Center, then start teaching.",
+            "The one requirement is a current AHA BLS Provider card. You don't need to be a nurse."
+          ]
+        }
+      ],
+      "sitelinks": [
+        {
+          "text": "BLS Instructor: $600",
+          "d1": "AHA BLS Instructor certification",
+          "d2": "Teach under our Training Center",
+          "url": "https://cprwestcovina.com/become-an-instructor?package=certify#book",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "Launch Package: $2,800",
+          "d1": "Website, booking, equipment, LLC",
+          "d2": "12 months of 1-on-1 mentorship",
+          "url": "https://cprwestcovina.com/become-an-instructor?package=launch#book",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "Scale Package: $5,000",
+          "d1": "Launch plus our ops software",
+          "d2": "One time price",
+          "url": "https://cprwestcovina.com/become-an-instructor?package=scale#book",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "Compare All 3 Packages",
+          "d1": "Certify, Launch and Scale",
+          "d2": "Side by side on one page",
+          "url": "https://cprwestcovina.com/become-an-instructor#packages",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "How It Works",
+          "d1": "Four steps to start teaching",
+          "d2": "From course to first class",
+          "url": "https://cprwestcovina.com/become-an-instructor",
+          "level": "Campaign",
+          "status": "Eligible"
+        }
+      ]
+    },
+    {
+      "name": "BLS Certification - Rancho Cucamonga",
+      "id": "24617143902",
+      "status": "Enabled",
+      "servingStatus": "Eligible (Limited)",
+      "dailyBudget": 20,
+      "ads": [
+        {
+          "adGroup": "BLS Certification",
+          "status": "Eligible",
+          "finalUrl": "https://cprranchocucamonga.com/aha-bls-certification-in-rancho-cucamonga",
+          "displayPath": "cprranchocucamonga.com/bls/certification",
+          "headlines": [
+            "$89 AHA BLS Certification",
+            "$89 In Person BLS Class",
+            "Get BLS Certified for $89",
+            "Get Certified in 2 Hours",
+            "Same-Day AHA eCard",
+            "For Healthcare Providers",
+            "Classes in Rancho Cucamonga",
+            "AHA Renewals Available",
+            "Nights & Weekends Available",
+            "Book Your Class Online",
+            "Classes 7 Days a Week",
+            "Official AHA Training Site",
+            "Civic Center Dr Classroom",
+            "Walk Out Certified Same Day",
+            "Taught by Real Instructors"
+          ],
+          "descriptions": [
+            "Same-day AHA BLS eCard. Fast, easy classes in Rancho Cucamonga. Book today.",
+            "Get BLS Certified Today. AHA Approved Classes for Healthcare Providers in Rancho Cucamonga",
+            "Official AHA BLS Provider course. Finish in about 2 hours with a same-day eCard.",
+            "Hands-on CPR & AED at our Civic Center Dr classroom. New certs & renewals welcome."
+          ]
+        }
+      ],
+      "sitelinks": [
+        {
+          "text": "Same-Day BLS eCard",
+          "d1": "Certified in about 2 hours",
+          "d2": "AHA eCard sent same day",
+          "url": "https://cprranchocucamonga.com/aha-bls-certification-in-rancho-cucamonga#book-bottom",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "Book Your BLS Class",
+          "d1": "Reserve your seat in minutes",
+          "d2": "Same-day AHA certification",
+          "url": "https://cprranchocucamonga.com/aha-bls-certification-in-rancho-cucamonga#book",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "BLS Renewal Class",
+          "d1": "Recert your expiring card",
+          "d2": "Fast same-day renewal",
+          "url": "https://cprranchocucamonga.com/bls-renewal-rancho-cucamonga",
+          "level": "Campaign",
+          "status": "Eligible"
+        }
+      ]
+    },
+    {
+      "name": "PALS Certification - Rancho Cucamonga",
+      "id": "24628174738",
+      "status": "Enabled",
+      "servingStatus": "Eligible (Limited)",
+      "dailyBudget": 10,
+      "ads": [
+        {
+          "adGroup": "PALS Certification",
+          "status": "Eligible",
+          "finalUrl": "https://cprranchocucamonga.com/pals-certification-rancho-cucamonga",
+          "displayPath": "cprranchocucamonga.com/pals/ranchocucamonga",
+          "headlines": [
+            "Add ACLS, Both for $275",
+            "PALS Certification, $145",
+            "$145 AHA PALS Certification",
+            "Civic Center Dr Classroom",
+            "Employer-Accepted AHA Card",
+            "Same Day e-Card",
+            "AHA Requires In-Person Skills",
+            "Same-Day Official AHA eCard",
+            "Classes Sun & Tue at 4 PM",
+            "For ER, Peds & NICU Staff",
+            "Hands-On Pediatric Scenarios",
+            "Get PALS Certified in One Day",
+            "PALS Certification Near You",
+            "AHA PALS in Rancho Cucamonga",
+            "Finish PALS in One Day"
+          ],
+          "descriptions": [
+            "In-person AHA PALS for $145 at our Rancho Cucamonga training site. Reserve a spot today.",
+            "AHA cards require a hands-on skills check. Online-only certs don't qualify.",
+            "PALS classes run Sundays and Tuesdays at 4 PM at our Civic Center Dr classroom.",
+            "Skip online-only certs employers may reject. Get an in-person AHA PALS eCard, same day."
+          ]
+        }
+      ],
+      "sitelinks": [
+        {
+          "text": "PALS + ACLS ($275)",
+          "d1": "If your BLS is already current",
+          "d2": "Two same-day AHA eCards",
+          "url": "https://cprranchocucamonga.com/acls-pals-rancho-cucamonga",
+          "level": "Ad group",
+          "status": "Eligible",
+          "adGroup": "PALS Certification"
+        },
+        {
+          "text": "PALS + BLS ($225)",
+          "d1": "Both certs in one day",
+          "d2": "Two same-day AHA eCards",
+          "url": "https://cprranchocucamonga.com/pals-bls-rancho-cucamonga",
+          "level": "Ad group",
+          "status": "Eligible",
+          "adGroup": "PALS Certification"
+        },
+        {
+          "text": "PALS Renewal ($135)",
+          "d1": "Renew your expiring PALS card",
+          "d2": "Same-day eCard, Sun & Tue 4PM",
+          "url": "https://cprranchocucamonga.com/pals-renewal-rancho-cucamonga",
+          "level": "Ad group",
+          "status": "Eligible",
+          "adGroup": "PALS Certification"
+        },
+        {
+          "text": "PALS + ACLS + BLS ($320)",
+          "d1": "All three cards in one day",
+          "d2": "Three same-day AHA eCards",
+          "url": "https://cprranchocucamonga.com/acls-pals-bls-rancho-cucamonga",
+          "level": "Ad group",
+          "status": "Eligible",
+          "adGroup": "PALS Certification"
+        }
+      ]
+    },
+    {
+      "name": "ACLS Certification - Rancho Cucamonga",
+      "id": "24628175425",
+      "status": "Enabled",
+      "servingStatus": "Eligible (Limited)",
+      "dailyBudget": 20,
+      "ads": [
+        {
+          "adGroup": "Ad group 1",
+          "status": "Eligible",
+          "finalUrl": "https://cprranchocucamonga.com/acls-certification-rancho-cucamonga",
+          "displayPath": "cprranchocucamonga.com/acls/ranchocucamonga",
+          "headlines": [
+            "$145 AHA ACLS Certification",
+            "ACLS Certification, $145",
+            "Add PALS, Both for $275",
+            "Civic Center Dr Classroom",
+            "AHA ACLS in Rancho Cucamonga",
+            "Finish ACLS in One Day",
+            "Employer-Accepted AHA Card",
+            "Same Day e-Card",
+            "Hands-On Megacode Practice",
+            "AHA Requires In-Person Skills",
+            "Same-Day Official AHA eCard",
+            "Classes Sun & Tue at 4 PM",
+            "ACLS Certification Near You",
+            "Get ACLS Certified in One Day",
+            "For Nurses & Paramedics"
+          ],
+          "descriptions": [
+            "In-person AHA ACLS for $145 at our Rancho Cucamonga training site. Reserve a spot today.",
+            "AHA cards require a hands-on skills check. Online-only certs don't qualify.",
+            "Skip online-only certs employers may reject. Get an in-person AHA ACLS eCard, same day.",
+            "ACLS classes run Sundays and Tuesdays at 4 PM at our Civic Center Dr classroom."
+          ]
+        }
+      ],
+      "sitelinks": [
+        {
+          "text": "ACLS + BLS ($225)",
+          "d1": "Both certs in one day",
+          "d2": "Two same-day AHA eCards",
+          "url": "https://cprranchocucamonga.com/acls-bls-rancho-cucamonga",
+          "level": "Ad group",
+          "status": "Eligible",
+          "adGroup": "Ad group 1"
+        },
+        {
+          "text": "ACLS + PALS ($275)",
+          "d1": "If your BLS is already current",
+          "d2": "Two same-day AHA eCards",
+          "url": "https://cprranchocucamonga.com/acls-pals-rancho-cucamonga",
+          "level": "Ad group",
+          "status": "Eligible",
+          "adGroup": "Ad group 1"
+        },
+        {
+          "text": "ACLS Renewal ($135)",
+          "d1": "Renew your expiring ACLS card",
+          "d2": "Same-day eCard, Sun & Tue 4PM",
+          "url": "https://cprranchocucamonga.com/acls-renewal-rancho-cucamonga",
+          "level": "Ad group",
+          "status": "Eligible",
+          "adGroup": "Ad group 1"
+        },
+        {
+          "text": "ACLS + PALS + BLS ($320)",
+          "d1": "Add BLS for $45, normally $89",
+          "d2": "Three same-day AHA eCards",
+          "url": "https://cprranchocucamonga.com/acls-pals-bls-rancho-cucamonga",
+          "level": "Ad group",
+          "status": "Eligible",
+          "adGroup": "Ad group 1"
+        }
+      ]
+    },
+    {
+      "name": "BLS Certification - SF",
+      "id": "24646560475",
+      "status": "Enabled",
+      "servingStatus": "Eligible (Learning)",
+      "dailyBudget": 17,
+      "ads": [
+        {
+          "adGroup": "Ad group 1",
+          "status": "Eligible",
+          "finalUrl": "https://cprsyndicate.com/pages/ads/bls-san-francisco",
+          "displayPath": "cprsyndicate.com/bls/certification",
+          "headlines": [
+            "$125 AHA BLS Certification",
+            "Includes Course Materials",
+            "Get BLS Certified for $125",
+            "American Heart Association BLS",
+            "Fast & Easy BLS Certification",
+            "Same-Day AHA eCard",
+            "For Healthcare Providers",
+            "AHA BLS Renewal Available",
+            "SF BLS Certification",
+            "Book Your BLS Class Now",
+            "Classes 7 Days a Week",
+            "Done in Under 75 Minutes",
+            "Official AHA Training Site",
+            "In SoMa, San Francisco",
+            "Nights & Weekends Available"
+          ],
+          "descriptions": [
+            "Same-day AHA BLS eCard. Fast, easy classes in San Francisco. Book today.",
+            "Get BLS Certified Today. AHA Approved Classes for Healthcare Providers in San Francisco.",
+            "Official AHA BLS Provider course. $125 includes the online course. Same-day eCard."
+          ]
+        }
+      ],
+      "sitelinks": [
+        {
+          "text": "BLS Renewal $125",
+          "d1": "Course materials included",
+          "d2": "Same-day AHA eCard",
+          "url": "https://cprsyndicate.com/pages/ads/bls-renewal-san-francisco",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "HeartCode Skill Check $89",
+          "d1": "Online course not included",
+          "d2": "Add it at checkout",
+          "url": "https://cprsyndicate.com/pages/ads/bls-heartcode-san-francisco",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "200+ Google Reviews",
+          "d1": "4.7-star average on Google",
+          "d2": "See what students say",
+          "url": "https://cprsyndicate.com/pages/ads/bls-san-francisco#reviews",
+          "level": "Campaign",
+          "status": "Eligible"
+        }
+      ]
+    },
+    {
+      "name": "BLS Certification - Philadelphia",
+      "id": "24650291252",
+      "status": "Enabled",
+      "servingStatus": "Eligible (Learning)",
+      "dailyBudget": 17,
+      "ads": [
+        {
+          "adGroup": "Ad group 1",
+          "status": "Eligible",
+          "finalUrl": "https://cprsyndicate.com/pages/ads/bls-philadelphia",
+          "displayPath": "cprsyndicate.com/bls/certification",
+          "headlines": [
+            "$125 AHA BLS Certification",
+            "Includes Course Materials",
+            "Get BLS Certified for $125",
+            "American Heart Association BLS",
+            "Fast & Easy BLS Certification",
+            "Same-Day AHA eCard",
+            "For Healthcare Providers",
+            "AHA BLS Renewal Available",
+            "Philadelphia BLS Certification",
+            "Book Your BLS Class Now",
+            "Classes 7 Days a Week",
+            "Done in Under 75 Minutes",
+            "Official AHA Training Site",
+            "In Center City, Philadelphia",
+            "Nights & Weekends Available"
+          ],
+          "descriptions": [
+            "Same-day AHA BLS eCard. Fast, easy classes in Philadelphia. Book today.",
+            "Get BLS Certified Today. AHA Approved Classes for Healthcare Providers in Philadelphia.",
+            "Official AHA BLS Provider course. $125 includes the online course. Same-day eCard."
+          ]
+        }
+      ],
+      "sitelinks": [
+        {
+          "text": "BLS Renewal $125",
+          "d1": "Course materials included",
+          "d2": "Same-day AHA eCard",
+          "url": "https://cprsyndicate.com/pages/ads/bls-renewal-philadelphia",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "HeartCode Skill Check $89",
+          "d1": "Online course not included",
+          "d2": "Add it at checkout",
+          "url": "https://cprsyndicate.com/pages/ads/bls-heartcode-philadelphia",
+          "level": "Campaign",
+          "status": "Eligible"
+        },
+        {
+          "text": "200+ Google Reviews",
+          "d1": "4.7-star average on Google",
+          "d2": "See what students say",
+          "url": "https://cprsyndicate.com/pages/ads/bls-philadelphia#reviews",
+          "level": "Campaign",
+          "status": "Eligible"
+        }
+      ]
+    }
+  ]
+};
+
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const niceDate=d=>{const p=String(d).split('-');return MON[+p[1]-1]+' '+(+p[2])+', '+p[0];};
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}};
+// The URL as a short path: the domain once, then the page (and its #section or ?option).
+function shortUrl(u){try{const x=new URL(u);const p=(x.pathname==='/'?'':x.pathname)+x.search+x.hash;return x.hostname.replace(/^www\./,'')+p;}catch(e){return u;}}
+const urlLink=u=>'<a class="url" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="'+esc(u)+'">'+esc(shortUrl(u))+'</a>';
+const isOff=s=>/paused|not eligible|removed/i.test(s||'');
+function fav(domain){
+  if(/cprsyndicate\.com$/.test(domain)) return '<span class="fav"><img src="brand/favicon-32.png" alt="" width="18" height="18"></span>';
+  return '<span class="fav" aria-hidden="true">'+esc(domain.charAt(0).toUpperCase())+'</span>';
+}
+
+function adBlock(c,a,showAg){
+  const dom=host(a.finalUrl), off=isOff(a.status);
+  return '<div class="ad'+(off?' paused':'')+'">'+
+    '<div class="spon">Sponsored'+(showAg?'<span class="ag">Ad group: '+esc(a.adGroup)+'</span>':'')+
+      (off?'<span class="pill off">'+esc(a.status)+'</span>':'')+'</div>'+
+    '<div class="site">'+fav(dom)+'<span style="min-width:0"><b>'+esc(dom)+'</b><span class="dp">'+esc(a.displayPath)+'</span></span></div>'+
+    '<div class="h">'+esc(a.headlines.slice(0,3).join(' | '))+'</div>'+
+    '<div class="d">'+esc(a.descriptions.slice(0,2).join(' '))+'</div>'+
+    '<div class="lbl"><span class="chip main">Main URL</span>'+urlLink(a.finalUrl)+'</div>'+
+    '<details class="all"><summary>All '+a.headlines.length+' headlines and '+a.descriptions.length+' descriptions</summary><div class="lists">'+
+      '<h4>Headlines</h4><ol>'+a.headlines.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ol>'+
+      '<h4>Descriptions</h4><ol>'+a.descriptions.map(d=>'<li>'+esc(d)+'</li>').join('')+'</ol>'+
+    '</div></details>'+
+  '</div>';
+}
+function slBlock(s){
+  const lvl=s.level==='Ad group'&&s.adGroup?'Ad group: '+s.adGroup:s.level;
+  return '<div class="sl"><div class="slh"><div class="slt">'+esc(s.text)+'</div><span class="lvl">'+esc(lvl)+'</span></div>'+
+    ((s.d1||s.d2)?'<div class="sld">'+esc([s.d1,s.d2].filter(Boolean).join(' · '))+'</div>':'')+
+    '<div class="lbl"><span class="chip slk">Sitelink</span>'+urlLink(s.url)+'</div></div>';
+}
+// Search text for a campaign: its name, every ad's copy and URL, every sitelink and URL.
+function hay(c){
+  return [c.name].concat(c.ads.map(a=>[a.adGroup,a.finalUrl,a.displayPath].concat(a.headlines,a.descriptions).join(' ')),
+    c.sitelinks.map(s=>[s.text,s.d1,s.d2,s.url].join(' '))).join(' ').toLowerCase();
+}
+function draw(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const shown=LP_DATA.campaigns.filter(c=>!q||hay(c).indexOf(q)!==-1);
+  const multi=c=>c.ads.length>1;
+  document.getElementById('grid').className=shown.length?'grid':'';
+  document.getElementById('grid').innerHTML=shown.length?shown.map(c=>{
+    const ads=c.ads.slice().sort((a,b)=>isOff(a.status)-isOff(b.status));   // live ads first
+    const on=!/paused|removed/i.test(c.status);
+    return '<div class="card"><div class="ch"><div class="camp">'+esc(c.name)+
+        '<small>$'+esc(c.dailyBudget)+'/day · '+c.ads.length+' ad'+(c.ads.length===1?'':'s')+' · '+c.sitelinks.length+' sitelink'+(c.sitelinks.length===1?'':'s')+'</small></div>'+
+        '<span class="pill '+(on?'on':'off')+'" title="'+esc(c.servingStatus||'')+'">'+esc(c.status)+'</span></div>'+
+      ads.map(a=>adBlock(c,a,multi(c))).join('')+
+      (c.sitelinks.length?'<div class="sls">'+c.sitelinks.map(slBlock).join('')+'</div>':'')+
+    '</div>';
+  }).join(''):'<div class="msg">Nothing matches that search.</div>';
+  const nAds=shown.reduce((n,c)=>n+c.ads.length,0), nSl=shown.reduce((n,c)=>n+c.sitelinks.length,0);
+  document.getElementById('count').innerHTML='<b>'+shown.length+'</b> campaign'+(shown.length===1?'':'s')+' · <b>'+nAds+'</b> ads · <b>'+nSl+'</b> sitelinks';
+}
+document.getElementById('q').addEventListener('input',draw);
+document.getElementById('foot').textContent='Snapshot of '+niceDate(LP_DATA.snapshotDate)+'. '+LP_DATA.source;
+draw();
+
+// Owner only, like the Google Ads tab: someone signed in as staff who opens this page directly sees a note instead.
+(async function(){
+  if(!window.SYN_ON_VERCEL) return;
+  try{
+    const r=await fetch('/api/auth?a=me',{headers:{authorization:'Bearer session'}});
+    if(!r.ok) return;
+    const me=await r.json();
+    if(me&&me.role&&me.role!=='owner'){
+      document.querySelector('.bar').style.display='none'; document.getElementById('foot').textContent='';
+      document.getElementById('grid').className=''; document.getElementById('grid').innerHTML='<div class="msg">Landing Pages are for the owner only.</div>';
+    }
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

@@ -197,6 +197,7 @@
   <button class="nav-item" data-view="analytics"><span class="icon"><img src="icons/analytics.png" alt=""></span> Analytics</button>
   <span class="nav-label">Growth</span>
   <button class="nav-item owner-only" data-view="ads"><span class="icon"><img src="icons/ads.png" alt=""></span> Google Ads</button>
+  <button class="nav-item owner-only" data-view="landingpages"><span class="icon"><img src="icons/landingpages.png" alt=""></span> Landing Pages</button>
   <button class="nav-item" data-view="coldemail"><span class="icon"><img src="icons/coldemail.png" alt=""></span> Cold Email</button>
   <button class="nav-item" data-view="tools"><span class="icon"><img src="icons/tools.png" alt=""></span> Tools</button>
   <span class="nav-label">System</span>
@@ -262,6 +263,11 @@
     <!-- ============ GOOGLE ADS (every campaign, date filter like Google Ads, owner 2026-12-18) ============ -->
     <section class="view" id="view-ads" style="margin:-22px -26px -40px;">
       <iframe data-src="ads.html?embed=1" title="Google Ads" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
+    </section>
+
+    <!-- ============ LANDING PAGES (every campaign's ad and sitelinks as Google shows them, owner 2026-12-19) ============ -->
+    <section class="view" id="view-landingpages" style="margin:-22px -26px -40px;">
+      <iframe data-src="landingpages.html?embed=1" title="Landing Pages" style="width:100%;height:calc(100vh - 64px);border:0;display:block;"></iframe>
     </section>
 
     <!-- ============ COLD EMAIL (outreach pipeline health + daily numbers, owner 2026-12-14) ============ -->
@@ -395,6 +401,7 @@ const titles = {
   renewals:['Renewals','Every student by renewal date, plus the expired-email queue'],
   analytics:['Analytics','Bookings by course, location, day and hour'],
   ads:['Google Ads','Every campaign: cost, conversions, CPC, cost per conversion, clicks and ROAS'],
+  landingpages:['Landing Pages','Every campaign\'s ad and sitelinks as Google shows them, with each URL'],
   coldemail:['Cold Email','Is the cold email running, and what it did each day'],
   tools:['Tools','Every Syndicate app, one click away'],
   automations:['Automations','Every automatic job, and whether it ran on time'],
@@ -408,7 +415,7 @@ const titles = {
 };
 const TOOL_VIEWS = ['atlas','compliance','disputes','courselinks'];
 // header tile per page (pages opened from Tools use the Tools icon)
-const PAGE_ICON = { today:'today', schedule:'calendar', students:'students', group:'group', leads:'leads', renewals:'renewals', analytics:'analytics', ads:'ads', coldemail:'coldemail', tools:'tools', automations:'automations', sop:'sop', team:'team' };
+const PAGE_ICON = { today:'today', schedule:'calendar', students:'students', group:'group', leads:'leads', renewals:'renewals', analytics:'analytics', ads:'ads', landingpages:'landingpages', coldemail:'coldemail', tools:'tools', automations:'automations', sop:'sop', team:'team' };
 function showView(v){
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
   const sec = document.getElementById('view-'+v); if(!sec) return;
