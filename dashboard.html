@@ -73,7 +73,7 @@
   .tools-group { margin-bottom: 32px; }
   .tools-group h2 { margin-bottom: 12px; font-size: var(--fs-h3); }
   .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--gap); }
-  .tool-card { display: flex; flex-direction: column; width: 100%; padding: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--card); color: var(--ink); font-size: var(--fs); text-align: left; text-decoration: none; cursor: pointer; transition: border-color .12s, box-shadow .12s; }
+  .tool-card { display: flex; flex-direction: column; width: 100%; padding: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--card); color: var(--ink); font-size: var(--fs); line-height: 1.45; text-align: left; text-decoration: none; cursor: pointer; transition: border-color .12s, box-shadow .12s; }
   .tool-card:hover { border-color: var(--purple); box-shadow: 0 6px 18px -10px rgba(27,27,46,.35); }
   .tool-ico { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-bottom: 12px; border-radius: 12px; background: var(--purple-dim); }
   .tool-ico img { width: 26px; height: 26px; display: block; }   /* Ideogram icons, owner "ship the tools icons" 2026-12-13 */
@@ -141,6 +141,8 @@
     .tool-card { display: grid; grid-template-columns: 44px minmax(0,1fr); column-gap: 14px; padding: 14px; }
     .tool-ico { grid-row: 1 / 4; margin: 0; } .tool-desc { margin-top: 2px; } .tool-url { margin: 0; padding-top: 4px; }
   }
+  /* the narrowest phones: the longest tab names still fit in two columns */
+  @media (max-width: 380px) { .side-nav { gap: 4px 0; padding: 12px 8px; } .side-nav .nav-item { gap: 8px; padding: 0 6px; font-size: 14.5px; } }
   /* a phone held sideways: one slim line above and one below, the page gets the rest */
   @media (max-width: 900px) and (max-height: 500px) {
     .topbar { min-height: 48px; padding-block: 2px; }
@@ -422,7 +424,9 @@ function moreSheet(open){
   side.classList.toggle('open', open); document.getElementById('sheet-back').classList.toggle('open', open); more.setAttribute('aria-expanded', String(open));
   if(was && !open && side.contains(document.activeElement)) more.focus();
 }
-document.querySelectorAll('.tab-item[data-tab]').forEach(b => b.addEventListener('click', () => { setNav(b.dataset.tab); showView(b.dataset.tab); }));
+// phones: tap the open tab again and its page goes back to the top, where the search and the view buttons are
+function toTop(v){ const fr = document.querySelector('#view-'+v+' iframe'); try{ fr.contentWindow.scrollTo({ top:0, behavior:'smooth' }); }catch(e){} }
+document.querySelectorAll('.tab-item[data-tab]').forEach(b => b.addEventListener('click', () => { if(b.classList.contains('active')) toTop(b.dataset.tab); setNav(b.dataset.tab); showView(b.dataset.tab); }));
 document.getElementById('tab-more').addEventListener('click', () => moreSheet(!document.getElementById('sidebar').classList.contains('open')));
 document.getElementById('sheet-back').addEventListener('click', () => moreSheet(false));
 document.addEventListener('keydown', e => { if(e.key==='Escape') moreSheet(false); });
@@ -540,7 +544,7 @@ document.addEventListener('DOMContentLoaded', function(){
     <label class="for-seg">Role</label>
     <div class="am-seg" id="am-seg"><button type="button" data-role="staff" class="on">Staff</button><button type="button" data-role="admin">Admin</button></div>
     <div class="am-hint">Staff see everything except Analytics, referral payouts and the Team page. Admins see everything and can add people.</div>
-    <button type="submit" class="btn pri am-go" id="am-go">Add and send invite</button>
+    <button type="submit" class="btn pri am-go" id="am-go"><i class="i i-plus"></i>Add and send invite</button>
     <div class="am-msg" id="am-msg"></div>
   </form>
 </div>

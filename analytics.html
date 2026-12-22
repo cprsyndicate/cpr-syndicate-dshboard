@@ -15,7 +15,7 @@
   .banner.ok{padding:0;border-radius:0;color:var(--muted)} .banner.ok b{color:var(--ink)}
   .banner.warn{background:var(--amber-bg);color:var(--amber)} .banner.err{background:var(--red-bg);color:var(--red)}
   .banner .note{color:var(--amber)}
-  #banner:has(>.loading)~*{display:none}   /* first load: one spinner instead of empty cards */
+  #banner:has(>.loading)~*:not(#ec):not(#bwCard){display:none}   /* first load: one spinner instead of empty cards */
   .live{font-weight:600;color:var(--green)} .live::before{content:'';display:inline-block;width:8px;height:8px;margin:0 7px 1px 0;border-radius:50%;background:#16A34A}
 
   .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin-bottom:var(--gap)}
@@ -96,7 +96,7 @@
     .nav{gap:8px} .nav .navctl{flex:1 1 100%} .nav .segctl{width:100%;margin-left:0}
     .kpi .v{line-height:28px}
     .card{padding:16px}
-    .bar-row{grid-template-columns:104px minmax(0,1fr) 84px;gap:8px}
+    .bar-row{grid-template-columns:116px minmax(0,1fr) 84px;gap:8px;padding:3px 0} .bar-row .name{white-space:normal;line-height:1.25}
     .cols{gap:2px} .col .barv{width:78%} .col .clbl,.col .cval{font-size:12px}
     .bw-bar .field,.bw-bar .segctl{width:100%} .bw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     .ec{flex-direction:column;align-items:stretch;padding:16px} .ec .g{justify-content:space-between;padding:12px 0 0;border-left:0;border-top:1px solid var(--line)} .ec .g b{margin-right:auto}
@@ -128,7 +128,7 @@
   <form class="ec" id="ec" hidden novalidate>
     <h3>ACLS/PALS eCards<small id="ecSince"></small></h3>
     <div id="ecBody"></div>
-    <div class="e"><button class="btn" id="ecRec" type="button">Record</button><button class="btn pri" id="ecSave" type="submit">Add cards</button></div>
+    <div class="e"><button class="btn" id="ecRec" type="button">Record</button><button class="btn pri" id="ecSave" type="submit"><i class="i i-plus"></i>Add cards</button></div>
     <div class="er" id="ecErr" role="alert"></div>
   </form>
   <div class="grid2">
@@ -417,7 +417,7 @@ function ecSet(d){
       +'<div class="g"><b>PALS</b> <label for="ecSp">start at</label>'+ecBox('ecSp',8,'PALS cards to start with')+'</div>';
     ecEl('ecSave').textContent='Start'; ecEl('ecRec').hidden=true; return;
   }
-  ecEl('ecSave').textContent='Add cards'; ecEl('ecRec').hidden=false;
+  ecEl('ecSave').innerHTML='<i class="i i-plus"></i>Add cards'; ecEl('ecRec').hidden=false;
   ecEl('ecSince').textContent='Counting paid bookings since '+ecDay(d.startAt);
   if(!d.left){
     ecEl('ecBody').innerHTML='';

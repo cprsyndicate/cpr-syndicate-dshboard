@@ -63,7 +63,7 @@ async function load(){
   const rows = d.users.map(u => `<tr>
     <td><b>${esc(u.name || u.email)}</b><div class="sub">${esc(u.name ? u.email : '')}</div></td>
     <td><span class="tag ${u.active ? (u.role==='owner'?'p':'n') : 'n'}">${u.active ? (u.role==='owner'?'Admin':'Staff') : 'Removed'}</span></td>
-    <td class="sub">${u.active ? (u.hasPassword ? '<span class="tag g">Password set</span>' : `<span class="tag a">${u.invitedAt ? 'Invite not opened' : 'Not invited yet'}</span>`)+'<br>' : ''}${u.lastLoginAt ? 'Signed in '+esc(when(u.lastLoginAt)) : (u.invitedAt ? 'Invited '+esc(when(u.invitedAt)) : '')}${u.devices ? ', '+u.devices+' device'+(u.devices>1?'s':'') : ''}</td>
+    <td class="sub">${u.active ? (u.hasPassword ? '<span class="tag g">Password set</span>' : `<span class="tag a">${u.invitedAt ? 'Invite not opened' : 'Not invited yet'}</span>`)+'<br>' : ''}${u.lastLoginAt ? 'Signed in '+esc(when(u.lastLoginAt)) : (u.invitedAt ? 'Invited '+esc(when(u.invitedAt)) : '')}${u.devices ? ', <span style="white-space:nowrap">'+u.devices+' device'+(u.devices>1?'s':'')+'</span>' : ''}</td>
     <td><div class="btns">${u.active ? `${u.hasPassword ? `<button class="btn sm" data-reset="${esc(u.email)}">Send reset link</button>` : `<button class="btn sm" data-invite="${esc(u.email)}">${u.invitedAt?'Resend invite':'Send invite'}</button>`}
       ${u.devices ? `<button class="btn sm" data-out="${esc(u.email)}">Sign out everywhere</button>` : ''}
       ${u.email !== d.me ? `<button class="btn sm" data-role="${esc(u.email)}" data-to="${u.role==='owner'?'staff':'owner'}" data-name="${esc(u.name||'')}">Make ${u.role==='owner'?'staff':'admin'}</button><button class="btn sm red" data-remove="${esc(u.email)}" data-name="${esc(u.name||'')}" data-r="${u.role}">Remove</button>` : '<span class="sub">You</span>'}`
@@ -71,7 +71,7 @@ async function load(){
   document.getElementById('main').innerHTML = `
     <div class="card"><h2>Add team member</h2>
       <div class="row"><label>Email<input class="field" id="n_email" type="email" placeholder="name@example.com"></label><label>Name<input class="field" id="n_name" placeholder="First Last"></label>
-        <label>Role<select class="field" id="n_role"><option value="staff">Staff</option><option value="owner">Admin</option></select></label><button class="btn pri" id="n_add">Add and send invite</button></div>
+        <label>Role<select class="field" id="n_role"><option value="staff">Staff</option><option value="owner">Admin</option></select></label><button class="btn pri" id="n_add"><i class="i i-plus"></i>Add and send invite</button></div>
       <div class="note">They get an email with a link (good for 7 days) to set their password. After that they sign in with their email and password, and each device stays signed in for 90 days. Staff see everything except Analytics, the Team page and referral payouts. Admins see everything and can add people.</div>
       <div class="msg" id="n_msg"></div></div>
     <div class="card team"><h2>Team (${d.users.filter(u=>u.active).length})</h2><table><tr><th>Person</th><th>Role</th><th>Sign-in</th><th></th></tr>${rows}</table><div class="msg" id="t_msg"></div></div>

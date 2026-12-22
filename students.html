@@ -30,7 +30,7 @@
   #fcities{min-height:30px}
   .drange{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
   .drange label{font-size:var(--fs-sm);font-weight:600;color:var(--muted);min-width:0}
-  .drange input{display:block;width:100%;height:var(--ctl);margin-top:4px;padding:0 7px;letter-spacing:-.01em;border:1px solid var(--ctl-line);border-radius:var(--r-ctl);background:#fff;font-size:var(--fs-sm)}
+  .drange input{display:block;width:100%;height:var(--ctl);margin-top:4px;padding:0 7px;letter-spacing:-.01em;border:1px solid var(--ctl-line);border-radius:var(--r-ctl);background:#fff;color:var(--ink);font-size:var(--fs-sm)}
 
   .tablewrap{overflow:auto}
   .listhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border);color:var(--muted)}
@@ -145,6 +145,7 @@
   .drawer .acts #remindBtn,.drawer .acts button:last-of-type:nth-child(even),.drawer .acts a.btn:only-of-type{grid-column:span 6}
   .drawer .acts a.btn{grid-column:span 2}
   /* one gold at a time: while a panel is open below, its own button is the gold one */
+  #remindBox{scroll-margin:72px 0 16px}
   .drawer .acts:has(+ #remindBox > *) .btn.pri{border-color:var(--ctl-line);background:#fff;color:var(--ink);box-shadow:none}
   .remind{margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--bg)}
   .remind.ok{background:var(--purple-dim-2);box-shadow:inset 0 0 0 1px #D8CDFC}
@@ -210,10 +211,14 @@
   .duenow{color:var(--amber);font-weight:600}
   .err{margin-top:10px;color:var(--red);font-weight:600}
 
+  .listhead{scroll-margin-top:84px}
   /* frame widths: a 1440 screen gives this page 1204px, a 1280 screen 1044px */
+  @media(min-width:701px){#tGroups td:nth-child(1),#tGroups td:nth-child(6){white-space:nowrap} #tGroups td:nth-child(2){min-width:176px} #tGroups th,#tGroups td{padding-inline:12px} #tGroups th:first-child,#tGroups td:first-child{padding-left:16px} #tGroups th:last-child,#tGroups td:last-child{padding-right:16px}}
+  @media(min-width:701px) and (max-width:1250px){#tGroups :is(th,td):not(:first-child){padding-left:8px} #tGroups :is(th,td):not(:last-child){padding-right:8px}}
   @media(max-width:1250px){.sgrid th:nth-child(5),.sgrid td:nth-child(5){display:none} .sgrid th,.sgrid td{padding:10px 8px}}
   @media(max-width:1100px){.rp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   /* 13-inch laptops (the page is the window minus the 236px sidebar): narrower filters and two-line status tags, so an email stays on one line */
+  @media(min-width:901px) and (max-width:1140px){.drange{grid-template-columns:minmax(0,1fr)}}   /* below 901 the filters are full width again: From and To fit side by side */
   @media(max-width:1140px){.sgrid{grid-template-columns:216px minmax(0,1fr)} .sgrid th,.sgrid td{padding:10px 8px} .sgrid td:nth-child(2){min-width:104px} .sgrid td:nth-child(3){min-width:92px} .sgrid td:last-child{min-width:108px} .sgrid td:last-child .tag{border-radius:12px;white-space:normal}}
   @media(max-width:1000px){.gcard{grid-template-columns:minmax(0,1fr)} .gform .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:900px){
@@ -254,11 +259,13 @@
     .stack td,.sgrid .stack td{display:block;height:auto;min-width:0;max-width:none;padding:0;border:0;white-space:normal}
     .stack td:empty{display:none}
     .stack td.empty{flex:1 1 100%;padding:40px 0}
-    #tStudents td:nth-child(1){flex:1 1 60%} #tStudents td:nth-child(6){margin-left:auto;order:1;font-weight:600}
-    #tStudents tr::after{content:'';order:1;flex:0 0 100%}   /* name and amount on the first line, course and city always start the next one */
+    #tStudents td:nth-child(1){flex:1 1 60%} #tStudents td:nth-child(6){align-self:flex-start;min-width:98px;margin-left:auto;order:1;font-weight:600;text-align:right}
+    #tStudents tr::after{content:'';order:1;flex:0 0 100%}   /* three lines: name and amount, email and last activity, course and city and status */
     #tStudents td:nth-child(2),#tStudents td:nth-child(3),#tStudents td:nth-child(4){order:2;font-size:var(--fs-sm);color:var(--ink-2)}
     #tStudents td:nth-child(3)::before,#tGroups td:nth-child(5)::before{content:'· '} #tStudents td:nth-child(5){display:none}
-    #tStudents td:nth-child(4),#tStudents td:nth-child(7){order:3;flex:1 1 100%} #tStudents td:nth-child(4)::before{content:'Last activity: '}
+    #tStudents tr{position:relative;align-items:center;gap:4px 6px;padding:12px 16px} #tStudents td:nth-child(4){position:absolute;top:36px;right:16px}
+    #tStudents td:nth-child(7){order:3;margin-left:auto;text-align:right} #tStudents td:nth-child(7) .tag{margin:0 0 0 4px}
+    .searching .scoreboard{display:none}
     #tGroups td{font-size:var(--fs-sm);color:var(--ink-2)} #tGroups td:nth-child(1){color:var(--ink);font-weight:600} #tGroups td:nth-child(1) .sub{display:inline;margin-left:6px;font-weight:400}
     #tGroups td:nth-child(1),#tGroups td:nth-child(2),#tGroups td:nth-child(3),#tGroups td:nth-child(6),#tGroups td:nth-child(7){flex:1 1 100%} #tGroups td:nth-child(2){font-size:16px;color:var(--ink)}
     #tGroups td:nth-child(5):not(:empty)::after{content:' students'} #tGroups td:nth-child(6)::before{content:'Renewal reminder: '}
@@ -306,6 +313,7 @@ function addDays(d,n){ const x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDa
 async function load(fresh){
   if(VIEW==='group'){ // the Group Training tab only needs its own list, not all customers
     document.getElementById('content').innerHTML='<div class="loading">Loading group trainings.</div>';
+    document.getElementById('gAdd').disabled=true;
     await loadGroups(fresh);
     if(GROUP_ERR==='unauthorized'){ sessionStorage.removeItem('board_pass'); return gate('Wrong passcode'); }
     return render();
@@ -383,6 +391,7 @@ function tags(c){
   return h;
 }
 function renderStudents(){
+  document.body.classList.toggle('searching',!!q.trim());   // phones: the number tiles step aside while someone looks for a name
   const keepScroll=(document.querySelector('.fpanel')||{}).scrollTop||0;
   const list=sorted(filtered()); const pages=Math.max(1,Math.ceil(list.length/PER)); if(page>=pages) page=0;
   const rows=list.slice(page*PER,page*PER+PER);
@@ -458,7 +467,8 @@ function renderStudents(){
   document.getElementById('fsort').onchange=e=>{ FS.sort=e.target.value; page=0; fsSave(); render(); };
   document.getElementById('rows').onclick=e=>{const tr=e.target.closest('tr[data-i]'); if(tr) openCard(rows[+tr.dataset.i]);};
   const pv=document.getElementById('prev'), nx=document.getElementById('next');
-  pv.onclick=()=>{if(page>0){page--;render();}}; nx.onclick=()=>{if(page<pages-1){page++;render();}};
+  const turn=n=>{ page+=n; render(); document.querySelector('.listhead').scrollIntoView({block:'start'}); };   // a new page starts at its first name
+  pv.onclick=()=>{if(page>0) turn(-1);}; nx.onclick=()=>{if(page<pages-1) turn(1);};
 }
 function rowHtml(c,i){
   const last=(c.b||[])[0];
@@ -543,6 +553,8 @@ function openCard(c){
       <a class="btn" href="mailto:${esc(c.e)}">Email</a>${tel?`<a class="btn" href="tel:${esc(tel)}">Call</a><a class="btn" href="sms:${esc(tel)}">Text</a>`:''}
     </div><div id="remindBox"></div></div>`;
   document.getElementById('cardwrap').classList.add('open');
+  document.getElementById('drawer').scrollTop=0;   // the next student starts at the top
+  { const rb=document.getElementById('remindBox'); new MutationObserver(()=>{ if(rb.firstElementChild) rb.scrollIntoView({block:'nearest'}); }).observe(rb,{childList:true}); }   // the answer under the buttons comes into view
   document.getElementById('closeCard').onclick=closeCard;
   document.getElementById('remindBtn').onclick=()=>remindCheck(c);
   document.getElementById('bookBtn').onclick=()=>bookPanel(c);
@@ -686,7 +698,7 @@ function bookPanel(c){
       <select id="bkCourse" class="field" aria-label="Course"><option value="">Pick a course</option>${BOOKING.courses.map(k=>`<option value="${esc(k.id)}"${k.id===defCid?' selected':''}>${esc(k.name)}</option>`).join('')}</select>
     </div>
     <div class="hint">${isOlderOnly(c)?'Their email is filled in (the older list has no reliable name or phone).':'Their name, email and phone are filled in.'} They pick a time and pay at checkout${c.np||c.old?'; code COMEBACK30 takes $30 off':''}.${courseOk?'':' Their course (ACLS or PALS) is not sold on the booking site.'}</div>
-    <div class="btns"><button class="btn pri" id="bkOpen">Open booking page</button><button class="btn" id="bkCopy">Copy link for the student</button><button class="btn" id="bkCancel">Cancel</button></div>
+    <div class="btns"><button class="btn pri" id="bkOpen">Open booking page</button><button class="btn" id="bkCopy" title="Copy the link for the student">Copy link</button><button class="btn" id="bkCancel">Cancel</button></div>
     <div id="bkMsg" class="msg"></div></div>`;
   const pick=()=>{ const lid=document.getElementById('bkLoc').value, cid=document.getElementById('bkCourse').value; if(!lid||!cid){ document.getElementById('bkMsg').textContent='Pick a location and a course first.'; return null; } return bookLink(c,lid,cid); };
   document.getElementById('bkOpen').onclick=()=>{ const u=pick(); if(u) window.open(u,'_blank','noopener'); };
@@ -932,9 +944,10 @@ function openGroupForm(e){
   ['date','time','org','contactName','email','phone','location','course','students','notes'].forEach(k=>set(k,e?e[k]:''));
   document.getElementById('gformTitle').textContent=e&&e.id?'Edit group training':'Add group training';
   document.getElementById('gMsg').textContent=''; f.scrollIntoView({behavior:'smooth',block:'start'});
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches) document.getElementById('g_date').focus({preventScroll:true});   // on a computer you can type right away
 }
 function renderGroup(){
-  document.getElementById('pageTitle').textContent='Group Training'; document.getElementById('gAdd').hidden=false;
+  document.getElementById('pageTitle').textContent='Group Training'; { const b=document.getElementById('gAdd'); b.hidden=false; b.disabled=false; }
   ['search','export'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; }); // student search/CSV do not apply here
   const list=GROUPS.slice().sort((a,b)=>b.date.localeCompare(a.date));
   const open=GROUPS.filter(e=>e.reminder&&e.reminder.state==='open').length;
@@ -946,7 +959,7 @@ function renderGroup(){
       <div class="stat${groupDue().length?' act':''}"><div class="l">Due now</div><div class="v">${groupDue().length}</div><div class="d">shown on Today and emailed once</div></div>
       <div class="stat"><div class="l">Students trained</div><div class="v">${GROUPS.reduce((s,e)=>s+(e.students||0),0)}</div><div class="d">across all group trainings</div></div>
     </div>
-    <div class="card howto"><b>How to add one:</b> click <b>+ Add group training</b> here or on the Schedule tab. Or put the class on the Google Calendar with <b>On-site</b>, <b>Onsite</b> or <b>Group training</b> in the title (like <i>On-site training - Sunrise Dental</i>, with the contact's name, email, phone and number of students in the description): it shows up here on its own. Either way the renewal reminder is set 23 months later.</div>
+    <div class="card howto"><b>How to add one:</b> click <b>+ Add group training</b> here or on the Calendar tab. Or put the class on the Google Calendar with <b>On-site</b>, <b>Onsite</b> or <b>Group training</b> in the title (like <i>On-site training - Sunrise Dental</i>, with the contact's name, email, phone and number of students in the description): it shows up here on its own. Either way the renewal reminder is set 23 months later.</div>
     <div class="gform" id="gform"><b id="gformTitle">Add group training</b>
       <div class="grid">${field('date','Training date','date')}${field('time','Start time','time')}${field('org','Organization','text',2)}${field('students','Students','number')}
       ${field('contactName','Contact name')}${field('email','Contact email','email')}${field('phone','Contact phone','tel')}${field('location','City or location')}
@@ -1000,7 +1013,7 @@ async function bookingStatus(c,x,action,btn){
     if(!r.ok){ box.innerHTML=`<div class="remind no"><b>Not changed.</b> ${esc(r.reason||r.error||'Failed')}</div>`; btn.disabled=false; return; }
     const n8=r.side&&r.side.n8n;
     box.innerHTML=`<div class="remind ok"><b>${action==='paid'?'Marked paid and confirmed.':'Marked cancelled.'}</b> ${esc(d.classLabel)}.${n8&&n8!=='ok'?` <br>Calendar/GoHighLevel step: ${esc(n8)} (tell Claude).`:''} Refresh to see it in the list.</div>`;
-    btn.textContent=action==='paid'?'Paid':'Cancelled';
+    btn.innerHTML='<i class="i i-check"></i>'+(action==='paid'?'Paid':'Cancelled');
   }catch(e){ box.innerHTML=`<div class="remind no"><b>Not changed.</b> ${esc(e.message)}</div>`; btn.disabled=false; }
 }
 let qt; document.getElementById('search').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value;page=0;if(ALL.length)render();},150);});

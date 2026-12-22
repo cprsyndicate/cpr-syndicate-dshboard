@@ -25,7 +25,7 @@
   body.embed .navctl img{display:none}
   .ctl{display:flex;align-items:center;gap:8px;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
   .ctl .field{color:var(--ink)}
-  .addwrap{position:relative}
+  .addwrap{position:relative;margin-left:auto}
   .addmenu{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:210px;padding:6px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 34px -12px rgba(27,27,46,.35)}
   .addmenu.open{display:block}
   .addmenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--ctl);padding:0 12px;border:0;border-radius:8px;background:none;font-size:var(--fs);font-weight:600;text-align:left;cursor:pointer}
@@ -119,6 +119,7 @@
   .tray .mchip,.dayitems .mchip,.ag-extras .mchip{display:inline-flex;align-items:center;min-height:32px;max-width:100%;font-size:var(--fs-sm);white-space:normal}
   .tray .mchip{margin:0 6px 6px 0}
   .dayitems{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+  .dayitems .quick{display:inline-flex;gap:8px}
   .dayitems b,.dayitems .no{color:var(--muted)}
 
   /* ---- agenda: one line per class; the side panel becomes the left column ---- */
@@ -186,9 +187,14 @@
   .hourlbl{position:absolute;left:0;width:64px;padding-right:8px;transform:translateY(-8px);text-align:right;font-size:var(--fs-xs);font-weight:500;color:var(--muted)}
   .nowline{position:absolute;left:64px;right:0;z-index:5;border-top:2px solid var(--red)}
   .nowline::before{content:'';position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--red)}
-  .evt{position:absolute;left:3px;right:3px;padding:4px 8px;border-left:3px solid;border-radius:8px;overflow:hidden;font-size:12.5px;line-height:1.25;cursor:pointer}
+  .evt{position:absolute;left:3px;right:3px;padding:3px 8px;border-left:3px solid;border-radius:8px;overflow:hidden;font-size:12.5px;line-height:1.25;cursor:pointer;display:flex;flex-flow:column wrap;align-content:flex-start;column-gap:16px}
+  .evt>*{flex:none;width:100%}   /* a line that does not fit wraps out of sight, so no text is ever cut in half */
   .evt .et-time{font-weight:700} .evt .who{font-weight:500}
-  .evt .loc-local{font-size:12px}
+  .evt .loc-local{font-size:12px;line-height:1.15}
+  /* classes side by side: a bit smaller, the city on its own line, long words break instead of being cut */
+  .evt.tight{padding:3px 5px;font-size:11.5px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto} .evt.tight .loc-local{font-size:11.5px} .evt.tight .who,.evt.tight .loc-local{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .evt.tight.t3{padding:1px 2px 1px 4px;font-size:11px;line-height:1.12} .evt.t3 .ipill{padding:0 4px;font-size:9.5px;line-height:12px}   /* three or more side by side: five short lines fit */
+  @media(max-width:700px){.evt.tight{padding:1px 2px 1px 4px;font-size:11px;line-height:1.12} .evt.tight .ipill{padding:0 4px;font-size:9.5px;line-height:12px}}
   .evt.z-et{background:var(--z-et-bg);border-color:var(--z-et);color:var(--z-et-ink)}
   .evt.z-ct{background:var(--z-ct-bg);border-color:var(--z-ct);color:var(--z-ct-ink)}
   .evt.z-mt{background:var(--z-mt-bg);border-color:var(--z-mt);color:var(--z-mt-ink)}
@@ -253,12 +259,12 @@
     .layout:not(.agenda){grid-template-columns:minmax(0,1fr)}
     .layout:not(.agenda) .panel{position:static;display:block;columns:3 280px;column-gap:var(--gap)} .layout:not(.agenda) .panel .card{break-inside:avoid;margin-bottom:var(--gap)}
   }
+  @media(min-width:1001px) and (max-width:1100px){.controls{gap:8px} .navlabel{font-size:16px}}   /* a 1280 screen: the bar stays on one line */
   @media(max-width:1100px){.ag-row{grid-template-columns:70px minmax(0,1.3fr) minmax(0,1fr) 104px 180px;gap:8px}}
   @media(max-width:1000px){
     /* agenda on a small screen: small month, course filter, the list, then the converter */
     .layout.agenda{display:flex;flex-direction:column;align-items:stretch}
     .layout.agenda .panel{display:contents}
-    .addwrap{margin-left:auto}
     .wgrid{grid-template-columns:repeat(7,minmax(128px,1fr));overflow-x:auto}
     .mcell .big small{display:block;margin:1px 0 0}
     .layout.agenda>div{order:2} .layout.agenda .card{order:3} .layout.agenda #mini-card{order:0} .layout.agenda #show-card{order:1}
@@ -582,7 +588,7 @@ const INSTRUCTORS = [
   { name:'Diego Ramirez',    initials:'DR',  color:'#2563EB', windows:[[16,24]] },  // 1p–9p PST = 4p–12a ET (placeholder)
   // CPR Rancho Cucamonga is in person with ONE dedicated instructor (owner, 2026-11-19):
   // its classes go only to Bernardo, and Bernardo is never given another location.
-  { name:'Bernardo',         initials:'B',   color:'#EA580C', windows:[[0,24]], only:['Rancho C','Rancho Cucamonga'] },
+  { name:'Bernardo',         initials:'B',   color:'#C2410C', windows:[[0,24]], only:['Rancho C','Rancho Cucamonga'] },
 ];
 /* location -> its dedicated instructor's index, for in-person locations */
 const DEDICATED = {};
@@ -1036,7 +1042,8 @@ function render(){
     el.style.width='calc('+(100/pk.lanes)+'% - 4px)';
     el.style.right='auto';
     el.style.top=top+'px'; el.style.height=Math.max(26,durMin*PX_PER_MIN-3)+'px';
-    el.innerHTML = '<div class="et-time">'+pill+zoomTag+fmtInTz(ev.start,tz)+' · '+esc(ev.location)+'</div>'
+    if(pk.lanes>1) el.classList.add('tight'); if(pk.lanes>2) el.classList.add('t3');
+    el.innerHTML = '<div class="et-time">'+pill+zoomTag+fmtInTz(ev.start,tz)+(pk.lanes>1?'<br>':' · ')+esc(ev.location)+'</div>'
       + '<div class="who">'+esc(ev.student||'')+'</div>'
       + '<div class="loc-local">'+esc(ev.course||'')+' · '+fmtInTz(ev.start,ev.tz)+' local</div>';
     const opts = conflict ? suggestSlots(ev, busy) : null;
@@ -1281,6 +1288,7 @@ async function loadGroups(){
 }
 // the Today tab stores the passcode after this page has loaded: pick it up then
 window.addEventListener('storage', e=>{ if(e.key==='board_pass' && e.newValue) loadGroups(); });
+function openGm(){ const s=document.getElementById('gm-scrim'); s.classList.add('open'); s.scrollTop=0; }   // every pop-up starts at its top
 function closeGm(){ document.getElementById('gm-scrim').classList.remove('open'); }
 document.getElementById('gm-scrim').addEventListener('click', e=>{ if(e.target.id==='gm-scrim') closeGm(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeGm(); });
@@ -1313,7 +1321,7 @@ function openAddGroup(){
       GROUPS.push(d.event); loadGroups(); showGroup(d.event, true);
     }catch(err){ msg.style.color='var(--red)'; msg.textContent='Not saved: '+err.message; ev.target.disabled=false; }
   };
-  document.getElementById('gm-scrim').classList.add('open');
+  openGm();
   setTimeout(()=>document.getElementById(gpass()?'gf_org':'gf_pass').focus(),30);
 }
 function showGroup(g, justSaved){
@@ -1332,7 +1340,7 @@ function showGroup(g, justSaved){
     +'<p class="hint" style="margin-top:12px">When it is due it shows at the top of Today and you get an email. Edit or delete it on the Group Training tab.</p>'
     +'<div class="acts"><button class="btn pri" id="gs_ok">Done</button></div>';
   document.getElementById('gs_ok').onclick=closeGm;
-  document.getElementById('gm-scrim').classList.add('open');
+  openGm();
 }
 
 
@@ -1408,7 +1416,7 @@ document.getElementById('tray').addEventListener('click', e=>{ extrasClick(e); }
 function renderDayItems(){
   const box=document.getElementById('day-items'), h=extrasHtml(ymdLocal(refDay));
   box.style.display='';
-  box.innerHTML='<b>This day:</b> '+(h||'<span class="no">no tasks or events</span>')+' <button type="button" class="btn sm soft" data-quick="task"><i class="i i-plus"></i>Task</button><button type="button" class="btn sm soft" data-quick="event"><i class="i i-plus"></i>Event</button>';
+  box.innerHTML='<b>This day:</b> '+(h||'<span class="no">no tasks or events</span>')+' <span class="quick"><button type="button" class="btn sm soft" data-quick="task"><i class="i i-plus"></i>Task</button><button type="button" class="btn sm soft" data-quick="event"><i class="i i-plus"></i>Event</button></span>';
 }
 document.getElementById('day-items').addEventListener('click', e=>{ if(extrasClick(e)) return; const q=e.target.closest('[data-quick]'); if(q) openItemModal(q.dataset.quick, ymdLocal(refDay)); });
 
@@ -1418,7 +1426,7 @@ function renderWeek(){
   ['month-board','day-board','day-items','dayback','cf-banner'].forEach(id=>document.getElementById(id).style.display='none');
   document.getElementById('week-board').style.display='';
   const ws=weekStartOf(refDay), we=new Date(ws); we.setDate(we.getDate()+6);
-  document.getElementById('day-label').textContent=MONS[ws.getMonth()]+' '+ws.getDate()+' to '+MONS[we.getMonth()]+' '+we.getDate()+', '+we.getFullYear();
+  document.getElementById('day-label').textContent=MONS[ws.getMonth()]+' '+ws.getDate()+' to '+(we.getMonth()===ws.getMonth()?'':MONS[we.getMonth()]+' ')+we.getDate()+', '+we.getFullYear();
   document.getElementById('stats-title').textContent='This week';
   document.getElementById('split-body').innerHTML='<div class="split-hint">Open a day to see how to split it across instructors.</div>';
   const { sessions:wSessions } = assignInstructors(events); viewSessions=wSessions;
@@ -1446,6 +1454,7 @@ document.getElementById('wgrid').addEventListener('click', e=>{
 
 // ---- ADD menu ----
 document.getElementById('add-btn').addEventListener('click', e=>{ e.stopPropagation(); document.getElementById('addmenu').classList.toggle('open'); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.getElementById('addmenu').classList.remove('open'); });
 document.addEventListener('click', ()=>document.getElementById('addmenu').classList.remove('open'));
 document.getElementById('addmenu').addEventListener('click', e=>{
   const a=e.target.closest('[data-add]'); if(!a) return;
@@ -1501,7 +1510,7 @@ function openItemModal(kind, date, time, it){
     try{ const d=await itemsCall(body); closeGm(); await loadGroups(); if(d.group&&(d.group.added||d.group.moved)) alert('Saved. Renewal reminder set for '+fmtYmd(d.group.due)+'.'); }
     catch(err){ msg.style.color='var(--red)'; msg.textContent='Not saved: '+err.message; ev.target.disabled=false; }
   };
-  document.getElementById('gm-scrim').classList.add('open');
+  openGm();
   setTimeout(()=>document.getElementById(gpass()?'it_title':'gf_pass').focus(),30);
 }
 
@@ -1525,14 +1534,14 @@ async function openBookingModal(pre){
   if(!locs.length){
     document.getElementById('bk_load').onclick=async()=>{ if(!takePass(msg)) return; msg.style.color='var(--muted)'; msg.textContent='Loading';
       const ok=await loadGroups(); if(!ok||!BOOKING){ sessionStorage.removeItem('board_pass'); msg.style.color='var(--red)'; msg.textContent='Wrong passcode, or locations did not load.'; return; } openBookingModal(cur()); };
-    document.getElementById('gm-scrim').classList.add('open'); return;
+    openGm(); return;
   }
   const link=()=>{ const c=cur(); if(!c.lid||!c.cid){ msg.style.color='var(--red)'; msg.textContent='Pick a location and a course.'; return ''; }
     const p={}; if(c.first) p.f=c.first; if(c.last) p.l=c.last; if(c.email) p.e=c.email; if(c.phone) p.p=c.phone;
     return BOOKING.base+'/'+encodeURIComponent(c.lid)+'/'+encodeURIComponent(c.cid)+'?src=dashboard'+(Object.keys(p).length?'#p='+b64url(p):''); };
   document.getElementById('bk_open').onclick=()=>{ const u=link(); if(u){ window.open(u,'_blank','noopener'); closeGm(); } };
   document.getElementById('bk_copy').onclick=async()=>{ const u=link(); if(!u) return; try{ await navigator.clipboard.writeText(u); msg.style.color='var(--green)'; msg.textContent='Link copied. It opens the booking page with their details filled in.'; }catch(err){ msg.style.color='var(--ink)'; msg.textContent=u; } };
-  document.getElementById('gm-scrim').classList.add('open');
+  openGm();
   setTimeout(()=>{ const el=document.getElementById('bk_first'); if(el) el.focus(); },30);
 }
 
@@ -1593,7 +1602,7 @@ function showBookingActions(ev){
       }catch(err){ msg.style.color='var(--red)'; msg.textContent='Not sent: '+err.message; b.target.disabled=false; }
     };
   }
-  document.getElementById('gm-scrim').classList.add('open');
+  openGm();
 }
 loadGroups();
 

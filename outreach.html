@@ -29,11 +29,11 @@
   /* filters */
   .filters{margin:var(--gap) 0}
   select.chip{appearance:none;-webkit-appearance:none;padding-right:34px;background:#fff var(--chev) no-repeat right 12px center/16px}
-  select.chip.on{background:var(--purple) var(--chev-on) no-repeat right 12px center/16px}
+  select.chip.on,select.chip.on:hover{background:var(--purple) var(--chev-on) no-repeat right 12px center/16px}
   select.chip option,select.chip optgroup{color:var(--ink);background:#fff}
   .filters .sep{width:1px;height:24px;margin:0 4px;background:var(--border)} @media(max-width:1140px){.filters .sep{display:none} .tbl table th,.tbl table td{padding-left:8px;padding-right:8px} .tbl table :is(th,td):first-child{padding-left:16px} .tbl table :is(th,td):last-child{padding-right:16px}}
   .custom{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}
-  .custom input{min-height:36px;min-width:0;padding:0 10px;border:1px solid var(--ctl-line);border-radius:var(--r-ctl);background:#fff}
+  .custom .btn{min-height:36px} .custom input{min-height:36px;min-width:0;padding:0 10px;border:1px solid var(--ctl-line);border-radius:var(--r-ctl);background:#fff}
   .filters .range{flex:1 1 100%;margin-top:8px;font-size:18px;font-weight:700;letter-spacing:-.01em}
 
   /* totals, tables */
@@ -51,7 +51,7 @@
   td.wc b{font-weight:700;color:var(--green)}
   .sec{margin:32px 0 0;font-size:18px;font-weight:700;letter-spacing:-.01em} .sec+.tbl{margin-top:12px}
   table.cats a{display:inline-block;font-weight:600;text-decoration:none} table.cats a:hover{text-decoration:underline;text-underline-offset:3px}
-  table.replies th,table.replies td{text-align:left;vertical-align:top} table.replies td{padding:12px 16px}
+  table.replies th,table.replies td{text-align:left;vertical-align:top} table.replies td{padding-top:12px;padding-bottom:12px}
   table.replies td.said{max-width:560px;min-width:260px;white-space:normal;overflow-wrap:anywhere;color:var(--ink-2)} table.replies td.bn{font-weight:600;white-space:normal}
   .note{max-width:110ch;margin-top:var(--gap);font-size:var(--fs-sm);line-height:1.6;color:var(--muted)}
 
@@ -61,7 +61,7 @@
     .okline{padding-left:35px;text-indent:-19px} .okline .nx{display:block;float:none;margin:2px 0 0;text-indent:0} .jobs{display:grid;gap:8px}
     .filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))} .filters .chip{grid-column:span 2;justify-content:center;min-width:0;padding:0 6px;text-align:center;text-overflow:ellipsis}
     .filters select.chip{grid-column:span 3;order:2;padding:0 28px;font-size:16px;background-position:right 10px center} .filters .custom{order:1} .filters #fcat{order:3} .filters .range{order:4} .filters #fcat,.filters .custom,.filters .range{grid-column:1/-1}
-    .filters .range{margin:4px 0 0;font-size:17px} .custom{flex-wrap:wrap} .custom input{flex:1;min-height:var(--ctl)} .custom .btn{width:100%}
+    .filters .range{margin:4px 0 0;font-size:17px} .custom{flex-wrap:wrap} .custom input{flex:1;min-height:var(--ctl)} .custom .btn{width:100%;min-height:var(--ctl)}
     .tbl td{padding:12px} .tbl th{padding:12px}
     /* who replied: one block per business */
     table.replies,table.replies tbody{display:block} table.replies tr:first-child{display:none}

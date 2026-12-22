@@ -100,7 +100,7 @@ function renderLegend(){
 function renderMonth(){
   mode='month';
   document.getElementById('month').style.display=''; document.getElementById('day').style.display='none';
-  document.getElementById('dayback').style.display='none'; document.getElementById('back-cal').classList.add('back');
+  document.getElementById('dayback').style.display='none'; document.getElementById('back-cal').hidden=false;
   const y=ref.getFullYear(), m=ref.getMonth();
   document.getElementById('label').textContent = MONTHS[m]+' '+y;
   let h='<div class="mgrid">'+DOW.map(d=>'<div class="mdow">'+d+'</div>').join('');
@@ -124,7 +124,7 @@ function fmtH(h){ const hh=Math.floor(h)%24; const ap=hh>=12?'p':'a'; const h12=
 function renderDay(){
   mode='day';
   document.getElementById('month').style.display='none'; document.getElementById('day').style.display='';
-  document.getElementById('dayback').style.display=''; document.getElementById('back-cal').classList.remove('back');
+  document.getElementById('dayback').style.display=''; document.getElementById('back-cal').hidden=true;   // one step back at a time
   const dow=ref.getDay();
   document.getElementById('label').textContent = ref.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
   const ins=shiftsOn(dow);
