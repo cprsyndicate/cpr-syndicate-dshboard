@@ -5,273 +5,304 @@
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CPR Syndicate — Master Schedule (all timezones, one clock)</title>
+<title>CPR Syndicate: Master Schedule (all timezones, one clock)</title>
+<link rel="stylesheet" href="ui.css?v=1">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root {
-    --purple:#6D3BF5; --purple-2:#7C3AED; --purple-dim:#EEEAFE; --purple-dim-2:#F4F1FF;
-    --bg:#F5F5FA; --card:#FFF; --ink:#1B1B2E; --muted:#8A8A99; --border:#E6E6F0;
-    --green:#16A34A; --green-bg:#F0FDF4; --amber:#D97706; --amber-bg:#FFFBEB; --red:#EF4444; --red-bg:#FEF2F2;
-    /* zone colors */
-    --z-et:#6D3BF5; --z-et-bg:#EEEAFE;
-    --z-ct:#0EA5E9; --z-ct-bg:#E0F2FE;
-    --z-mt:#EA7C1E; --z-mt-bg:#FFF3E6;
-    --z-pt:#16A34A; --z-pt-bg:#E8F8EE;
+  /* Calendar: month heatmap, agenda, week, day timeline and their pop-ups. Colors, buttons, chips: ui.css. */
+  :root{
+    /* time zones: the mark, its tint, and dark text for the tint */
+    --z-et:#6D3BF5;--z-et-bg:#EEEAFE;--z-et-ink:#42258F;
+    --z-ct:#0EA5E9;--z-ct-bg:#E0F2FE;--z-ct-ink:#075985;
+    --z-mt:#EA7C1E;--z-mt-bg:#FFF3E6;--z-mt-ink:#8A450E;
+    --z-pt:#16A34A;--z-pt-bg:#E8F8EE;--z-pt-ink:#0F6B34;
+    --tb:65px;   /* height of the toolbar when it sticks (kept up to date in the script) */
   }
-  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif; background:var(--bg); color:var(--ink); }
-  .topbar { background:var(--card); border-bottom:1px solid var(--border); padding:14px 26px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; position:sticky; top:0; z-index:30; }
-  body.embed .brand { display:none; }
-  body.embed .topbar { justify-content:flex-end; padding:12px 22px; }
-  body.embed .wrap { padding-top:14px; }
-  .brand { display:flex; align-items:center; gap:11px; }
-  .logo-icon { width:34px; height:34px; background:linear-gradient(135deg,var(--purple-2),var(--purple)); border-radius:9px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:20px; font-weight:700; }
-  .brand h1 { font-size:17px; font-weight:800; letter-spacing:-.02em; }
-  .brand p { font-size:12px; color:var(--muted); }
-  .controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  .ctl { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); font-weight:600; }
-  .select, .num-input {
-    appearance:none; -webkit-appearance:none; background:var(--bg); border:1px solid var(--border);
-    border-radius:9px; padding:7px 11px; font-size:13px; color:var(--ink); font-weight:600; cursor:pointer;
+
+  /* ---- toolbar ---- */
+  .controls{display:flex;flex:1 1 700px;flex-wrap:wrap;align-items:center;gap:12px}
+  .navctl{margin-right:auto}
+  .navctl img{width:20px;height:20px}
+  body.embed .navctl img{display:none}
+  .ctl{display:flex;align-items:center;gap:8px;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
+  .ctl .field{color:var(--ink)}
+  .addwrap{position:relative}
+  .addmenu{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:210px;padding:6px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 34px -12px rgba(27,27,46,.35)}
+  .addmenu.open{display:block}
+  .addmenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--ctl);padding:0 12px;border:0;border-radius:8px;background:none;font-size:var(--fs);font-weight:600;text-align:left;cursor:pointer}
+  .addmenu button .i{color:var(--purple)}
+  .addmenu button:hover{background:var(--purple-dim-2);color:var(--purple)}
+
+  /* ---- page ---- */
+  .banner{display:flex;align-items:center;gap:10px;margin-bottom:var(--gap);padding:12px 16px;border-radius:12px;font-weight:500}
+  .banner.ok{background:var(--green-bg);color:var(--green)}
+  .banner.warn{background:var(--amber-bg);color:var(--amber)}
+  .banner.err{background:var(--red-bg);color:var(--red)}
+  .banner code{padding:1px 6px;border-radius:5px;background:rgba(0,0,0,.06);font-size:var(--fs-xs)}
+  .backrow .sum{color:var(--muted);font-weight:500}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px;font-size:var(--fs-sm);color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:6px;font-weight:600}
+  .legend span.note{margin-left:auto;font-weight:400}
+  .legend i{width:12px;height:12px;border-radius:4px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--gap);align-items:start}
+  .panel{display:flex;flex-direction:column;gap:var(--gap);position:sticky;top:calc(var(--tb) + 16px);border:0;border-radius:0;background:none}
+  .board{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:clip}
+
+  /* ---- side cards ---- */
+  .card{padding:16px}
+  .card h3{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:var(--fs-h3)}
+  .card h3 img{width:18px;height:18px}
+  .card h3 .i-warn{color:var(--red)} .card h3 .i-clock{color:var(--purple)}
+  .sumrow,.kpi,.split-row,.ovday{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;padding:6px 0;border-top:1px solid var(--line)}
+  .sumrow:first-child,.card h3+.kpi,.split-row:first-child,.ovday:first-child{border-top:0}
+  .sumrow .l,.kpi .l{color:var(--muted)}
+  .sumrow .v,.kpi .v{font-size:var(--fs-h3);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .sumrow .v.t{font-size:var(--fs);font-weight:600}
+  .live{color:var(--green);font-weight:600}
+  .live::before{content:'';display:inline-block;width:7px;height:7px;margin:0 5px 1px 4px;border-radius:50%;background:var(--green)}
+  .split-hint{font-size:var(--fs-sm);line-height:1.5;color:var(--muted)}
+  .split-hint.in{margin:-4px 0 8px 32px}
+  .okline{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--green)}
+  .badline{font-weight:600;color:var(--red)}
+  .card .more{display:inline-flex;align-items:center;gap:2px;margin-top:10px}
+  .ovday{cursor:pointer} .ovday:hover{color:var(--purple)}
+  .pill-r,.pill-p{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;line-height:1.35;white-space:nowrap}
+  .pill-r{background:var(--red-bg);color:var(--red)} .pill-p{background:var(--purple-dim);color:var(--purple)}
+  .conv-row{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px;margin-bottom:12px}
+  .conv-out{display:grid;gap:6px;padding-top:12px;border-top:1px solid var(--line)}
+  .conv-line{display:flex;align-items:center;justify-content:space-between}
+  .conv-line .zn{display:flex;align-items:center;gap:8px;color:var(--ink-2)}
+  .conv-line .zn i{width:10px;height:10px;border-radius:3px}
+  .conv-line .tm{font-weight:600;font-variant-numeric:tabular-nums}
+  .conv-verdict{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:var(--fs-sm);font-weight:600;text-align:center}
+  .split-name{display:flex;align-items:center;gap:8px;font-weight:600}
+  .split-dot{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:20px;padding:0 5px;border-radius:6px;color:#fff;font-size:11px;font-weight:700}
+  .split-meta{color:var(--muted);white-space:nowrap}
+  .conflict-row{padding:12px 0;border-top:1px solid var(--line)} .conflict-row:first-child{padding-top:0;border-top:0}
+  .cf-when{font-weight:600} .cf-who{margin-top:2px;font-size:var(--fs-sm);color:var(--muted)}
+  .cf-rec{margin:8px 0 6px;padding:8px 10px;border-radius:8px;background:var(--green-bg);font-size:var(--fs-sm);line-height:1.45}
+  .cf-opt{margin-top:4px;font-size:var(--fs-sm);font-weight:600;color:var(--purple)} .cf-more{margin-top:4px;font-size:var(--fs-sm);color:var(--muted)}
+
+  /* ---- month: busy-ness heatmap (owner 2026-12-13, mockup B); clicking a day opens the agenda (option 2) ---- */
+  .mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;padding:16px}
+  .mgrid>.loading{grid-column:1/-1}
+  .mdow{padding-bottom:2px;text-align:center;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
+  .mcell{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:98px;padding:10px;border:1px solid transparent;border-radius:12px;background:#FAFAFC;cursor:pointer;transition:border-color .12s,box-shadow .12s}
+  .mcell:hover{border-color:var(--purple);box-shadow:0 6px 16px -9px rgba(109,59,245,.55)}
+  .mcell.empty,.mcell.empty:hover{background:none;border-color:transparent;box-shadow:none;cursor:default} .mcell.empty::before{content:none}
+  .mcell.today{box-shadow:0 0 0 2px var(--ink)}
+  .mcell .hd{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:22px;font-size:var(--fs-sm);font-weight:600}
+  .mcell .big{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+  .mcell .big small{margin-left:4px;font-size:var(--fs-xs);font-weight:500;letter-spacing:0}
+  .mcell .off{font-size:var(--fs-sm)}
+  .rdot{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;background:#fff;color:var(--red);font-size:var(--fs-xs);font-weight:700}
+  .rdot::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--red)}
+  .closedday{background:repeating-linear-gradient(135deg,#F7F7FA,#F7F7FA 6px,#EFEFF5 6px,#EFEFF5 12px)!important;color:var(--muted)!important}
+  .heatkey{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:0 16px 16px;font-size:var(--fs-sm);color:var(--muted)}
+  .heatkey span{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}
+  .heatkey i{width:20px;height:12px;border-radius:4px}
+  .heatkey .rdot{border:1px solid var(--red-line)}
+  .heatkey .closedday{margin-left:10px;border:1px solid var(--border)} .heatkey .tip{margin-left:10px}
+
+  /* ---- small labels for tasks, events, group trainings and renewal reminders ---- */
+  .mchip{display:block;padding:3px 8px;border:1px solid transparent;border-radius:7px;font-size:var(--fs-xs);font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .mchip .i{width:13px;height:13px;margin-right:4px;vertical-align:-2px}
+  .mcell .mchip{margin-inline:-5px;padding-inline:6px;font-weight:500}   /* reaches closer to the edge of the day: more of the name fits */
+  .mchip.grp{border-color:#CDBEFB;background:#fff;color:var(--purple)}
+  .mchip.rnw{border-color:#EBCB91;background:var(--amber-bg);color:var(--amber)}
+  .mchip.ev{border-color:#C9DAFB;background:var(--blue-bg);color:var(--blue)}
+  .mchip.task{border-color:var(--ctl-line);background:#fff;color:var(--ink)}
+  .mchip.task.done{color:var(--muted);text-decoration:line-through}
+  .mchip.task.overdue{border-color:var(--red-line);color:var(--red)}
+  .mchip .tick .i{width:15px;height:15px;vertical-align:-3px;color:var(--muted)} .mchip .tick:hover .i,.mchip.done .tick .i{color:var(--purple)}
+  .tray{margin-top:var(--gap);padding:16px;background:#fff;border:1px solid var(--border);border-radius:var(--r)}
+  .tray h4{margin-bottom:10px;font-size:var(--fs-h3)}
+  .tray .mchip,.dayitems .mchip,.ag-extras .mchip{display:inline-flex;align-items:center;min-height:32px;max-width:100%;font-size:var(--fs-sm);white-space:normal}
+  .tray .mchip{margin:0 6px 6px 0}
+  .dayitems{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+  .dayitems b,.dayitems .no{color:var(--muted)}
+
+  /* ---- agenda: one line per class; the side panel becomes the left column ---- */
+  .layout.agenda{grid-template-columns:280px minmax(0,1fr)}
+  .layout.agenda .conv-row{grid-template-columns:minmax(0,1fr)}
+  .layout.agenda .panel{order:-1;max-height:calc(100vh - var(--tb) - 32px);overflow:auto}
+  .mini-head{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+  .mini-head b{flex:1;font-size:var(--fs-h3);font-weight:700}
+  .mini-head .btn{min-height:32px;width:32px}
+  .mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+  .mini .h{padding:4px 0;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
+  .mini .m{position:relative;padding:5px 0 4px;border-radius:8px;font-size:var(--fs-sm);font-weight:500;line-height:1.3;font-variant-numeric:tabular-nums;cursor:pointer}
+  .mini .m:hover{background:var(--purple-dim-2)}
+  .mini .m.off{color:#6B6B80}
+  .mini .m.sel{background:var(--purple);color:#fff;font-weight:600}
+  .mini .m .bar{display:block;height:3px;margin:3px auto 0;border-radius:2px;background:var(--purple)} .mini .m.sel .bar{background:#fff}
+  .mini .m .rd{position:absolute;top:3px;left:calc(50% + 10px);width:6px;height:6px;border-radius:50%;background:var(--red)} .mini .m.sel .rd{background:#FFB4B4}
+  .minikey{display:flex;align-items:center;gap:6px;margin-top:10px}
+  .minikey i{width:7px;height:7px;border-radius:50%;background:var(--red)}
+  #fchips{display:flex;flex-wrap:wrap;gap:8px} #fchips .fchip{min-height:34px;padding:0 12px}
+  .fchip.active,.fchip.active:hover{border-color:var(--purple);background:var(--purple);color:#fff}
+  .ag-day+.ag-day{border-top:1px solid var(--border)}
+  .ag-dayhead{position:sticky;top:var(--tb);z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line)}
+  .ag-dayhead .dt{margin-right:4px;font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .ag-dayhead .shifts{margin-left:auto}
+  .ag-dayhead .open{display:inline-flex;align-items:center;gap:2px}
+  .ag-grp{padding:8px 16px;background:#FAFAFD;border-bottom:1px solid var(--line);font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
+  .ag-row{display:grid;grid-template-columns:76px minmax(0,1.3fr) minmax(0,1fr) 110px 196px;align-items:center;gap:12px;min-height:48px;padding:6px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+  .ag-row:last-child,.ag-empty:last-child,.ag-extras:last-child{border-bottom:0}
+  .ag-row:hover{background:var(--purple-dim-2)}
+  .ag-row.bad{background:#FFF5F5} .ag-row.bad:hover{background:var(--red-bg)}
+  .ag-row .t{font-weight:600;font-variant-numeric:tabular-nums}
+  .ag-row .loc{min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ag-row .loc .zn{font-weight:400;color:var(--muted)}
+  .ag-row .stu{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .zdot{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%}
+  .ctag{display:inline-block;padding:3px 9px;border-radius:7px;font-size:var(--fs-xs);font-weight:600;line-height:1.35;white-space:nowrap}
+  .st-ok,.st-bad{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:600;white-space:nowrap}
+  .st-ok{color:var(--green)} .st-bad{color:var(--red)}
+  .st-bad .fix{display:inline-flex;align-items:center;gap:1px;margin-left:4px}
+  .ag-extras{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+  .ag-empty{padding:14px 16px;border-bottom:1px solid var(--line);color:var(--muted)}
+  .ag-more{padding:16px;border-top:1px solid var(--border);text-align:center}
+
+  /* ---- week ---- */
+  .wgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;padding:16px}
+  .wcol{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:440px;padding:8px;border:1px solid var(--border);border-radius:12px;background:#FAFAFC;cursor:copy}
+  .wcol.today{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}
+  .whead{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:2px;padding:2px 2px 8px;border-bottom:1px solid var(--border);font-weight:700;cursor:pointer}
+  .whead:hover{color:var(--purple)}
+  .mcount{padding:1px 8px;border-radius:999px;background:var(--purple);color:#fff;font-size:var(--fs-xs);font-weight:600}
+  .wcol .mchip{padding:5px 8px;white-space:normal;overflow-wrap:anywhere}
+  .wcol .sess span{font-weight:400}
+
+  /* ---- day: hour-by-hour timeline ---- */
+  #cf-banner{display:none;align-items:center;gap:8px;margin-bottom:12px;padding:12px 16px;border-radius:12px;background:var(--red-bg);color:var(--red);font-weight:600}
+  .board-head{display:grid;grid-template-columns:64px repeat(4,minmax(0,1fr)) 70px;background:#FAFAFD;border-bottom:1px solid var(--border)}
+  .board-head>div{padding:11px 8px;text-align:center;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
+  .board-head .zhead{border-left:1px solid var(--border)}
+  .timeline{position:relative}
+  .tl-grid{position:relative;display:grid;grid-template-columns:64px repeat(4,minmax(0,1fr)) 70px}
+  .tl-axis,.tl-col,.tl-load{position:relative}
+  .tl-col,.tl-load{z-index:1;border-left:1px solid var(--border)}
+  .hourline{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+  .hourlbl{position:absolute;left:0;width:64px;padding-right:8px;transform:translateY(-8px);text-align:right;font-size:var(--fs-xs);font-weight:500;color:var(--muted)}
+  .nowline{position:absolute;left:64px;right:0;z-index:5;border-top:2px solid var(--red)}
+  .nowline::before{content:'';position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+  .evt{position:absolute;left:3px;right:3px;padding:4px 8px;border-left:3px solid;border-radius:8px;overflow:hidden;font-size:12.5px;line-height:1.25;cursor:pointer}
+  .evt .et-time{font-weight:700} .evt .who{font-weight:500}
+  .evt .loc-local{font-size:12px}
+  .evt.z-et{background:var(--z-et-bg);border-color:var(--z-et);color:var(--z-et-ink)}
+  .evt.z-ct{background:var(--z-ct-bg);border-color:var(--z-ct);color:var(--z-ct-ink)}
+  .evt.z-mt{background:var(--z-mt-bg);border-color:var(--z-mt);color:var(--z-mt-ink)}
+  .evt.z-pt{background:var(--z-pt-bg);border-color:var(--z-pt);color:var(--z-pt-ink)}
+  .evt.conflict{background:var(--red-bg);border-color:var(--red);color:#991B1B}
+  .evt.conflict::after{content:'';position:absolute;inset:0;border-radius:8px;pointer-events:none;animation:cfpulse 1.8s ease-out infinite}
+  @keyframes cfpulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.45)}70%{box-shadow:0 0 0 6px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+  .ipill{display:inline-block;margin-right:4px;padding:0 5px;border-radius:5px;color:#fff;font-size:11px;font-weight:700;line-height:16px;vertical-align:1px}
+  .ipill.warn{padding:0 6px;margin-bottom:0;background:var(--red)}
+  .ipill.zoom{background:#0369A1} .ipill .i{width:12px;height:12px;vertical-align:-2px}
+  .loadbadge{position:absolute;left:8px;right:8px;border-radius:5px;text-align:center;font-size:12px;font-weight:700}
+  .load-ok{background:var(--green-bg);color:var(--green)}
+  .load-warn{background:var(--amber-bg);color:var(--amber)}
+  .load-over{background:var(--red-bg);color:var(--red)}
+
+  /* ---- hover details ---- */
+  #popover{position:fixed;z-index:9999;display:none;width:280px;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 20px 50px -16px rgba(27,27,46,.5);pointer-events:none}
+  #popover.show{display:block}
+  .po-head{display:flex;align-items:center;gap:8px;font-size:var(--fs-md);font-weight:700}
+  .po-dot{flex:none;width:10px;height:10px;border-radius:3px}
+  .po-sub{margin-top:6px;font-weight:600} .po-course{margin-top:1px;font-size:var(--fs-sm);color:var(--muted)}
+  .po-times{display:flex;gap:8px;margin-top:10px}
+  .po-time{flex:1;padding:8px 10px;border-radius:8px;background:var(--bg);font-size:var(--fs-sm);color:var(--muted)}
+  .po-time b{display:block;margin-top:1px;font-size:var(--fs);color:var(--ink)}
+  .po-status{margin-top:10px;padding:8px 10px;border-radius:9px;font-size:var(--fs-sm);font-weight:600}
+  .po-status.ok{background:var(--green-bg);color:var(--green)} .po-status.bad{background:var(--red-bg);color:var(--red)}
+  .po-fix{margin-top:10px;padding:10px;border-radius:10px;background:var(--purple-dim)}
+  .po-fix.same{background:var(--z-ct-bg)} .po-fix.best{background:var(--green-bg)}
+  .po-fix .lbl{font-size:var(--fs-sm);font-weight:600;color:var(--purple)}
+  .po-fix.same .lbl{color:var(--z-ct-ink)} .po-fix.best .lbl{color:var(--green)}
+  .po-fix .val{margin-top:4px;font-size:var(--fs-sm);font-weight:600}
+  .po-opt{margin-top:6px;padding:6px 8px;border-radius:7px;background:var(--card);font-size:var(--fs-sm);font-weight:500;line-height:1.35}
+
+  /* ---- pop-ups: booking, task, event, group training, one student's class ---- */
+  .gm-scrim{position:fixed;inset:0;z-index:50;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 16px;background:rgba(27,27,46,.45)}
+  .gm-scrim.open{display:flex}
+  .gm{width:100%;max-width:560px;padding:24px;background:#fff;border-radius:var(--r);box-shadow:0 24px 60px -20px rgba(27,27,46,.5)}
+  .gm h2{font-size:20px;overflow-wrap:anywhere}
+  .gm h2 .i{margin-right:6px;color:var(--purple)}
+  .gm .hint{margin-top:6px;color:var(--muted);line-height:1.5}
+  .gm .row{margin-top:16px}
+  .gm .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .gm label{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--ink-2)}
+  .gm input,.gm textarea,.gm select{display:block;width:100%;min-height:var(--ctl);margin-top:6px;padding:0 12px;border:1px solid var(--ctl-line);border-radius:var(--r-ctl);background:#fff;color:var(--ink);font-size:var(--fs);font-weight:400}
+  .gm textarea{padding:10px 12px;line-height:1.45;resize:vertical}
+  .gm label.tickline{display:flex;align-items:center;gap:10px;min-height:var(--ctl);margin-top:8px;font-size:var(--fs);color:var(--ink);cursor:pointer}
+  .gm label.tickline input{width:18px;min-height:18px;margin:0} .gm label.tickline span{color:var(--muted);font-weight:400}
+  .gm .remind{margin-top:16px;padding:12px 16px;border-radius:12px;background:var(--amber-bg);color:var(--amber);font-weight:500}
+  .gm .fact{margin-top:8px;overflow-wrap:anywhere} .gm .fact b{color:var(--muted)}
+  .gm .contact{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;overflow-wrap:anywhere} .gm .contact .i{margin-right:4px;color:var(--muted)}
+  .gm .notes{margin-top:12px;white-space:pre-wrap;color:var(--ink-2)}
+  .gm .saved{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-weight:600;color:var(--green)}
+  .gm .actbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:20px}
+  .gm .actbtns .btn{white-space:normal;text-align:center;line-height:1.25}
+  .gm .acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:24px}
+  .gm .acts .left{margin-right:auto}
+  .gm .msg{font-size:var(--fs-sm);font-weight:600} .gm div.msg{margin-top:12px} .gm div.msg:empty{display:none}
+
+  /* The side panel stacks below the calendar on anything narrower than a wide desktop, so the converter, conflicts and
+     instructor cards are never clipped at the right edge. Stacked, they sit side by side instead of stretching. */
+  @media(max-width:1280px){
+    .layout:not(.agenda){grid-template-columns:minmax(0,1fr)}
+    .layout:not(.agenda) .panel{position:static;display:block;columns:3 280px;column-gap:var(--gap)} .layout:not(.agenda) .panel .card{break-inside:avoid;margin-bottom:var(--gap)}
   }
-  .num-input { width:56px; text-align:center; cursor:text; }
-  .icon-btn { width:32px; height:32px; border-radius:8px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:14px; color:var(--ink); }
-  .icon-btn:hover { border-color:var(--purple); color:var(--purple); }
-
-  .wrap { padding:18px 26px 60px; }
-  .banner { display:flex; align-items:center; gap:10px; border-radius:12px; padding:11px 16px; font-size:13px; font-weight:500; margin-bottom:16px; }
-  .banner.ok { background:var(--green-bg); color:var(--green); }
-  .banner.warn { background:var(--amber-bg); color:var(--amber); }
-  .banner.err { background:var(--red-bg); color:var(--red); }
-  .banner code { background:rgba(0,0,0,.06); padding:1px 6px; border-radius:5px; font-size:12px; }
-
-  .layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:20px; align-items:start; }
-  /* stack the side panel below the calendar on anything narrower than a wide desktop,
-     so the Converter / Conflicts / Instructor panel is always fully visible (never clipped at the right edge) */
-  @media (max-width:1280px){ .layout { grid-template-columns:minmax(0,1fr); } .panel { position:static; } }
-
-  .legend { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
-  .legend span { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px; font-weight:600; }
-  .legend i { width:11px; height:11px; border-radius:3px; display:inline-block; }
-
-  /* timeline */
-  .board { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:0; overflow:hidden; }
-  .board-head { display:grid; grid-template-columns:64px repeat(4,minmax(0,1fr)) 70px; border-bottom:1px solid var(--border); background:var(--bg); }
-  .board-head > div { padding:11px 8px; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; text-align:center; color:var(--muted); }
-  .board-head .zhead { border-left:1px solid var(--border); }
-  .board-head .zhead small { display:block; font-weight:600; font-size:9.5px; text-transform:none; letter-spacing:0; margin-top:1px; }
-  .timeline { position:relative; }
-  .tl-grid { display:grid; grid-template-columns:64px repeat(4,minmax(0,1fr)) 70px; position:relative; }
-  .tl-axis, .tl-col, .tl-load { position:relative; }
-  .tl-col, .tl-load { border-left:1px solid var(--border); }
-  .hourline { position:absolute; left:0; right:0; border-top:1px solid #F0F0F6; }
-  .hourlbl { position:absolute; left:0; width:64px; text-align:right; padding-right:8px; font-size:11px; color:var(--muted); font-weight:600; transform:translateY(-6px); }
-  .nowline { position:absolute; left:64px; right:0; border-top:2px solid var(--red); z-index:5; }
-  .nowline::before { content:''; position:absolute; left:-4px; top:-5px; width:8px; height:8px; border-radius:50%; background:var(--red); }
-
-  .evt { position:absolute; left:3px; right:3px; border-radius:8px; padding:4px 7px; font-size:10.5px; line-height:1.25; overflow:hidden; border-left:3px solid; cursor:default; }
-  .evt .et-time { font-weight:800; }
-  .evt .who { font-weight:600; }
-  .evt .loc-local { opacity:.72; font-size:9.5px; }
-  .evt.z-et { background:var(--z-et-bg); border-color:var(--z-et); color:#42258f; }
-  .evt.z-ct { background:var(--z-ct-bg); border-color:var(--z-ct); color:#075985; }
-  .evt.z-mt { background:var(--z-mt-bg); border-color:var(--z-mt); color:#9a4d10; }
-  .evt.z-pt { background:var(--z-pt-bg); border-color:var(--z-pt); color:#0f6b34; }
-
-  .loadbadge { position:absolute; left:6px; right:6px; border-radius:7px; text-align:center; font-size:10px; font-weight:800; padding:2px 0; }
-  .load-ok { background:var(--green-bg); color:var(--green); }
-  .load-warn { background:var(--amber-bg); color:var(--amber); }
-  .load-over { background:var(--red-bg); color:var(--red); }
-
-  /* month grid */
-  .mgrid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; padding:14px; }
-  .mdow { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); text-align:center; padding:4px 0; }
-  .mcell { background:var(--bg); border:1px solid var(--border); border-radius:10px; min-height:104px; min-width:0; padding:7px; cursor:pointer; display:flex; flex-direction:column; gap:3px; transition:border-color .15s, box-shadow .15s; }
-  .mcell:hover { border-color:var(--purple); box-shadow:0 6px 16px -9px rgba(109,59,245,.55); }
-  .mcell.empty { background:transparent; border:none; cursor:default; }
-  .mcell.today { border-color:var(--purple); box-shadow:0 0 0 1px var(--purple); }
-  .mdate { font-size:12px; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
-  .mcount { font-size:9.5px; font-weight:800; color:#fff; background:var(--purple); border-radius:100px; padding:1px 7px; }
-  .mchip { font-size:9.5px; padding:1px 5px; border-radius:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
-  .dayback { margin-bottom:10px; }
-
-  /* instructor tags + split summary */
-  .ipill { display:inline-block; color:#fff; font-size:8.5px; font-weight:800; border-radius:4px; padding:0 4px; margin-right:3px; vertical-align:middle; }
-  .ipill.warn { background:var(--red); }
-  .evt.conflict { background:var(--red-bg); border-color:var(--red); color:#991b1b; }
-  .conflict-row { padding:8px 0; border-bottom:1px solid var(--border); }
-  .conflict-row:last-child { border-bottom:none; }
-  .cf-when { font-size:12.5px; font-weight:800; }
-  .cf-who { font-size:11px; color:var(--muted); margin-top:1px; }
-  .cf-fix { font-size:11.5px; color:var(--purple); font-weight:700; margin-top:3px; }
-  .evt.conflict { cursor:pointer; }
-  .evt.conflict::after { content:''; position:absolute; inset:0; border-radius:8px; box-shadow:0 0 0 0 rgba(239,68,68,.5); animation:cfpulse 1.8s ease-out infinite; pointer-events:none; }
-  @keyframes cfpulse { 0%{box-shadow:0 0 0 0 rgba(239,68,68,.45);} 70%{box-shadow:0 0 0 6px rgba(239,68,68,0);} 100%{box-shadow:0 0 0 0 rgba(239,68,68,0);} }
-
-  /* hover popover */
-  #popover { position:fixed; z-index:9999; width:264px; background:var(--card); border:1px solid var(--border); border-radius:14px; box-shadow:0 20px 50px -16px rgba(27,27,46,.5); padding:14px; display:none; pointer-events:none; }
-  #popover.show { display:block; }
-  .po-head { font-size:13.5px; font-weight:800; display:flex; align-items:center; gap:7px; letter-spacing:-.01em; }
-  .po-dot { width:10px; height:10px; border-radius:3px; flex-shrink:0; }
-  .po-sub { color:var(--ink); font-size:13px; font-weight:600; margin-top:5px; }
-  .po-course { color:var(--muted); font-size:11.5px; margin-top:1px; }
-  .po-times { display:flex; gap:8px; margin-top:8px; }
-  .po-time { flex:1; background:var(--bg); border-radius:8px; padding:6px 8px; font-size:11px; color:var(--muted); }
-  .po-time b { display:block; color:var(--ink); font-size:12.5px; font-weight:800; margin-top:1px; }
-  .po-status { margin-top:10px; padding:7px 10px; border-radius:9px; font-weight:700; font-size:12px; }
-  .po-status.ok { background:var(--green-bg); color:var(--green); }
-  .po-status.bad { background:var(--red-bg); color:var(--red); }
-  .po-fix { margin-top:8px; padding:10px; border-radius:10px; background:var(--purple-dim); }
-  .po-fix .lbl { font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--purple); }
-  .po-fix .val { font-size:12.5px; font-weight:700; margin-top:4px; color:var(--ink); line-height:1.4; }
-  .po-opt { font-size:12px; font-weight:700; color:var(--ink); padding:5px 8px; margin-top:5px; background:var(--card); border-radius:7px; }
-  .cf-rec { font-size:11.5px; color:var(--ink); font-weight:600; margin:5px 0 4px; line-height:1.4; background:var(--green-bg); border-radius:8px; padding:6px 9px; }
-  .cf-rec b { font-weight:800; }
-  .cf-opt { font-size:11.5px; color:var(--purple); font-weight:700; margin-top:3px; }
-  .cf-more { font-size:10.5px; color:var(--muted); font-weight:600; margin-top:3px; }
-
-  /* day-view conflict banner */
-  #cf-banner { display:none; align-items:center; gap:10px; background:var(--red-bg); color:var(--red); border-radius:12px; padding:11px 16px; font-size:13px; font-weight:700; margin-bottom:12px; }
-  .split-row { display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); }
-  .split-row:last-child { border-bottom:none; }
-  .split-name { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; }
-  .split-dot { min-width:16px; height:16px; padding:0 4px; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:9.5px; font-weight:800; }
-  .split-meta { font-size:11.5px; color:var(--muted); font-weight:600; }
-  .split-hint { font-size:12px; color:var(--muted); }
-
-  /* side panel */
-  .panel { display:flex; flex-direction:column; gap:16px; position:sticky; top:84px; }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
-  .card h3 { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:12px; }
-  .conv-row { display:flex; gap:8px; margin-bottom:10px; }
-  .conv-row .select, .conv-row .num-input { flex:1; }
-  .conv-out { border-top:1px solid var(--border); padding-top:12px; display:flex; flex-direction:column; gap:7px; }
-  .conv-line { display:flex; justify-content:space-between; align-items:center; font-size:13px; }
-  .conv-line .zn { color:var(--muted); font-weight:600; display:flex; align-items:center; gap:6px; }
-  .conv-line .zn i { width:9px; height:9px; border-radius:3px; }
-  .conv-line .tm { font-weight:800; }
-  .conv-verdict { margin-top:12px; border-radius:10px; padding:10px 12px; font-size:12.5px; font-weight:700; text-align:center; }
-  /* Group training + 23-month renewal reminders (CPR West Covina parity) */
-  .add-grp { height:34px; padding:0 14px; border-radius:9px; border:1px solid var(--purple); background:var(--purple); color:#fff; font:inherit; font-size:12.5px; font-weight:800; cursor:pointer; }
-  .add-grp:hover { opacity:.9; }
-  .mchip.grp { background:var(--purple); color:#fff; cursor:pointer; }
-  .mchip.rnw { background:#FFE9A8; color:#6B5314; border:1px solid #E9B949; cursor:pointer; }
-  .gm-scrim { position:fixed; inset:0; background:rgba(27,27,46,.45); display:none; align-items:flex-start; justify-content:center; z-index:50; overflow:auto; padding:40px 12px; }
-  .gm-scrim.open { display:flex; }
-  .gm { background:#fff; border-radius:16px; width:100%; max-width:560px; padding:20px 22px; box-shadow:0 20px 50px -20px rgba(0,0,0,.4); }
-  .gm h2 { margin:0 0 4px; font-size:18px; }
-  .gm .hint { font-size:12.5px; color:var(--muted); margin:0 0 14px; }
-  .gm .g2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .gm label { display:block; font-size:11.5px; font-weight:700; color:var(--muted); }
-  .gm input, .gm textarea { display:block; width:100%; box-sizing:border-box; margin-top:3px; font:inherit; font-size:13.5px; color:var(--ink); border:1px solid var(--border); border-radius:8px; padding:8px 10px; }
-  .gm .row { margin-top:10px; }
-  .gm .acts { display:flex; gap:8px; align-items:center; margin-top:16px; }
-  .gm .acts button { height:36px; padding:0 16px; border-radius:9px; font:inherit; font-size:13px; font-weight:800; cursor:pointer; border:1px solid var(--border); background:#fff; }
-  .gm .acts .pri { background:var(--purple); border-color:var(--purple); color:#fff; }
-  .gm .msg { font-size:12.5px; font-weight:700; }
-  .gm .remind { margin-top:12px; background:#FFF6D6; border:1px solid #E9B949; border-radius:10px; padding:9px 12px; font-size:13px; color:#6B5314; font-weight:600; }
-  /* WC-parity calendar tools: Add menu, views, filters, tasks/events, week board */
-  .addwrap { position:relative; }
-  .addmenu { display:none; position:absolute; right:0; top:calc(100% + 6px); z-index:60; background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 10px 28px -10px rgba(0,0,0,.25); min-width:190px; overflow:hidden; }
-  .addmenu.open { display:block; }
-  .addmenu div { padding:10px 14px; font-size:13px; font-weight:600; cursor:pointer; }
-  .addmenu div:hover { background:var(--purple-dim-2); color:var(--purple); }
-  .vswitch { display:inline-flex; background:var(--bg); border:1px solid var(--border); border-radius:9px; padding:2px; }
-  .vswitch button { border:none; background:transparent; font:inherit; font-size:12px; font-weight:700; padding:6px 11px; border-radius:7px; cursor:pointer; color:var(--muted); }
-  .vswitch button.active { background:#fff; color:var(--purple); box-shadow:0 1px 3px rgba(0,0,0,.08); }
-  .fchips { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px; }
-  .fchip { font-size:12px; font-weight:700; padding:5px 11px; border-radius:100px; border:1px solid var(--border); background:#fff; cursor:pointer; color:var(--muted); }
-  .fchip.active { background:var(--purple); border-color:var(--purple); color:#fff; }
-  .mchip.task { background:#fff; color:var(--ink); border:1px solid var(--border); cursor:pointer; }
-  .mchip.task .tick { cursor:pointer; margin-right:3px; }
-  .mchip.task.done { color:var(--muted); text-decoration:line-through; }
-  .mchip.task.overdue { border-color:var(--red); color:var(--red); }
-  .mchip.ev { background:#E0F2FE; color:#0369A1; cursor:pointer; }
-  .tray { margin-top:12px; background:#fff; border:1px solid var(--border); border-radius:12px; padding:12px 14px; }
-  .tray h4 { margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
-  .tray .mchip { font-size:12px; padding:5px 9px; margin-bottom:5px; white-space:normal; }
-  .wgrid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; padding:14px; }
-  .wcol { background:var(--bg); border:1px solid var(--border); border-radius:10px; min-height:420px; padding:7px; display:flex; flex-direction:column; gap:4px; cursor:copy; min-width:0; }
-  .wcol.today { border-color:var(--purple); box-shadow:0 0 0 1px var(--purple); }
-  .whead { font-size:11.5px; font-weight:800; display:flex; justify-content:space-between; cursor:pointer; padding:2px 2px 6px; border-bottom:1px solid var(--border); margin-bottom:3px; }
-  .whead:hover { color:var(--purple); }
-  .wcol .mchip { font-size:10.5px; padding:3px 6px; white-space:normal; line-height:1.3; }
-  .wcol .mchip.sess { cursor:pointer; }
-  .dayitems { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:0 0 10px; }
-  .dayitems .mchip { font-size:12px; padding:5px 9px; }
-  .evt { cursor:pointer; }
-  .gm .actbtns { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
-  .gm .actbtns button, .gm .actbtns a { height:40px; display:flex; align-items:center; justify-content:center; gap:6px; border-radius:9px; border:1px solid var(--border); background:#fff; font:inherit; font-size:13px; font-weight:700; color:var(--ink); text-decoration:none; cursor:pointer; }
-  .gm .actbtns .pri { background:var(--purple); border-color:var(--purple); color:#fff; }
-  .gm select { display:block; width:100%; box-sizing:border-box; margin-top:3px; font:inherit; font-size:13.5px; border:1px solid var(--border); border-radius:8px; padding:8px 10px; background:#fff; }
-  .gm .del { margin-right:auto; color:var(--red) !important; border-color:var(--red) !important; }
-  .kpi { display:flex; justify-content:space-between; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--border); }
-  .kpi:last-child { border-bottom:none; }
-  .kpi .l { font-size:12.5px; color:var(--muted); }
-  .kpi .v { font-size:18px; font-weight:800; }
-
-  /* ===== Calendar redesign (owner 2026-12-13): month = busy-ness heatmap (mockup B); clicking a day
-     opens the full-page agenda (follow-up option 2); Back buttons are solid purple like + Add ===== */
-  .mcell.heat { min-height:86px; background:#FAFAFC; border:1px solid transparent; position:relative; gap:2px; }
-  .mcell.heat:hover { border-color:var(--purple); }
-  .mcell.heat.today { box-shadow:0 0 0 2px var(--ink); }
-  .mcell.heat .hd { font-size:11.5px; font-weight:700; display:flex; justify-content:space-between; align-items:center; opacity:.9; }
-  .mcell.heat .big { font-size:22px; font-weight:800; letter-spacing:-.02em; line-height:1; margin-top:5px; }
-  .mcell.heat .big small { font-size:10.5px; font-weight:600; opacity:.78; margin-left:3px; letter-spacing:0; }
-  .mcell.heat .mchip { font-size:9.5px; margin-top:2px; }
-  .rdot { display:inline-flex; align-items:center; gap:3px; background:#fff; color:var(--red); font-size:10.5px; font-weight:800; border-radius:999px; padding:1px 7px; }
-  .closedday { background:repeating-linear-gradient(135deg,#F7F7FA,#F7F7FA 6px,#EFEFF5 6px,#EFEFF5 12px) !important; color:var(--muted) !important; }
-  .heatkey { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:0 14px 12px; font-size:11px; color:var(--muted); }
-  .heatkey span { display:inline-flex; align-items:center; gap:6px; }
-  .heatkey i { width:18px; height:10px; border-radius:3px; display:inline-block; }
-  .ctl img { width:20px; height:20px; display:block; }
-  .card h3 img { width:15px; height:15px; vertical-align:-3px; margin-right:2px; }
-  .sumrow { display:flex; justify-content:space-between; align-items:baseline; padding:7px 0; border-bottom:1px solid var(--border); font-size:12.5px; }
-  .sumrow:last-child { border-bottom:none; }
-  .sumrow .l { color:var(--muted); }
-  .sumrow .v { font-weight:800; font-size:15px; }
-  .ovday { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-top:1px solid #F1F1F6; font-size:12.5px; cursor:pointer; }
-  .ovday:first-child { border-top:none; }
-  .ovday:hover { color:var(--purple); }
-  .pill-r { display:inline-flex; align-items:center; background:var(--red-bg); color:var(--red); font-weight:800; font-size:10.5px; border-radius:999px; padding:2px 8px; white-space:nowrap; }
-  .pill-p { display:inline-flex; align-items:center; background:var(--purple-dim); color:var(--purple); font-weight:800; font-size:10.5px; border-radius:999px; padding:2px 8px; white-space:nowrap; }
-  /* agenda: the side panel becomes the left column */
-  .layout.agenda { grid-template-columns:268px minmax(0,1fr); }
-  .layout.agenda .panel { order:-1; }
-  @media (max-width:1280px){ .layout.agenda { grid-template-columns:minmax(0,1fr); } }
-  .mini { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; }
-  .mini .h { font-size:9.5px; font-weight:800; color:var(--muted); padding:3px 0; }
-  .mini .m { font-size:11.5px; font-weight:600; border-radius:7px; padding:5px 0 3px; position:relative; cursor:pointer; }
-  .mini .m:hover { background:var(--purple-dim-2); }
-  .mini .m.sel { background:var(--purple); color:#fff; }
-  .mini .m.off { color:#C4C4CF; }
-  .mini .m .bar { display:block; height:3px; border-radius:2px; margin:3px auto 0; background:var(--purple); }
-  .mini .m.sel .bar { background:#fff; }
-  .mini .m .rd { position:absolute; top:2px; right:3px; width:5px; height:5px; border-radius:50%; background:var(--red); }
-  .mini-head { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
-  .mini-head b { font-size:14px; flex:1; }
-  .ag-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid var(--border); }
-  .ag-head .sum { margin-left:auto; font-size:12.5px; color:var(--muted); font-weight:600; }
-  .ag-dayhead { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:14px 16px 10px; background:#fff; position:sticky; top:58px; z-index:3; border-bottom:1px solid var(--border); }
-  .ag-dayhead .dt { font-size:16px; font-weight:800; }
-  .ag-dayhead .shifts { margin-left:auto; font-size:12px; color:var(--muted); }
-  .ag-dayhead .open { font-size:12px; font-weight:700; color:var(--purple); cursor:pointer; white-space:nowrap; }
-  .ag-grp { padding:7px 16px; background:#FAFAFD; border-bottom:1px solid #F0F0F5; font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; }
-  .ag-row { display:grid; grid-template-columns:72px minmax(0,1.25fr) minmax(0,1fr) 104px 168px; align-items:center; gap:10px; padding:9px 16px; border-bottom:1px solid #F3F3F7; font-size:12.5px; cursor:pointer; }
-  .ag-row:hover { background:var(--purple-dim-2); }
-  .ag-row.bad { background:var(--red-bg); }
-  .ag-row .t { font-weight:800; }
-  .ag-row .loc { display:flex; align-items:center; gap:7px; font-weight:600; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .ag-row .loc .zn { color:var(--muted); font-weight:500; }
-  .ag-row .stu { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .zdot { width:8px; height:8px; border-radius:50%; flex:0 0 8px; display:inline-block; }
-  .ctag { display:inline-block; font-size:10.5px; font-weight:800; border-radius:6px; padding:2px 7px; white-space:nowrap; }
-  .st-ok { font-size:11.5px; font-weight:700; color:var(--green); display:flex; align-items:center; gap:4px; }
-  .st-bad { font-size:11.5px; font-weight:800; color:var(--red); display:flex; align-items:center; gap:8px; }
-  .st-bad .fix { color:var(--purple); text-decoration:underline; cursor:pointer; }
-  .ag-extras { padding:8px 16px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; border-bottom:1px solid #F3F3F7; }
-  .ag-extras .mchip { font-size:12px; padding:4px 9px; }
-  .ag-empty { padding:12px 16px; color:var(--muted); font-size:12.5px; border-bottom:1px solid #F3F3F7; }
-  @media (max-width:760px){ .ag-row { grid-template-columns:60px minmax(0,1fr) 90px; } .ag-row .stu, .ag-row .st-ok, .ag-row .st-bad { display:none; } }
+  @media(max-width:1100px){.ag-row{grid-template-columns:70px minmax(0,1.3fr) minmax(0,1fr) 104px 180px;gap:8px}}
+  @media(max-width:1000px){
+    /* agenda on a small screen: small month, course filter, the list, then the converter */
+    .layout.agenda{display:flex;flex-direction:column;align-items:stretch}
+    .layout.agenda .panel{display:contents}
+    .addwrap{margin-left:auto}
+    .wgrid{grid-template-columns:repeat(7,minmax(128px,1fr));overflow-x:auto}
+    .mcell .big small{display:block;margin:1px 0 0}
+    .layout.agenda>div{order:2} .layout.agenda .card{order:3} .layout.agenda #mini-card{order:0} .layout.agenda #show-card{order:1}
+  }
+  @media(max-width:760px){
+    .ag-row{grid-template-columns:70px minmax(0,1fr) auto;gap:3px 8px;padding:10px 16px}
+    .ag-row .stu{grid-column:2;grid-row:2} .ag-row .st-ok,.ag-row .st-bad{grid-column:3;grid-row:2;justify-self:end}
+    .ag-row .tagcell{justify-self:end}
+    .ag-row.bad .stu{grid-column:2/-1} .ag-row .st-bad{grid-column:2/-1;grid-row:3;justify-self:start}
+    /* the timeline keeps its size and scrolls inside its own box */
+    #day-board{overflow-x:auto} #day-board .board-head,#day-board .timeline{min-width:760px}
+  }
+  /* short laptop window: the whole month stays on one screen */
+  @media(min-width:701px) and (max-height:760px){
+    .mgrid{gap:6px;padding:12px 16px 10px} .mcell{gap:3px;min-height:82px;padding:7px 10px} .mcell .mchip{padding-block:2px} .heatkey{padding-bottom:12px}
+  }
+  @media(max-width:700px){
+    .controls{gap:8px}
+    .navctl{order:0;flex:1 1 100%}
+    .vswitch{order:1;flex:1 1 calc(100% - 150px)} .vswitch button{flex:1;padding:0 8px}
+    .addwrap{order:2;margin-left:0}
+    .controls>.ctl{order:3;flex:1 1 40%} .controls>.ctl .field{flex:1;min-width:0}
+    #course-select{order:4;flex:1 1 34%;min-width:0}
+    .legend span.note{margin-left:0}
+    /* month on a phone: date, number of classes, a red count for overlaps, dots for the rest (tap the day to read them) */
+    .mgrid{gap:4px;padding:10px}
+    .mcell{min-height:66px;padding:5px 3px;border-radius:9px;gap:1px;align-items:center;text-align:center;flex-flow:row wrap;align-content:flex-start;justify-content:center}
+    .mcell .hd{width:100%;min-height:18px;justify-content:center;gap:3px;font-size:13px}
+    .mcell .hd .rdot{padding:0 5px;gap:0;font-size:12px;line-height:16px} .mcell .hd .rdot::before{content:none}
+    .mcell .big{width:100%;font-size:19px} .mcell .big small{display:none} .mcell .off{width:100%;font-size:11px}
+    .mcell .mchip{flex:none;width:8px;height:8px;margin:2px 1px 0;padding:0;border-radius:50%;font-size:0;pointer-events:none}
+    .mcell .mchip *{display:none}
+    .mcell .mchip.grp{background:var(--purple);border-color:#fff} .mcell .mchip.rnw{background:#E08A00;border-color:#fff} .mcell .mchip.ev{background:#2563EB;border-color:#fff} .mcell .mchip.task{background:#fff;border-color:var(--ink)}
+    .heatkey{padding:0 12px 14px} .heatkey .tip{margin-left:0;width:100%}
+    .mini .m{padding:9px 0 7px;font-size:16px}
+    #fchips .fchip{min-height:44px} .mini-head .btn{width:44px;min-height:44px}
+    /* week on a phone: one day under the other */
+    .wgrid{grid-template-columns:minmax(0,1fr);padding:12px} .wcol{min-height:0;padding:12px 12px 20px}
+    .gm-scrim{padding:12px} .gm{padding:20px 16px} .gm .fact a{display:inline-block;padding:12px 0;margin:-8px 0}
+    .gm .g2{grid-template-columns:minmax(0,1fr);gap:16px} .gm .g2 .g2{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .gm .actbtns{grid-template-columns:minmax(0,1fr)}
+    .gm .acts .btn{flex:1}
+    .gm .acts .left:empty{display:none}
+  }
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
@@ -280,18 +311,18 @@
 
 <header class="topbar">
   <div class="brand">
-    <div class="logo-icon" style="background:none"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div>
+    <div class="logo-icon"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div>
     <div><h1>Calendar</h1><p>Every location on one clock</p></div>
   </div>
   <div class="controls">
-    <span class="ctl"><img src="icons/calendar.png" alt="">
-      <button class="icon-btn" id="day-prev">‹</button>
-      <button class="icon-btn" id="day-today" style="width:auto;padding:0 10px;font-size:12px;font-weight:700;">Today</button>
-      <button class="icon-btn" id="day-next">›</button>
-      <b id="day-label" style="color:var(--ink);margin-left:4px;"></b>
+    <span class="navctl"><img src="icons/calendar.png" alt="">
+      <button class="btn ic" id="day-prev" aria-label="Previous"><i class="i i-left"></i></button>
+      <button class="btn" id="day-today">Today</button>
+      <button class="btn ic" id="day-next" aria-label="Next"><i class="i i-right"></i></button>
+      <b class="navlabel" id="day-label"></b>
     </span>
     <span class="ctl">Clock
-      <select class="select" id="tz-select">
+      <select class="field" id="tz-select" aria-label="Clock">
         <option value="America/New_York">Eastern</option>
         <option value="America/Chicago">Central</option>
         <option value="America/Denver">Mountain</option>
@@ -299,10 +330,10 @@
         <option value="local">My local</option>
       </select>
     </span>
-    <select class="select" id="course-select" title="Show one course"></select>
+    <select class="field" id="course-select" title="Show one course" aria-label="Show one course"></select>
     <span class="vswitch" id="vswitch"><button data-cv="month" class="active">Month</button><button data-cv="week">Week</button><button data-cv="day">Day</button></span>
-    <span class="addwrap"><button class="add-grp" id="add-btn">➕ Add ▾</button>
-      <div class="addmenu" id="addmenu"><div data-add="booking">🎓 Booking</div><div data-add="task">✅ Task</div><div data-add="event">📌 Event</div><div data-add="group">🏢 Group training</div></div></span>
+    <span class="addwrap"><button class="btn pri" id="add-btn" aria-haspopup="true"><i class="i i-plus"></i>Add<i class="i i-down"></i></button>
+      <div class="addmenu" id="addmenu"><button type="button" data-add="booking"><i class="i i-cap"></i>Booking</button><button type="button" data-add="task"><i class="i i-task"></i>Task</button><button type="button" data-add="event"><i class="i i-pin"></i>Event</button><button type="button" data-add="group"><i class="i i-building"></i>Group training</button></div></span>
   </div>
 </header>
 
@@ -310,27 +341,26 @@
 
 <div class="wrap">
   <div id="banner"></div>
+  <div class="backrow" id="dayback" style="display:none;"><button class="btn back" id="btn-back">Back to month</button></div>
+  <div class="backrow" id="agback" style="display:none;"><button class="btn back" id="ag-back">Back to month</button><span class="sum" id="ag-sum"></span></div>
   <div class="legend" id="zlegend">
     <span><i style="background:var(--z-et)"></i> Eastern</span>
     <span><i style="background:var(--z-ct)"></i> Central</span>
     <span><i style="background:var(--z-mt)"></i> Mountain (AZ)</span>
     <span><i style="background:var(--z-pt)"></i> Pacific</span>
-    <span style="margin-left:auto">Right rail = Zoom sessions running at once (same cert + time = 1 session, any # of locations) vs instructors on shift</span>
+    <span class="note">Right rail = Zoom sessions running at once (same cert + time = 1 session, any # of locations) vs instructors on shift</span>
   </div>
 
   <div class="layout" id="layout">
     <div style="min-width:0;">
-      <div class="dayback" id="dayback" style="display:none;">
-        <button class="add-grp" id="btn-back">‹ Back to month</button>
-      </div>
       <div id="cf-banner"></div>
       <div class="dayitems" id="day-items" style="display:none"></div>
       <!-- MONTH: busy-ness heatmap -->
-      <div class="board" id="month-board"><div class="mgrid" id="mgrid"></div>
-        <div class="heatkey"><span>Fewer <i style="background:#F3EFFF"></i><i style="background:#DCD0FF"></i><i style="background:#B9A2FB"></i><i style="background:#8F6BF8"></i><i style="background:#6D3BF5"></i> More classes</span>
-          <span><span class="rdot" style="border:1px solid #FBD5D5">● 1</span> overlaps &nbsp; <i class="closedday" style="border:1px solid var(--border)"></i> closed &nbsp; Click a day for its agenda</span></div></div>
+      <div class="board" id="month-board"><div class="mgrid" id="mgrid"><div class="loading">Loading the calendar</div></div>
+        <div class="heatkey"><span>Fewer <i style="background:#F3EFFF"></i><i style="background:#DCD0FF"></i><i style="background:#B9A2FB"></i><i style="background:#7E56F6"></i><i style="background:#6D3BF5"></i> More classes</span>
+          <span><span class="rdot">1</span> overlaps <i class="closedday"></i> closed <span class="tip">Click a day for its agenda</span></span></div></div>
       <!-- AGENDA: one line per class, starting at the chosen day -->
-      <div class="board" id="agenda-board" style="display:none;"><div class="ag-head"><button class="add-grp" id="ag-back">‹ Back to month</button><span class="sum" id="ag-sum"></span></div><div id="ag-list"></div></div>
+      <div class="board" id="agenda-board" style="display:none;"><div id="ag-list"></div></div>
       <!-- WEEK -->
       <div class="board" id="week-board" style="display:none;"><div class="wgrid" id="wgrid"></div></div>
       <!-- DAY (zoomed in) -->
@@ -343,35 +373,35 @@
 
     <aside class="panel">
       <div class="card" id="mini-card" style="display:none">
-        <div class="mini-head"><b id="mini-label"></b><button class="icon-btn" id="mini-prev" style="width:26px;height:26px">‹</button><button class="icon-btn" id="mini-next" style="width:26px;height:26px">›</button></div>
+        <div class="mini-head"><b id="mini-label"></b><button class="btn ic" id="mini-prev" aria-label="Previous month"><i class="i i-left"></i></button><button class="btn ic" id="mini-next" aria-label="Next month"><i class="i i-right"></i></button></div>
         <div class="mini" id="mini"></div>
-        <div class="split-hint" style="font-size:11px;margin-top:8px">Bar = how busy · <span style="color:var(--red)">●</span> overlap</div>
+        <div class="split-hint minikey">Bar = how busy · <i></i> overlap</div>
       </div>
       <div class="card" id="show-card" style="display:none">
         <h3>Show</h3>
-        <div class="fchips" id="fchips" style="margin:0"></div>
+        <div class="fchips" id="fchips"></div>
       </div>
       <div class="card" id="sum-card">
         <h3><img src="icons/analytics.png" alt=""> <span id="sum-title">This month</span></h3>
         <div id="sum-body"></div>
         <div class="split-hint" style="margin-top:8px">Instructors: <b id="shift-label" style="color:var(--ink)"></b></div>
-        <a class="split-hint" id="shifts-link" href="instructors.html?from=calendar" style="display:inline-block;margin-top:6px;color:var(--purple);font-weight:700;text-decoration:none">Instructor shifts ›</a>
+        <a class="link more" id="shifts-link" href="instructors.html?from=calendar">Instructor shifts<i class="i i-right"></i></a>
       </div>
       <div class="card" id="ovdays-card">
-        <h3>⚠️ Days with overlaps</h3>
+        <h3><i class="i i-warn"></i>Days with overlaps</h3>
         <div id="ovdays"></div>
       </div>
       <div class="card">
-        <h3>🕐 Timezone converter</h3>
+        <h3><i class="i i-clock"></i>Timezone converter</h3>
         <div class="conv-row">
-          <select class="select" id="conv-loc"></select>
-          <input class="num-input" id="conv-time" type="time" value="09:00" style="width:auto;">
+          <select class="field" id="conv-loc" aria-label="Location"></select>
+          <input class="field" id="conv-time" type="time" value="09:00" aria-label="Time">
         </div>
         <div class="conv-out" id="conv-out"></div>
         <div class="conv-verdict" id="conv-verdict"></div>
       </div>
       <div class="card" id="conflict-card">
-        <h3>⚠️ <span id="conflict-title">Conflicts</span></h3>
+        <h3><i class="i i-warn"></i><span id="conflict-title">Conflicts</span></h3>
         <div id="conflict-body"></div>
       </div>
       <div class="card" id="split-card">
@@ -464,9 +494,9 @@ let AG_END = null;       // agenda: first day NOT listed
 /* Holidays: every location is closed (same list as cpr-booking lib/classRules.ts CLOSED_DATES,
    owner 2026-12-12). Add next year's dates in both places. */
 const CLOSED_DATES = { '2026-12-24':"Christmas Eve", '2026-12-25':"Christmas Day", '2026-12-31':"New Year's Eve", '2027-01-01':"New Year's Day" };
-const HEAT = ['#FAFAFC','#F3EFFF','#DCD0FF','#B9A2FB','#8F6BF8','#6D3BF5'];   // busy-ness shades, none to most
+const HEAT = ['#FAFAFC','#F3EFFF','#DCD0FF','#B9A2FB','#7E56F6','#6D3BF5'];   // busy-ness shades, none to most
 const ZNAME = { et:'Eastern', ct:'Central', mt:'Mountain', pt:'Pacific' };
-const CCOL = { bls:'#6D3BF5', redcross:'#E11D48', heartsaver:'#EA7C1E', acls:'#0F766E', pals:'#0EA5E9', other:'#64748B' };
+const CCOL = { bls:'#6D3BF5', redcross:'#BE123C', heartsaver:'#9A4D10', acls:'#0F766E', pals:'#0369A1', other:'#475569' };
 const CLABEL = { bls:'BLS', redcross:'Red Cross', heartsaver:'Heartsaver', acls:'ACLS', pals:'PALS' };
 
 async function fetchEvents(dayStart, dayEnd){
@@ -547,8 +577,8 @@ const PX_PER_MIN = 1.15;
 const INSTRUCTORS = [
   { name:'Marcel Manansala', initials:'MMM', color:'#6D3BF5', windows:[[9,15]] },   // 9a–3p ET
   { name:'Mariel Manansala', initials:'MM',  color:'#DB2777', windows:[[9,15]] },   // 9a–3p ET
-  { name:'Marcela Luna',     initials:'ML',  color:'#0D9488', windows:[[15,23]] },  // 3p–11p ET (M–F)
-  { name:'Reimund Sagansay', initials:'RS',  color:'#CA8A04', windows:[[17,23]] },  // 5p–11p ET (Sun–Thu)
+  { name:'Marcela Luna',     initials:'ML',  color:'#0F766E', windows:[[15,23]] },  // 3p–11p ET (M–F)
+  { name:'Reimund Sagansay', initials:'RS',  color:'#A16207', windows:[[17,23]] },  // 5p–11p ET (Sun–Thu)
   { name:'Diego Ramirez',    initials:'DR',  color:'#2563EB', windows:[[16,24]] },  // 1p–9p PST = 4p–12a ET (placeholder)
   // CPR Rancho Cucamonga is in person with ONE dedicated instructor (owner, 2026-11-19):
   // its classes go only to Bernardo, and Bernardo is never given another location.
@@ -700,7 +730,7 @@ function renderSplit(sessionList){
     const wins = ins.only ? null : ins.windows.map(w=>fmtH(w[0])+'–'+fmtH(w[1])).join(', ');
     rows += '<div class="split-row"><span class="split-name"><span class="split-dot" style="background:'+ins.color+'">'+ins.initials+'</span>'+esc(ins.name)+'</span>'
          + '<span class="split-meta">'+count+' session'+(count===1?'':'s')+'</span></div>'
-         + '<div class="split-hint" style="margin:-4px 0 6px 24px">'+(wins ? 'on '+wins+' ET' : 'Rancho Cucamonga only, in person')+'</div>';
+         + '<div class="split-hint in">'+(wins ? 'on '+wins+' ET' : 'Rancho Cucamonga only, in person')+'</div>';
   });
   body.innerHTML = rows;
 }
@@ -723,12 +753,12 @@ function cheapestFreeUp(S, daySessions){
 function renderConflicts(conflictSessions, daySessions, busy, tz){
   const body = document.getElementById('conflict-body');
   document.getElementById('conflict-title').textContent = 'Conflicts ('+conflictSessions.length+')';
-  if(!conflictSessions.length){ body.innerHTML='<div class="split-hint" style="color:var(--green);font-weight:700">✓ No overlaps — everyone fits.</div>'; return; }
+  if(!conflictSessions.length){ body.innerHTML='<div class="okline"><i class="i i-check"></i>No overlaps, everyone fits.</div>'; return; }
   const slotLines = (sess) => {
     const opts = suggestSlots(sess.members[0], busy);
     if(!opts.length) return '<div class="cf-opt">No open same-course slot in the next 7 days.</div>';
-    return opts.slice(0,3).map(o=>'<div class="cf-opt">→ '+esc(sess.members[0].location)+' to '+optLabel(o,tz)+'</div>').join('')
-         + (opts.length>3 ? '<div class="cf-more">+'+(opts.length-3)+' more — hover the session</div>' : '');
+    return opts.slice(0,3).map(o=>'<div class="cf-opt">'+esc(sess.members[0].location)+' to '+optLabel(o,tz)+'</div>').join('')
+         + (opts.length>3 ? '<div class="cf-more">+'+(opts.length-3)+' more: hover the session</div>' : '');
   };
   body.innerHTML = conflictSessions.slice().sort((a,b)=>a.start-b.start).map(s=>{
     const ev = s.members[0];
@@ -739,8 +769,8 @@ function renderConflicts(conflictSessions, daySessions, busy, tz){
     if(free && free.cost < selfCost){
       // cheaper to move a smaller class and free an instructor for this one
       const who = free.blockers.flatMap(b=>b.members.map(m=>esc(m.location)+(m.student?' · '+esc(m.student):''))).join(', ');
-      rec = '<div class="cf-rec">✅ Move <b>'+free.cost+' student'+(free.cost>1?'s':'')+'</b> (not '+selfCost+'): reschedule '+who
-          + ' → frees <b>'+esc(INSTRUCTORS[free.instr].name)+'</b> to teach this slot</div>';
+      rec = '<div class="cf-rec">Move <b>'+free.cost+' student'+(free.cost>1?'s':'')+'</b> (not '+selfCost+'): reschedule '+who
+          + '. This frees <b>'+esc(INSTRUCTORS[free.instr].name)+'</b> to teach this slot</div>';
       fix = free.blockers.map(b=>slotLines(b)).join('');
     } else {
       rec = '<div class="cf-rec">Reschedule this session ('+selfCost+' student'+(selfCost>1?'s':'')+')</div>';
@@ -778,8 +808,8 @@ async function load(){
   const res = await fetchEvents(timeMin, timeMax);
   let all, cls, msg;
   if (res.ok){ all = res.events; cls='banner ok'; }
-  else if (res.reason==='unconfigured'){ all = demoEvents(); cls='banner warn'; msg='⚠️ <b>Demo data</b>. Paste your <code>GCAL_API_KEY</code> + <code>GCAL_ID</code> in the CONFIG block to go live.'; }
-  else { all = demoEvents(); cls='banner err'; msg='🔴 Google Calendar error ('+res.reason+'). Showing demo data.'; }
+  else if (res.reason==='unconfigured'){ all = demoEvents(); cls='banner warn'; msg='<i class="i i-warn"></i> <span><b>Demo data</b>. Paste your <code>GCAL_API_KEY</code> + <code>GCAL_ID</code> in the CONFIG block to go live.</span>'; }
+  else { all = demoEvents(); cls='banner err'; msg='<i class="i i-warn"></i> Google Calendar error ('+res.reason+'). Showing demo data.'; }
 
   if (viewMode==='day'){
     weekEvents = all;
@@ -799,7 +829,7 @@ function rerender(){ syncViewSwitch(); setPanels(viewMode); viewMode==='month' ?
 function setPanels(mode){
   const show=(id,on)=>{ const el=document.getElementById(id); if(el) el.style.display=on?'':'none'; };
   document.getElementById('layout').classList.toggle('agenda', mode==='agenda');
-  show('agenda-board', mode==='agenda');
+  show('agenda-board', mode==='agenda'); show('agback', mode==='agenda');
   show('mini-card', mode==='agenda'); show('show-card', mode==='agenda');
   show('sum-card', mode==='month'); show('ovdays-card', mode==='month');
   show('conflict-card', mode==='week'||mode==='day'); show('stats-card', mode==='week'||mode==='day');
@@ -843,8 +873,8 @@ function renderMonth(){
     const style=closed ? '' : 'background:'+HEAT[lvl]+';color:'+(lvl>=4?'#fff':'var(--ink)');
     const tip=closed ? closed+': closed' : n+' session'+(n===1?'':'s')+(cf?', '+cf+' overlap'+(cf>1?'s':''):'')+'. Click for the agenda.';
     html+='<div class="mcell heat'+(key===todayKey?' today':'')+(closed?' closedday':'')+'" data-day="'+day+'" style="'+style+'" title="'+esc(tip)+'">'
-      +'<div class="hd"><span>'+day+'</span>'+(cf?'<span class="rdot">● '+cf+'</span>':'')+'</div>'
-      +(closed ? '<div style="font-size:11px;margin-top:8px">Closed</div>' : n ? '<div class="big">'+n+'<small>'+(n===1?'session':'sessions')+'</small></div>' : '')
+      +'<div class="hd"><span>'+day+'</span>'+(cf?'<span class="rdot">'+cf+'</span>':'')+'</div>'
+      +(closed ? '<div class="off">Closed</div>' : n ? '<div class="big">'+n+'<small>'+(n===1?'session':'sessions')+'</small></div>' : '')
       +extrasHtml(key)+'</div>';
   }
   document.getElementById('mgrid').innerHTML=html;
@@ -858,16 +888,16 @@ function renderMonth(){
   const dayName=d=>new Date(y,m,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
   document.getElementById('sum-title').textContent=MONTHS[m]+' '+y;
   document.getElementById('sum-body').innerHTML=
-      '<div class="sumrow"><span class="l">Sessions'+(LIVE_OK?' <span style="color:var(--green);font-weight:700">● live</span>':'')+'</span><span class="v">'+total+'</span></div>'
+      '<div class="sumrow"><span class="l">Sessions'+(LIVE_OK?' <span class="live">live</span>':'')+'</span><span class="v">'+total+'</span></div>'
     + '<div class="sumrow"><span class="l">Overlaps</span><span class="v" style="color:'+(mConflicts?'var(--red)':'var(--green)')+'">'+(mConflicts||'None')+'</span></div>'
-    + '<div class="sumrow"><span class="l">Busiest day</span><span class="v" style="font-size:13px">'+(busiest?dayName(busiest.d)+' · '+busiest.n:'None')+'</span></div>'
+    + '<div class="sumrow"><span class="l">Busiest day</span><span class="v t">'+(busiest?dayName(busiest.d)+' · '+busiest.n:'None')+'</span></div>'
     + '<div class="sumrow"><span class="l">Most Zoom sessions at once</span><span class="v">'+peak+'</span></div>'
-    + '<div class="sumrow"><span class="l">Closed</span><span class="v" style="font-size:13px">'+(closedDays.length?MONS[m]+' '+closedDays.join(', '):'None')+'</span></div>';
+    + '<div class="sumrow"><span class="l">Closed</span><span class="v t">'+(closedDays.length?MONS[m]+' '+closedDays.join(', '):'None')+'</span></div>';
   // days with overlaps: click opens that day's agenda
   const ovKeys=Object.keys(conflictByDay).filter(k=>k.startsWith(y+'-'+String(m+1).padStart(2,'0'))).sort();
   document.getElementById('ovdays').innerHTML = ovKeys.length
     ? ovKeys.map(k=>'<div class="ovday" data-ovday="'+k+'"><span>'+dayName(+k.slice(8))+'</span><span class="pill-r">'+conflictByDay[k]+' to fix</span></div>').join('')
-    : '<div class="split-hint" style="color:var(--green);font-weight:700">✓ No overlaps this month.</div>';
+    : '<div class="okline"><i class="i i-check"></i>No overlaps this month.</div>';
   renderConverter();
 }
 
@@ -891,7 +921,7 @@ function renderAgenda(){
     html+='<div class="ag-day" id="ag-'+key+'"><div class="ag-dayhead"><span class="dt">'+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'</span>'
       +(list.length?'<span class="pill-p">'+list.length+' session'+(list.length===1?'':'s')+'</span>':'')
       +(cf?'<span class="pill-r">'+cf+' overlap'+(cf>1?'s':'')+'</span>':'')
-      +'<span class="shifts"></span><span class="open" data-open-day="'+key+'" title="Hour-by-hour timeline with fixes for overlaps">Day timeline ›</span></div>';
+      +'<span class="shifts"></span><button class="link open" data-open-day="'+key+'" title="Hour-by-hour timeline with fixes for overlaps">Day timeline<i class="i i-right"></i></button></div>';
     const ex=extrasHtml(key);
     if(ex) html+='<div class="ag-extras">'+ex+'</div>';
     if(closed) html+='<div class="ag-empty">Closed: '+esc(closed)+'</div>';
@@ -905,14 +935,14 @@ function renderAgenda(){
         +'<span class="t">'+fmtInTz(ev.start,tz)+'</span>'
         +'<span class="loc"><span class="zdot" style="background:var(--z-'+ev.zone+')"></span>'+esc(ev.location)+' <span class="zn">'+ZNAME[ev.zone]+'</span></span>'
         +'<span class="stu">'+esc(ev.student||'')+'</span>'
-        +'<span><span class="ctag" style="background:'+col+'1A;color:'+col+'">'+esc(CLABEL[ck]||ev.course||'Class')+'</span></span>'
-        +(bad ? '<span class="st-bad">No instructor free <span class="fix" data-open-day="'+key+'">Fix ›</span></span>'
+        +'<span class="tagcell"><span class="ctag" style="background:'+col+'1A;color:'+col+'">'+esc(CLABEL[ck]||ev.course||'Class')+'</span></span>'
+        +(bad ? '<span class="st-bad">No instructor free <button class="link fix" data-open-day="'+key+'">Fix<i class="i i-right"></i></button></span>'
               : '<span class="st-ok"><span class="ipill" style="background:'+INSTRUCTORS[ii].color+'">'+INSTRUCTORS[ii].initials+'</span>Covered</span>')
         +'</div>';
     });
     html+='</div>';
   }
-  html+='<div class="ag-empty" style="text-align:center;border-bottom:none;padding:16px"><span class="fchip" id="ag-more">Show 2 more weeks</span></div>';
+  html+='<div class="ag-more"><button class="btn" id="ag-more">Show 2 more weeks</button></div>';
   document.getElementById('ag-list').innerHTML=html;
   document.getElementById('ag-sum').textContent=AG_SPAN+' days · '+nSess+' session'+(nSess===1?'':'s')+' · '+(nOver?nOver+' overlap'+(nOver>1?'s':''):'no overlaps');
   renderMini(cfByDay, byDay);
@@ -999,7 +1029,7 @@ function render(){
     const coTaught = sess ? sess.members.length-1 : 0;   // other locations sharing this Zoom
     const pill = conflict ? '<span class="ipill warn">!</span>'
                           : '<span class="ipill" style="background:'+INSTRUCTORS[ii].color+'">'+INSTRUCTORS[ii].initials+'</span>';
-    const zoomTag = coTaught>0 ? '<span class="ipill" style="background:#0EA5E9" title="One Zoom — taught with '+coTaught+' other location'+(coTaught>1?'s':'')+'">📹+'+coTaught+'</span>' : '';
+    const zoomTag = coTaught>0 ? '<span class="ipill zoom" title="One Zoom, taught with '+coTaught+' other location'+(coTaught>1?'s':'')+'"><i class="i i-video"></i>+'+coTaught+'</span>' : '';
     const el = document.createElement('div'); el.className='evt z-'+ev.zone+(conflict?' conflict':'');
     const pk = packMap.get(ev) || {lane:0,lanes:1};
     el.style.left='calc('+(pk.lane/pk.lanes*100)+'% + 2px)';
@@ -1041,11 +1071,11 @@ function render(){
   // KPIs — conflicts are per SESSION (a different cert/time with no free instructor), not per booking
   const cfSessions = daySessions.filter(s=> s.instr < 0).sort((a,b)=>a.start-b.start);
   const cfb = document.getElementById('cf-banner');
-  if(cfSessions.length){ cfb.style.display='flex'; cfb.innerHTML='⚠️ '+cfSessions.length+' scheduling conflict'+(cfSessions.length>1?'s':'')+' today — hover a red session for the fix.'; }
+  if(cfSessions.length){ cfb.style.display='flex'; cfb.innerHTML='<i class="i i-warn"></i><span>'+cfSessions.length+' scheduling conflict'+(cfSessions.length>1?'s':'')+' today: hover a red session for the fix.</span>'; }
   else { cfb.style.display='none'; }
   document.getElementById('k-total').textContent = events.length;
   document.getElementById('k-peak').textContent = peak;
-  const ko = document.getElementById('k-over'); ko.textContent = cfSessions.length?('Yes — '+cfSessions.length):'No'; ko.style.color = cfSessions.length?'var(--red)':'var(--green)';
+  const ko = document.getElementById('k-over'); ko.textContent = cfSessions.length?('Yes, '+cfSessions.length):'No'; ko.style.color = cfSessions.length?'var(--red)':'var(--green)';
 
   renderConflicts(cfSessions, daySessions, busy, tz);
   renderSplit(daySessions);
@@ -1075,25 +1105,25 @@ function hidePopover(){ popoverEl.classList.remove('show'); }
 function showPopover(el, ev, ii, opts, tz, sess, daySessions, busy){
   const conflict = ii < 0;
   let html = '<div class="po-head"><span class="po-dot" style="background:var(--z-'+ev.zone+')"></span>'+fmtInTz(ev.start,tz)+' · '+esc(ev.location)+'</div>'
-    + '<div class="po-sub">'+esc(ev.student||'—')+'</div>'
+    + '<div class="po-sub">'+esc(ev.student||'No name')+'</div>'
     + '<div class="po-course">'+(esc(ev.course)||courseLabel(ev.course))+'</div>'
     + '<div class="po-times"><div class="po-time">Local<b>'+fmtInTz(ev.start,ev.tz)+'</b></div><div class="po-time">'+tzShort(tz)+'<b>'+fmtInTz(ev.start,tz)+'</b></div></div>';
   if(sess && sess.members.length>1){
     const others = sess.members.filter(m=>m!==ev).map(m=>esc(m.location)+' ('+esc(m.student||'')+')');
-    html += '<div class="po-fix" style="background:#E0F2FE"><div class="lbl" style="color:#0369A1">📹 Same Zoom — '+sess.members.length+' locations, one instructor</div>'
+    html += '<div class="po-fix same"><div class="lbl"><i class="i i-video"></i> Same Zoom: '+sess.members.length+' locations, one instructor</div>'
       + others.map(o=>'<div class="po-opt">'+o+'</div>').join('') + '</div>';
   }
   if(conflict){
-    html += '<div class="po-status bad">⚠️ Conflict — all instructors busy</div>';
+    html += '<div class="po-status bad"><i class="i i-warn"></i> Conflict: all instructors busy</div>';
     const selfCost = sess ? sess.members.length : 1;
     const free = (sess && daySessions) ? cheapestFreeUp(sess, daySessions) : null;
     if(free && free.cost < selfCost){
       // cheaper to move a smaller class and free an instructor
       const who = free.blockers.flatMap(b=>b.members.map(m=>esc(m.location)+(m.student?' · '+esc(m.student):''))).join(', ');
       const bOpts = busy ? suggestSlots(free.blockers[0].members[0], busy) : [];
-      html += '<div class="po-fix" style="background:var(--green-bg)"><div class="lbl" style="color:var(--green)">✅ Smartest — move '+free.cost+' student'+(free.cost>1?'s':'')+' (not '+selfCost+')</div>'
-        + '<div class="po-opt" style="line-height:1.35">Reschedule <b>'+who+'</b> → frees '+esc(INSTRUCTORS[free.instr].name)+' to teach this</div>'
-        + bOpts.slice(0,3).map(o=>'<div class="po-opt">→ '+esc(free.blockers[0].members[0].location)+' to '+optLabel(o,tz)+'</div>').join('')
+      html += '<div class="po-fix best"><div class="lbl">Smartest: move '+free.cost+' student'+(free.cost>1?'s':'')+' (not '+selfCost+')</div>'
+        + '<div class="po-opt">Reschedule <b>'+who+'</b>. This frees '+esc(INSTRUCTORS[free.instr].name)+' to teach this</div>'
+        + bOpts.slice(0,3).map(o=>'<div class="po-opt">'+esc(free.blockers[0].members[0].location)+' to '+optLabel(o,tz)+'</div>').join('')
         + '</div>';
     } else if(opts && opts.length){
       html += '<div class="po-fix"><div class="lbl">Reschedule this session ('+selfCost+' student'+(selfCost>1?'s':'')+') · '+courseLabel(ev.course)+'</div>'
@@ -1103,13 +1133,13 @@ function showPopover(el, ev, ii, opts, tz, sess, daySessions, busy){
       html += '<div class="po-fix"><div class="lbl">Reschedule options</div><div class="val">No same-course slot in the next 7 days.</div></div>';
     }
   } else {
-    html += '<div class="po-status ok">✓ Assigned to '+esc(INSTRUCTORS[ii].name)+' ('+INSTRUCTORS[ii].initials+')</div>';
+    html += '<div class="po-status ok"><i class="i i-check"></i> Assigned to '+esc(INSTRUCTORS[ii].name)+' ('+INSTRUCTORS[ii].initials+')</div>';
   }
   popoverEl.innerHTML = html;
   popoverEl.classList.add('show');
   const r = el.getBoundingClientRect();
   let x = r.right + 10, y = r.top;
-  if (x + 276 > window.innerWidth) x = r.left - 276;
+  if (x + 292 > window.innerWidth) x = r.left - 292;
   if (x < 8) x = 8;
   if (y + popoverEl.offsetHeight + 8 > window.innerHeight) y = window.innerHeight - popoverEl.offsetHeight - 8;
   if (y < 8) y = 8;
@@ -1158,9 +1188,9 @@ function renderConverter(){
   const n = remoteSessions(viewSessions).filter(s=> s.start < end && s.end > instant).length;
   const cap = instructorsAt(instant) || maxInstructors();
   const v = document.getElementById('conv-verdict');
-  if (n>=cap){ v.style.background='var(--red-bg)'; v.style.color='var(--red)'; v.textContent='🔴 '+n+' already running — at capacity ('+cap+'). Reschedule needed.'; }
-  else if (n>=cap*0.7){ v.style.background='var(--amber-bg)'; v.style.color='var(--amber)'; v.textContent='🟡 '+n+' running, cap '+cap+'. Getting tight.'; }
-  else { v.style.background='var(--green-bg)'; v.style.color='var(--green)'; v.textContent='🟢 Only '+n+' running then (cap '+cap+'). Plenty of room.'; }
+  if (n>=cap){ v.style.background='var(--red-bg)'; v.style.color='var(--red)'; v.textContent=n+' already running, at capacity ('+cap+'). Reschedule needed.'; }
+  else if (n>=cap*0.7){ v.style.background='var(--amber-bg)'; v.style.color='var(--amber)'; v.textContent=n+' running, cap '+cap+'. Getting tight.'; }
+  else { v.style.background='var(--green-bg)'; v.style.color='var(--green)'; v.textContent='Only '+n+' running then (cap '+cap+'). Plenty of room.'; }
 }
 /* robust: wall-clock (h:m) in a tz, on the calendar day refDay falls on in that tz -> absolute instant */
 function tzOffsetMinutes(date, tz){
@@ -1220,6 +1250,8 @@ document.getElementById('ag-list').addEventListener('click', e=>{
 });
 
 if (new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
+// sticky headings sit right under the toolbar, however many rows it has (it does not stick on phones)
+{ const bar=document.querySelector('.topbar'), fit=()=>document.documentElement.style.setProperty('--tb',(getComputedStyle(bar).position==='sticky'?bar.offsetHeight:0)+'px'); fit(); new ResizeObserver(fit).observe(bar); window.addEventListener('resize',fit); }
 
 /* ============================================================
    GROUP TRAINING + RENEWAL REMINDERS (CPR West Covina parity)
@@ -1264,8 +1296,8 @@ function openAddGroup(){
     +'<div class="g2 row">'+f('course','Course','text','placeholder="BLS, First Aid, CPR/AED"')+f('location','City or address')+'</div>'
     +'<div class="row"><label>Notes<textarea id="gf_notes" rows="2"></textarea></label></div>'
     +'<div class="remind" id="gf_rem"></div>'
-    +'<div class="acts"><button class="pri" id="gf_save">Save</button><button id="gf_cancel">Cancel</button><span class="msg" id="gf_msg"></span></div>';
-  const rem=()=>{ const d=document.getElementById('gf_date').value; document.getElementById('gf_rem').textContent=d?'🔁 Renewal reminder will be set for '+fmtYmd(addMonthsYmd(d,23))+' (23 months).':'Pick the class date.'; };
+    +'<div class="acts"><span class="msg left" id="gf_msg"></span><button class="btn" id="gf_cancel">Cancel</button><button class="btn pri" id="gf_save">Save</button></div>';
+  const rem=()=>{ const d=document.getElementById('gf_date').value; document.getElementById('gf_rem').textContent=d?'Renewal reminder will be set for '+fmtYmd(addMonthsYmd(d,23))+' (23 months).':'Pick the class date.'; };
   document.getElementById('gf_date').addEventListener('input',rem); rem();
   document.getElementById('gf_cancel').onclick=closeGm;
   document.getElementById('gf_save').onclick=async ev=>{
@@ -1287,18 +1319,18 @@ function openAddGroup(){
 function showGroup(g, justSaved){
   const r=g.reminder||{}, last=(r.log||[]).slice(-1)[0];
   const state = r.state==='closed' ? (last&&last.action==='rebooked'?'Closed: rebooked':'Closed: not interested')
-    : '🔁 Renewal reminder: '+fmtYmd(r.nextAt)+(r.nextAt!==r.due?' (follow-up; first due '+fmtYmd(r.due)+')':'');
-  const line=(l,v)=>v?'<div style="font-size:13.5px;margin-top:5px"><b style="color:var(--muted);font-weight:700">'+l+'</b> '+v+'</div>':'';
-  document.getElementById('gm').innerHTML=(justSaved?'<div style="color:var(--green);font-weight:800;font-size:13px;margin-bottom:6px">✓ Saved</div>':'')
-    +'<h2>🏢 '+esc(g.org)+'</h2><p class="hint">'+(g.source==='calendar'?'From the Google Calendar. Change or delete it there.':'Group training')+'</p>'
+    : '<i class="i i-repeat"></i> Renewal reminder: '+fmtYmd(r.nextAt)+(r.nextAt!==r.due?' (follow-up; first due '+fmtYmd(r.due)+')':'');
+  const line=(l,v)=>v?'<div class="fact"><b>'+l+'</b> '+v+'</div>':'';
+  document.getElementById('gm').innerHTML=(justSaved?'<div class="saved"><i class="i i-check"></i>Saved</div>':'')
+    +'<h2><i class="i i-building"></i>'+esc(g.org)+'</h2><p class="hint">'+(g.source==='calendar'?'From the Google Calendar. Change or delete it there.':'Group training')+'</p>'
     +line('Class:',esc(fmtYmd(g.date))+(g.time?' at '+esc(fmtHm(g.time)):''))
     +line('Course:',esc(g.course||'')) + line('Students:',g.students?String(g.students):'')
     +line('Contact:',esc(g.contactName||'')) + line('Email:',g.email?'<a href="mailto:'+esc(g.email)+'">'+esc(g.email)+'</a>':'')
     +line('Phone:',g.phone?'<a href="tel:'+esc(g.phone.replace(/[^\d+]/g,''))+'">'+esc(g.phone)+'</a>':'') + line('Where:',esc(g.location||''))
-    +(g.notes?'<div style="font-size:13px;margin-top:8px;white-space:pre-wrap;color:#444">'+esc(g.notes)+'</div>':'')
+    +(g.notes?'<div class="notes">'+esc(g.notes)+'</div>':'')
     +'<div class="remind">'+state+'</div>'
-    +'<p class="hint" style="margin-top:10px">When it is due it shows at the top of Today and you get an email. Edit or delete it on the Group Training tab.</p>'
-    +'<div class="acts"><button class="pri" id="gs_ok">Done</button></div>';
+    +'<p class="hint" style="margin-top:12px">When it is due it shows at the top of Today and you get an email. Edit or delete it on the Group Training tab.</p>'
+    +'<div class="acts"><button class="btn pri" id="gs_ok">Done</button></div>';
   document.getElementById('gs_ok').onclick=closeGm;
   document.getElementById('gm-scrim').classList.add('open');
 }
@@ -1320,7 +1352,7 @@ const FILTERS = [['all','All'],['bls','BLS'],['acls','ACLS'],['pals','PALS'],['h
 function courseKey(c){ c=String(c||''); if(/acls/i.test(c)) return 'acls'; if(/pals/i.test(c)) return 'pals'; if(/heartsaver/i.test(c)) return 'heartsaver'; if(/red\s*cross|first aid/i.test(c)) return 'redcross'; if(/bls/i.test(c)) return 'bls'; return 'other'; }
 function shown(ev){ return FILTER==='all' || courseKey(ev.course)===FILTER; }
 function renderFilters(){
-  document.getElementById('fchips').innerHTML=FILTERS.map(([k,l])=>'<span class="fchip'+(FILTER===k?' active':'')+'" data-f="'+k+'">'+l+'</span>').join('');
+  document.getElementById('fchips').innerHTML=FILTERS.map(([k,l])=>'<button type="button" class="fchip'+(FILTER===k?' active':'')+'" aria-pressed="'+(FILTER===k)+'" data-f="'+k+'">'+l+'</button>').join('');
   const sel=document.getElementById('course-select');
   if(!sel.options.length) sel.innerHTML=FILTERS.map(([k,l])=>'<option value="'+k+'">'+(k==='all'?'All courses':l)+'</option>').join('');
   sel.value=FILTER;
@@ -1348,14 +1380,14 @@ function itemChip(it, showLate){
   const tm=it.start?fmtHm(it.start)+' ':'';
   if(it.kind==='task'){
     const late=!it.done && it.date && it.date<todayYmd();
-    return '<div class="mchip task'+(it.done?' done':'')+(late?' overdue':'')+'" data-item="'+esc(it.id)+'" title="'+tip+'"><span class="tick" data-tick="'+esc(it.id)+'" title="'+(it.done?'Mark not done':'Mark done')+'">'+(it.done?'☑':'☐')+'</span>'+(late&&showLate?'('+esc(fmtYmd(it.date))+') ':'')+esc(tm)+esc(it.title)+'</div>';
+    return '<div class="mchip task'+(it.done?' done':'')+(late?' overdue':'')+'" data-item="'+esc(it.id)+'" title="'+tip+'"><span class="tick" data-tick="'+esc(it.id)+'" title="'+(it.done?'Mark not done':'Mark done')+'">'+(it.done?'<i class="i i-task"></i>':'<i class="i i-box"></i>')+'</span>'+(late&&showLate?'('+esc(fmtYmd(it.date))+') ':'')+esc(tm)+esc(it.title)+'</div>';
   }
-  return '<div class="mchip ev" data-item="'+esc(it.id)+'" title="'+tip+'">📌 '+esc(tm)+esc(it.title)+'</div>';
+  return '<div class="mchip ev" data-item="'+esc(it.id)+'" title="'+tip+'"><i class="i i-pin"></i>'+esc(tm)+esc(it.title)+'</div>';
 }
 function extrasHtml(key){
   let h='';
-  GROUPS.filter(g=>g.date===key && g.source!=='event').forEach(g=>{ h+='<div class="mchip grp" data-grp="'+esc(g.id)+'" title="Group training">🏢 '+(g.time?esc(fmtHm(g.time))+' ':'')+esc(g.org)+'</div>'; });
-  GROUPS.filter(g=>g.reminder&&g.reminder.state==='open'&&g.reminder.nextAt===key).forEach(g=>{ h+='<div class="mchip rnw" data-grp="'+esc(g.id)+'" title="Renewal reminder">🔁 Renew: '+esc(g.org)+'</div>'; });
+  GROUPS.filter(g=>g.date===key && g.source!=='event').forEach(g=>{ h+='<div class="mchip grp" data-grp="'+esc(g.id)+'" title="Group training"><i class="i i-building"></i>'+(g.time?esc(fmtHm(g.time))+' ':'')+esc(g.org)+'</div>'; });
+  GROUPS.filter(g=>g.reminder&&g.reminder.state==='open'&&g.reminder.nextAt===key).forEach(g=>{ h+='<div class="mchip rnw" data-grp="'+esc(g.id)+'" title="Renewal reminder"><i class="i i-repeat"></i>Renew: '+esc(g.org)+'</div>'; });
   ITEMS.filter(it=>it.date===key).sort((a,b)=>(a.start||'').localeCompare(b.start||'')).forEach(it=>{ h+=itemChip(it); });
   if(key===todayYmd()) ITEMS.filter(it=>it.kind==='task'&&!it.done&&it.date&&it.date<key).forEach(it=>{ h+=itemChip(it,true); });
   return h;
@@ -1376,7 +1408,7 @@ document.getElementById('tray').addEventListener('click', e=>{ extrasClick(e); }
 function renderDayItems(){
   const box=document.getElementById('day-items'), h=extrasHtml(ymdLocal(refDay));
   box.style.display='';
-  box.innerHTML='<b style="font-size:12px;color:var(--muted)">This day:</b> '+(h||'<span style="font-size:12px;color:var(--muted)">no tasks or events</span>')+' <span class="fchip" data-quick="task">+ Task</span><span class="fchip" data-quick="event">+ Event</span>';
+  box.innerHTML='<b>This day:</b> '+(h||'<span class="no">no tasks or events</span>')+' <button type="button" class="btn sm soft" data-quick="task"><i class="i i-plus"></i>Task</button><button type="button" class="btn sm soft" data-quick="event"><i class="i i-plus"></i>Event</button>';
 }
 document.getElementById('day-items').addEventListener('click', e=>{ if(extrasClick(e)) return; const q=e.target.closest('[data-quick]'); if(q) openItemModal(q.dataset.quick, ymdLocal(refDay)); });
 
@@ -1392,14 +1424,14 @@ function renderWeek(){
   const { sessions:wSessions } = assignInstructors(events); viewSessions=wSessions;
   const cf=wSessions.filter(s=>s.instr<0).length;
   document.getElementById('conflict-title').textContent='Conflicts ('+cf+')';
-  document.getElementById('conflict-body').innerHTML = cf ? '<div class="split-hint" style="color:var(--red);font-weight:700">'+cf+' overlaps this week. Open a day (click its name) for fixes.</div>' : '<div class="split-hint" style="color:var(--green);font-weight:700">✓ No overlaps this week.</div>';
+  document.getElementById('conflict-body').innerHTML = cf ? '<div class="badline">'+cf+' overlaps this week. Open a day (click its name) for fixes.</div>' : '<div class="okline"><i class="i i-check"></i>No overlaps this week.</div>';
   WEEK_SESS=[]; const byDay={}; events.filter(shown).forEach(ev=>{ const k=dayKeyInTz(ev.start,tz); (byDay[k]=byDay[k]||[]).push(ev); });
   const today=todayYmd(); let html='';
   for(let i=0;i<7;i++){
     const d=new Date(ws); d.setDate(ws.getDate()+i); const key=ymdLocal(d);
     const list=(byDay[key]||[]).sort((a,b)=>a.start-b.start);
     html+='<div class="wcol'+(key===today?' today':'')+'" data-wday="'+key+'" title="Click empty space to add an event"><div class="whead" data-open-day="'+key+'" title="Open this day"><span>'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i]+' '+d.getDate()+'</span>'+(list.length?'<span class="mcount">'+list.length+'</span>':'')+'</div>'+extrasHtml(key);
-    list.forEach(ev=>{ const idx=WEEK_SESS.push(ev)-1; html+='<div class="mchip sess" data-sess="'+idx+'" style="background:var(--z-'+ev.zone+'-bg);color:var(--z-'+ev.zone+')">'+fmtInTz(ev.start,tz)+' '+esc(ev.location)+(ev.student?'<br><span style="font-weight:500">'+esc(ev.student)+'</span>':'')+'</div>'; });
+    list.forEach(ev=>{ const idx=WEEK_SESS.push(ev)-1; html+='<div class="mchip sess" data-sess="'+idx+'" style="background:var(--z-'+ev.zone+'-bg);color:var(--z-'+ev.zone+'-ink)">'+fmtInTz(ev.start,tz)+' '+esc(ev.location)+(ev.student?'<br><span>'+esc(ev.student)+'</span>':'')+'</div>'; });
     html+='</div>';
   }
   document.getElementById('wgrid').innerHTML=html;
@@ -1445,14 +1477,14 @@ function openItemModal(kind, date, time, it){
     +(kind==='task'?'Shared with the team. Leave the date empty to keep it under Tasks with no date.':'Shows on the calendar for the whole team. Title it On-site or Group training to also set a renewal reminder 23 months later.')+'</p>'
     +passRowHtml()
     +'<div class="row">'+f('title','Title','text',v.title,'maxlength="200" placeholder="'+(kind==='task'?'e.g., Order AED pads':'e.g., Instructor meeting')+'"')+'</div>'
-    +'<div class="g2 row">'+f('date','Date'+(kind==='task'?' (optional)':''),'date',v.date)+'<div class="g2" style="gap:8px">'+f('start','Start','time',v.start)+f('end','End','time',v.end)+'</div></div>'
+    +'<div class="g2 row">'+f('date','Date'+(kind==='task'?' (optional)':''),'date',v.date)+'<div class="g2">'+f('start','Start','time',v.start)+f('end','End','time',v.end)+'</div></div>'
     +'<div class="remind" id="it_grp" style="display:none"></div>'
     +'<div class="row"><label>Note<textarea id="it_note" rows="3" maxlength="1000">'+esc(v.note||'')+'</textarea></label></div>'
-    +(kind==='task'&&edit?'<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;color:var(--ink)"><input type="checkbox" id="it_done" style="width:auto;margin:0"'+(v.done?' checked':'')+'> Done'+(v.done&&v.doneBy?' <span style="color:var(--muted);font-weight:500">('+esc(v.doneBy)+')</span>':'')+'</label>':'')
-    +'<div class="acts">'+(edit?'<button class="del" id="it_del">🗑 Delete</button>':'<span style="margin-right:auto"></span>')+'<button id="it_cancel">Cancel</button><button class="pri" id="it_save">Save</button></div><div class="msg" id="it_msg" style="margin-top:8px"></div>';
+    +(kind==='task'&&edit?'<label class="tickline"><input type="checkbox" id="it_done"'+(v.done?' checked':'')+'> Done'+(v.done&&v.doneBy?' <span>('+esc(v.doneBy)+')</span>':'')+'</label>':'')
+    +'<div class="acts">'+(edit?'<button class="btn del left" id="it_del"><i class="i i-trash"></i>Delete</button>':'<span class="left"></span>')+'<button class="btn" id="it_cancel">Cancel</button><button class="btn pri" id="it_save">Save</button></div><div class="msg" id="it_msg"></div>';
   const msg=document.getElementById('it_msg');
   const grpHint=()=>{ const el=document.getElementById('it_grp'); if(kind!=='event') return; const t=document.getElementById('it_title').value, d=document.getElementById('it_date').value;
-    if(GROUP_TITLE.test(t)&&d){ el.style.display=''; el.textContent='🔁 Group training: a renewal reminder will be set for '+fmtYmd(addMonthsYmd(d,23))+'. Put the contact name, email, phone and number of students in the note.'; } else el.style.display='none'; };
+    if(GROUP_TITLE.test(t)&&d){ el.style.display=''; el.textContent='Group training: a renewal reminder will be set for '+fmtYmd(addMonthsYmd(d,23))+'. Put the contact name, email, phone and number of students in the note.'; } else el.style.display='none'; };
   ['it_title','it_date'].forEach(id=>document.getElementById(id).addEventListener('input',grpHint)); grpHint();
   document.getElementById('it_cancel').onclick=closeGm;
   if(edit) document.getElementById('it_del').onclick=async()=>{
@@ -1480,13 +1512,13 @@ async function openBookingModal(pre){
   if(!BOOKING && gpass()) await loadGroups();
   const locs=(BOOKING&&BOOKING.locations)||[], crs=(BOOKING&&BOOKING.courses)||[];
   const inp=(k,l,type,val)=>'<label>'+l+'<input id="bk_'+k+'" type="'+type+'" value="'+esc(val||'')+'"></label>';
-  document.getElementById('gm').innerHTML='<h2>🎓 Book a student</h2><p class="hint">Opens the booking page with the student filled in. Pick the day and time there and check out, or copy the link and text or email it to the student.</p>'
+  document.getElementById('gm').innerHTML='<h2><i class="i i-cap"></i>Book a student</h2><p class="hint">Opens the booking page with the student filled in. Pick the day and time there and check out, or copy the link and text or email it to the student.</p>'
     +passRowHtml()
     +'<div class="g2 row">'+inp('first','First name','text',pre.first)+inp('last','Last name','text',pre.last)+'</div>'
     +'<div class="g2 row">'+inp('email','Email','email',pre.email)+inp('phone','Phone','tel',pre.phone)+'</div>'
     +(locs.length?'<div class="g2 row"><label>Location<select id="bk_loc"><option value="">Pick a location</option>'+locs.map(l=>'<option value="'+esc(l.id)+'"'+(l.id===pre.lid?' selected':'')+'>'+esc(l.name)+'</option>').join('')+'</select></label><label>Course<select id="bk_course"><option value="">Pick a course</option>'+crs.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===pre.cid?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label></div>'
       :'<p class="hint row">Locations load after the team passcode is entered.</p>')
-    +'<div class="acts"><span style="margin-right:auto"></span><button id="bk_cancel">Cancel</button>'+(locs.length?'<button id="bk_copy">Copy link</button><button class="pri" id="bk_open">Open booking page</button>':'<button class="pri" id="bk_load">Continue</button>')+'</div><div class="msg" id="bk_msg" style="margin-top:8px"></div>';
+    +'<div class="acts"><span class="left"></span><button class="btn" id="bk_cancel">Cancel</button>'+(locs.length?'<button class="btn" id="bk_copy">Copy link</button><button class="btn pri" id="bk_open">Open booking page</button>':'<button class="btn pri" id="bk_load">Continue</button>')+'</div><div class="msg" id="bk_msg"></div>';
   const msg=document.getElementById('bk_msg'), val=k=>{ const el=document.getElementById('bk_'+k); return el?el.value.trim():''; };
   const cur=()=>({first:val('first'),last:val('last'),email:val('email'),phone:val('phone'),lid:val('loc'),cid:val('course')});
   document.getElementById('bk_cancel').onclick=closeGm;
@@ -1514,18 +1546,18 @@ function showBookingActions(ev){
   const day=ev.start.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:ev.tz});
   const parts=String(ev.student||'').trim().split(/\s+/);
   document.getElementById('gm').innerHTML='<h2>'+esc(ev.student||'Student')+'</h2><p class="hint">'+esc(day)+' · '+fmtInTz(ev.start,ev.tz)+' local ('+fmtInTz(ev.start,tz)+' '+esc(tzShort(tz))+')<br>'+esc(ev.location)+' · '+esc(ev.course||'')+'</p>'
-    +(ev.email||ev.phone?'<div style="font-size:13px">'+(ev.email?'✉️ '+esc(ev.email):'')+(ev.phone?'&nbsp; 📞 '+esc(ev.phone):'')+'</div>':'')
+    +(ev.email||ev.phone?'<div class="contact">'+(ev.email?'<span><i class="i i-mail"></i>'+esc(ev.email)+'</span>':'')+(ev.phone?'<span><i class="i i-phone"></i>'+esc(ev.phone)+'</span>':'')+'</div>':'')
     +passRowHtml()
     +'<div class="actbtns">'
-    +(ev.email?'<button class="pri" id="ba_card">👤 Open customer card</button><button id="ba_resend">📧 Resend confirmation</button>':'')
-    +(ev.rlink?'<a href="'+esc(ev.rlink)+'" target="_blank" rel="noopener">🔄 Reschedule</a>':'')
-    +'<button id="ba_book">🎓 Book another class</button>'
-    +(ev.phone?'<a href="tel:'+esc(ev.phone.replace(/[^\d+]/g,''))+'">📞 Call</a>':'')
-    +(ev.email?'<a href="mailto:'+esc(ev.email)+'">✉️ Email</a>':'')
-    +(ev.email&&ev.end>new Date()?'<button id="ba_cancel" style="color:var(--red);border-color:var(--red)">✖ Mark cancelled (keep record)</button>':'')
+    +(ev.email?'<button class="btn pri" id="ba_card"><i class="i i-user"></i>Open customer card</button><button class="btn" id="ba_resend"><i class="i i-mail"></i>Resend confirmation</button>':'')
+    +(ev.rlink?'<a class="btn" href="'+esc(ev.rlink)+'" target="_blank" rel="noopener"><i class="i i-move"></i>Reschedule</a>':'')
+    +'<button class="btn" id="ba_book"><i class="i i-cap"></i>Book another class</button>'
+    +(ev.phone?'<a class="btn" href="tel:'+esc(ev.phone.replace(/[^\d+]/g,''))+'"><i class="i i-phone"></i>Call</a>':'')
+    +(ev.email?'<a class="btn" href="mailto:'+esc(ev.email)+'"><i class="i i-mail"></i>Email</a>':'')
+    +(ev.email&&ev.end>new Date()?'<button class="btn del" id="ba_cancel"><i class="i i-x"></i>Mark cancelled (keep record)</button>':'')
     +'</div>'
     +(ev.rlink?'<p class="hint" style="margin-top:12px">Reschedule opens this student\'s reschedule page. Enter the team code there to move a class within 24 hours or one that already passed.</p>':'')
-    +'<div class="msg" id="ba_msg" style="margin-top:8px"></div><div class="acts"><span style="margin-right:auto"></span><button class="pri" id="ba_close">Done</button></div>';
+    +'<div class="msg" id="ba_msg"></div><div class="acts"><span class="left"></span><button class="btn" id="ba_close">Done</button></div>';
   const msg=document.getElementById('ba_msg');
   document.getElementById('ba_close').onclick=closeGm;
   document.getElementById('ba_book').onclick=()=>openBookingModal({first:parts[0]||'',last:parts.slice(1).join(' '),email:ev.email,phone:ev.phone});
@@ -1542,7 +1574,7 @@ function showBookingActions(ev){
       const d=await call({...base,dry:true}); if(!d.ok) throw new Error(d.reason||d.error||'Could not check');
       if(!confirm('Mark '+(ev.student||'this student')+"'s class CANCELLED?\n\n"+d.classLabel+'\n\nThe booking record is kept. Their reminders stop and the class comes off the calendar. No refund is issued: refund in Stripe if needed.')){ msg.textContent=''; b.target.disabled=false; return; }
       msg.textContent='Saving'; const r=await call(base); if(!r.ok) throw new Error(r.reason||r.error||'Failed');
-      msg.style.color='var(--green)'; msg.textContent='✓ Marked cancelled. '+(r.side&&r.side.n8n&&r.side.n8n!=='ok'?'Calendar step: '+r.side.n8n+'. ':'')+'It leaves the calendar within a minute.';
+      msg.style.color='var(--green)'; msg.textContent='Marked cancelled. '+(r.side&&r.side.n8n&&r.side.n8n!=='ok'?'Calendar step: '+r.side.n8n+'. ':'')+'It leaves the calendar within a minute.';
       setTimeout(()=>load(),4000);
     }catch(err){ msg.style.color='var(--red)'; msg.textContent='Not changed: '+err.message; b.target.disabled=false; }
   };
@@ -1557,7 +1589,7 @@ function showBookingActions(ev){
         const d=await call(true); if(!d.ok) throw new Error(d.reason||d.error||'Could not check');
         if(!confirm('Resend the confirmation email to '+d.to+'?\n\nClass: '+d.classLabel+'\nSame email they got when they paid, with their reschedule link. Email only, no text.')){ msg.textContent=''; b.target.disabled=false; return; }
         msg.textContent='Sending'; const s2=await call(false); if(!s2.ok) throw new Error(s2.reason||s2.error||'Not sent');
-        msg.style.color='var(--green)'; msg.textContent='✓ Confirmation sent to '+d.to+'.';
+        msg.style.color='var(--green)'; msg.textContent='Confirmation sent to '+d.to+'.';
       }catch(err){ msg.style.color='var(--red)'; msg.textContent='Not sent: '+err.message; b.target.disabled=false; }
     };
   }

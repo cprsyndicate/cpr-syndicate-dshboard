@@ -4,77 +4,61 @@
 <script src="auth.js"></script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CPR Syndicate — Instructor Schedule</title>
+<title>CPR Syndicate: Instructor Schedule</title>
+<link rel="stylesheet" href="ui.css?v=1">
 <style>
-  * { box-sizing:border-box; margin:0; padding:0; }
-  :root{
-    --purple:#6D3BF5; --purple-2:#7C3AED; --purple-dim:#EEEAFE; --purple-dim-2:#F4F1FF;
-    --bg:#F5F5FA; --card:#FFF; --ink:#1B1B2E; --muted:#8A8A99; --border:#E6E6F0;
-    --green:#16A34A; --green-bg:#F0FDF4; --amber:#D97706; --red:#EF4444;
+  /* Instructor shifts: month grid, then one day on a time line. Colors, buttons: ui.css. */
+  .brand p{font-size:var(--fs-sm);color:var(--muted)}
+  .backrow{justify-content:flex-start;margin-bottom:0} .backrow>*{margin-bottom:var(--gap)}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:var(--gap)}
+  .legend span{display:flex;align-items:center;gap:8px;font-weight:600} .legend i{width:12px;height:12px;border-radius:4px} .legend small{font-size:inherit;font-weight:400;color:var(--muted)}
+
+  .mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .mdow{padding-bottom:2px;text-align:center;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
+  .mcell{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:98px;padding:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;cursor:pointer;transition:border-color .12s,box-shadow .12s}
+  .mcell:hover{border-color:var(--purple);box-shadow:0 6px 16px -9px rgba(109,59,245,.55)}
+  .mcell.empty,.mcell.empty:hover{background:none;border-color:transparent;box-shadow:none;cursor:default} .mcell.empty::before{content:none}
+  .mcell.today{box-shadow:0 0 0 2px var(--ink)}
+  .mcell.weekend .mdate{color:var(--muted)}
+  .mdate{font-size:var(--fs-sm);font-weight:600}
+  .ichips{display:flex;flex-wrap:wrap;gap:4px}
+  .ichip{padding:2px 7px;border-radius:6px;color:#fff;font-size:12px;font-weight:700;line-height:1.35}
+
+  .gwrap{padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow-x:auto}
+  .gtitle{margin-bottom:16px;font-size:var(--fs-h3);font-weight:700}
+  .gaxis{position:relative;height:28px;margin:0 16px 0 148px;border-bottom:1px solid var(--border)}
+  .gtick{position:absolute;transform:translateX(-50%);font-size:var(--fs-sm);color:var(--muted);font-variant-numeric:tabular-nums}
+  .grow{display:flex;align-items:center;height:48px;margin-right:16px;border-bottom:1px solid var(--line)} .grow:last-child{border-bottom:0}
+  .gname{display:flex;flex:none;align-items:center;gap:10px;width:148px;font-weight:600}
+  .gdot{display:inline-flex;flex:none;align-items:center;justify-content:center;width:36px;height:26px;border-radius:8px;color:#fff;font-size:12px;font-weight:700}
+  .gtrack{position:relative;flex:1;height:30px}
+  .gbar{position:absolute;display:flex;align-items:center;height:30px;padding:0 10px;border-radius:8px;color:#fff;font-size:var(--fs-sm);font-weight:600;white-space:nowrap;overflow:hidden}
+  .gnone{padding:24px 0;color:var(--muted)}
+  @media(max-width:700px){
+    .topbar .navctl{width:100%}
+    .mgrid{gap:4px} .mcell{gap:6px;min-height:84px;padding:6px 4px;border-radius:10px;text-align:center} .ichips{flex-direction:column;align-items:center;gap:3px} .ichip{padding:1px 3px}
+    .gwrap{padding:16px} .gaxis{margin:0 8px 0 104px} .grow{margin-right:8px} .gname{width:104px;gap:8px;font-size:var(--fs-sm)} .gbar{padding:0 8px;font-size:var(--fs-xs)}
   }
-  body{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif; background:var(--bg); color:var(--ink); }
-  .topbar{ background:var(--card); border-bottom:1px solid var(--border); padding:14px 26px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; position:sticky; top:0; z-index:30; }
-  .brand{ display:flex; align-items:center; gap:11px; }
-  .logo-icon{ width:34px; height:34px; background:linear-gradient(135deg,var(--purple-2),var(--purple)); border-radius:9px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:20px; font-weight:700; }
-  .brand h1{ font-size:17px; font-weight:800; letter-spacing:-.02em; }
-  .brand p{ font-size:12px; color:var(--muted); }
-  body.embed .brand{ display:none; } body.embed .topbar{ justify-content:flex-end; }
-  .nav{ display:flex; align-items:center; gap:8px; }
-  .icon-btn{ width:32px; height:32px; border-radius:8px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:14px; color:var(--ink); }
-  .icon-btn:hover{ border-color:var(--purple); color:var(--purple); }
-  .label{ font-size:16px; font-weight:800; min-width:150px; }
-  .wrap{ padding:18px 26px 50px; }
-
-  /* legend */
-  .legend{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
-  .legend span{ font-size:12px; color:var(--ink); font-weight:600; display:flex; align-items:center; gap:6px; }
-  .legend i{ width:12px; height:12px; border-radius:4px; display:inline-block; }
-  .legend small{ color:var(--muted); font-weight:500; }
-
-  /* month grid */
-  .mgrid{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
-  .mdow{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); text-align:center; padding:4px 0; }
-  .mcell{ background:var(--card); border:1px solid var(--border); border-radius:10px; min-height:104px; padding:7px; cursor:pointer; display:flex; flex-direction:column; gap:4px; transition:border-color .15s, box-shadow .15s; }
-  .mcell:hover{ border-color:var(--purple); box-shadow:0 6px 16px -9px rgba(109,59,245,.55); }
-  .mcell.empty{ background:transparent; border:none; cursor:default; }
-  .mcell.today{ border-color:var(--purple); box-shadow:0 0 0 1px var(--purple); }
-  .mcell.weekend .mdate{ color:var(--muted); }
-  .mdate{ font-size:12px; font-weight:700; }
-  .ichips{ display:flex; flex-wrap:wrap; gap:3px; }
-  .ichip{ font-size:9px; font-weight:800; color:#fff; border-radius:5px; padding:1px 5px; }
-
-  /* day view (gantt) */
-  .dayback{ margin-bottom:12px; }
-  .gwrap{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px 18px; overflow-x:auto; }
-  .gtitle{ font-size:14px; font-weight:800; margin-bottom:14px; }
-  .gaxis{ position:relative; height:20px; margin-left:140px; border-bottom:1px solid var(--border); }
-  .gtick{ position:absolute; font-size:10px; color:var(--muted); font-weight:600; transform:translateX(-50%); }
-  .grow{ display:flex; align-items:center; height:38px; margin-top:8px; }
-  .gname{ width:140px; flex-shrink:0; font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:7px; }
-  .gdot{ width:18px; height:18px; border-radius:5px; color:#fff; font-size:9px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
-  .gtrack{ position:relative; flex:1; height:26px; }
-  .gbar{ position:absolute; height:26px; border-radius:7px; color:#fff; font-size:10.5px; font-weight:700; display:flex; align-items:center; padding:0 8px; white-space:nowrap; overflow:hidden; }
-  .gnone{ font-size:13px; color:var(--muted); padding:20px 0; }
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
 </head>
 <body>
 <header class="topbar">
-  <a class="back-cal" id="back-cal" href="schedule.html" style="display:none;margin-right:auto;font-size:13px;font-weight:700;color:#6D3BF5;text-decoration:none;border:1px solid #E6E6F0;border-radius:9px;padding:6px 12px;background:#fff">‹ Back to calendar</a>
-  <div class="brand"><div class="logo-icon" style="background:none"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><div><h1>Instructor Schedule</h1><p>Who's on shift, by day</p></div></div>
-  <div class="nav">
-    <button class="icon-btn" id="prev">‹</button>
-    <button class="icon-btn" id="today" style="width:auto;padding:0 11px;font-size:12px;font-weight:700;">Today</button>
-    <button class="icon-btn" id="next">›</button>
-    <span class="label" id="label"></span>
+  <div class="brand"><div class="logo-icon"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><div><h1>Instructor Schedule</h1><p>Who's on shift, by day</p></div></div>
+  <div class="navctl">
+    <button class="btn ic" id="prev" aria-label="Previous"><i class="i i-left"></i></button>
+    <button class="btn" id="today">Today</button>
+    <button class="btn ic" id="next" aria-label="Next"><i class="i i-right"></i></button>
+    <b class="navlabel" id="label"></b>
   </div>
 </header>
 <div class="wrap">
-  <div class="legend" id="legend"></div>
-  <div class="dayback" id="dayback" style="display:none;">
-    <button class="icon-btn" id="back" style="width:auto;padding:0 13px;font-size:12px;font-weight:700;">‹ Back to month</button>
+  <div class="backrow">
+    <div id="dayback" style="display:none;"><button class="btn back" id="back">Back to month</button></div>
+    <a class="btn back" id="back-cal" href="schedule.html" style="display:none">Back to calendar</a>
   </div>
+  <div class="legend" id="legend"></div>
   <div id="month"></div>
   <div id="day" style="display:none;"></div>
 </div>
@@ -92,9 +76,9 @@ const ROSTER = [
   { name:'Mariel Manansala', initials:'MM', color:'#DB2777',
     shifts:[ {dows:[1,2,3,4,5], et:[9,15],  label:'9a–3p ET'},
              {dows:[6],          et:[9,16],  label:'9a–4p ET (Sat)'} ] },
-  { name:'Marcela Luna', initials:'ML', color:'#0D9488',
+  { name:'Marcela Luna', initials:'ML', color:'#0F766E',
     shifts:[ {dows:[1,2,3,4,5], et:[15,23], label:'3p–11p ET'} ] },
-  { name:'Reimund Sagansay', initials:'RS', color:'#CA8A04',
+  { name:'Reimund Sagansay', initials:'RS', color:'#A16207',
     shifts:[ {dows:[0,1,2,3,4], et:[17,23], label:'5p–11p ET'} ] },
   { name:'Diego Ramirez', initials:'DR', color:'#2563EB',
     shifts:[ {dows:[1,2,3,4,5], et:[16,24], label:'1p–9p PST'},
@@ -116,7 +100,7 @@ function renderLegend(){
 function renderMonth(){
   mode='month';
   document.getElementById('month').style.display=''; document.getElementById('day').style.display='none';
-  document.getElementById('dayback').style.display='none';
+  document.getElementById('dayback').style.display='none'; document.getElementById('back-cal').classList.add('back');
   const y=ref.getFullYear(), m=ref.getMonth();
   document.getElementById('label').textContent = MONTHS[m]+' '+y;
   let h='<div class="mgrid">'+DOW.map(d=>'<div class="mdow">'+d+'</div>').join('');
@@ -140,12 +124,12 @@ function fmtH(h){ const hh=Math.floor(h)%24; const ap=hh>=12?'p':'a'; const h12=
 function renderDay(){
   mode='day';
   document.getElementById('month').style.display='none'; document.getElementById('day').style.display='';
-  document.getElementById('dayback').style.display='';
+  document.getElementById('dayback').style.display=''; document.getElementById('back-cal').classList.remove('back');
   const dow=ref.getDay();
   document.getElementById('label').textContent = ref.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
   const ins=shiftsOn(dow);
   const START=9, END=24, span=END-START;
-  let h='<div class="gwrap"><div class="gtitle">Shifts on '+DOW[dow]+' — Eastern clock</div>';
+  let h='<div class="gwrap"><div class="gtitle">Shifts on '+DOW[dow]+', Eastern clock</div>';
   // axis
   h+='<div class="gaxis">';
   for(let t=START;t<=END;t+=3){ h+='<span class="gtick" style="left:'+((t-START)/span*100)+'%">'+fmtH(t===24?0:t)+'</span>'; }
@@ -168,7 +152,7 @@ document.getElementById('back').addEventListener('click',()=>{ mode='month'; ren
 document.getElementById('month').addEventListener('click',e=>{ const c=e.target.closest('.mcell'); if(!c||c.classList.contains('empty'))return; ref=new Date(ref.getFullYear(),ref.getMonth(),+c.dataset.day); mode='day'; render(); });
 if(new URLSearchParams(location.search).get('embed')) document.body.classList.add('embed');
 // Opened from the Calendar tab's "Shifts" button (this page used to be its own Instructors tab)
-{ const q=new URLSearchParams(location.search); if(q.get('from')==='calendar'){ const b=document.getElementById('back-cal'); b.href='schedule.html'+(q.get('embed')?'?embed=1':''); b.style.display='inline-block'; } }
+{ const q=new URLSearchParams(location.search); if(q.get('from')==='calendar'){ const b=document.getElementById('back-cal'); b.href='schedule.html'+(q.get('embed')?'?embed=1':''); b.style.display='inline-flex'; } }
 renderLegend(); render();
 </script>
 </body>

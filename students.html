@@ -6,217 +6,276 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CPR Syndicate: Students</title>
+<link rel="stylesheet" href="ui.css?v=1">
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;}
-  :root{--purple:#6D3BF5;--purple-2:#7C3AED;--purple-dim:#EEEAFE;--purple-dim-2:#F4F1FF;
-    --bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;--green:#16A34A;--green-bg:#E8F8EE;
-    --amber:#B45309;--amber-bg:#FEF3C7;--amber-bd:#F59E0B;--blue:#2563EB;--blue-bg:#EFF6FF;--red:#EF4444;--red-bg:#FEECEC;}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;}
-  .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:30;}
-  body.embed .brand{display:none;}
-  .brand{display:flex;align-items:center;gap:10px;}
-  .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--purple-2),var(--purple));border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:700;}
-  .brand h1{font-size:16px;font-weight:800;letter-spacing:-.02em;}
-  .right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-  .search{border:1px solid var(--border);border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;width:320px;max-width:60vw;}
-  .btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 11px;font:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;}
-  .btn:hover{border-color:var(--purple);color:var(--purple);}
-  .btn[disabled]{opacity:.45;cursor:default;}
-  .wrap{padding:16px 22px 60px;}
-  .warn{background:var(--amber-bg);border:1px solid var(--amber-bd);color:var(--amber);border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:600;margin-bottom:12px;}
-  .scoreboard{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
-  @media(max-width:760px){.scoreboard{grid-template-columns:1fr 1fr;}}
-  .stat{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:13px 15px;}
-  .stat .l{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
-  .stat .v{font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:5px;}
-  .stat .d{font-size:12px;color:var(--muted);margin-top:2px;}
-  .stat.good{background:var(--green-bg);border-color:#A7E3BC;} .stat.good .v{color:var(--green);}
-  .stat.purple .v{color:var(--purple);}
-  .filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;align-items:center;}
-  .chip{border:1px solid var(--border);background:#fff;border-radius:100px;padding:6px 13px;font:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;}
-  .chip em{font-style:normal;font-weight:600;margin-left:3px;}
-  .chip.active{background:var(--purple-dim);color:var(--purple);border-color:transparent;}
-  .locsel{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;}
-  /* Students filters (owner 2026-12-13 picked mockup B: left panel with counts; city not state; calendar date range) */
-  .sgrid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;align-items:start;}
-  @media(max-width:900px){.sgrid{grid-template-columns:1fr;}}
-  .fpanel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;}
-  @media(max-width:900px){.fpanel{position:static;max-height:none;}}
-  .fhead{display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;}
-  .fhead b{font-size:13.5px;}
-  .flink{color:var(--purple);font-weight:700;font-size:12px;cursor:pointer;background:none;border:0;font-family:inherit;padding:0;}
-  .fg{padding:10px 0;border-top:1px solid #F1F1F6;}
-  .fg h4{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;}
-  .cb{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12.5px;cursor:pointer;color:var(--ink);}
-  .cb input{accent-color:var(--purple);width:15px;height:15px;margin:0;flex:0 0 15px;cursor:pointer;}
-  .cb span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .cb em{margin-left:auto;font-style:normal;color:var(--muted);font-size:11.5px;padding-left:6px;}
-  .cb.zero{opacity:.45;}
-  .drange{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 2px;}
-  .drange label{font-size:10.5px;font-weight:700;color:var(--muted);}
-  .drange input{display:block;width:100%;margin-top:2px;font:inherit;font-size:12px;border:1px solid var(--border);border-radius:7px;padding:5px 6px;background:#fff;color:var(--ink);}
-  .listhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--muted);}
-  .listhead b{color:var(--ink);}
-  .listhead .sortsel{margin-left:auto;font-size:12px;font-weight:600;}
-  .listhead select{font:inherit;font-size:12.5px;border:1px solid var(--border);border-radius:7px;padding:4px 6px;background:#fff;color:var(--ink);}
-  /* Renewals pipeline (owner 2026-12-13: "make the renewals UI look similar as the leads", Leads mockup D) */
-  .rp-card{background:var(--card);border:1px solid var(--border);border-radius:14px;}
-  .rp-pipe{display:flex;gap:4px;padding:10px;align-items:stretch;overflow-x:auto;}
-  .rp-step{flex:1;min-width:96px;background:#F1EEFC;padding:11px 14px 12px 26px;cursor:pointer;border:0;font-family:inherit;text-align:left;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);}
-  .rp-step:first-child{padding-left:16px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);}
-  .rp-step .l{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#55556A;}
-  .rp-step b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:2px;line-height:1.15;color:var(--ink);}
-  .rp-step small{display:block;font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .rp-step.s0{background:#EEF4FF;} .rp-step.s1{background:#F1EEFC;} .rp-step.s2{background:#EAE4FD;} .rp-step.s3{background:#E2DAFC;} .rp-step.s4{background:#D9CFFB;} .rp-step.s5{background:#CFC2FA;} .rp-step.s6{background:#ECECF3;}
-  .rp-step.on{background:var(--purple);} .rp-step.on .l,.rp-step.on small{color:#E1D8FF;} .rp-step.on b{color:#fff;}
-  .rp-div{width:1px;background:var(--border);margin:4px 8px;flex:0 0 1px;}
-  .rp-out{flex:0 0 112px;border-radius:10px;padding:11px 14px 12px;cursor:pointer;border:0;font-family:inherit;text-align:left;}
-  .rp-out .l{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;}
-  .rp-out b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:2px;line-height:1.15;}
-  .rp-out small{display:block;font-size:11px;margin-top:1px;}
-  .rp-out.won{background:var(--green-bg);color:var(--green);} .rp-out.lost{background:#F3F4F6;color:#6B7280;}
-  .rp-out.on{outline:3px solid var(--ink);outline-offset:1px;}
-  .rp-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 0;}
-  @media(max-width:900px){.rp-tiles{grid-template-columns:1fr 1fr;}}
-  .rp-lh{display:flex;align-items:center;gap:10px;margin:18px 2px 10px;flex-wrap:wrap;}
-  .rp-lh h4{font-size:15px;font-weight:800;margin:0;}
-  .rp-lh .d{font-size:12.5px;color:var(--muted);}
-  .rp-lh select,.rp-lh input{font:inherit;font-size:12.5px;border:1px solid var(--border);border-radius:8px;padding:6px 9px;background:#fff;color:var(--ink);}
-  .rp-lh input{width:200px;}
-  .rp-sub{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px 10px;}
-  .rp-chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;}
-  .rp-chip.on{background:var(--purple-dim);color:var(--purple);border-color:transparent;}
-  .rp-chip em{font-style:normal;font-weight:600;margin-left:3px;}
-  .rp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
-  @media(max-width:1100px){.rp-grid{grid-template-columns:repeat(2,minmax(0,1fr));}} @media(max-width:700px){.rp-grid{grid-template-columns:1fr;}}
-  .rp-pc{background:#fff;border:1px solid var(--border);border-radius:13px;padding:13px 14px;cursor:pointer;}
-  .rp-pc:hover{box-shadow:0 8px 20px -14px rgba(27,27,46,.45);}
-  .rp-pc .top{display:flex;align-items:flex-start;gap:10px;}
-  .rp-av{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 32px;background:var(--purple-dim);color:var(--purple);}
-  .rp-pc .n{font-weight:800;font-size:14px;} .rp-pc .c{font-size:12px;color:#55556A;margin-top:1px;}
-  .rp-pc .when{margin-left:auto;font-size:11.5px;font-weight:700;white-space:nowrap;}
-  .rp-pc .facts{font-size:12px;color:#55556A;margin-top:9px;line-height:1.5;word-break:break-all;}
-  .rp-pc .bot{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid #F1F1F6;flex-wrap:wrap;}
-  .rp-meter{display:inline-flex;gap:3px;} .rp-meter i{width:12px;height:5px;border-radius:3px;background:#E1E1EB;} .rp-meter i.on{background:var(--purple);} .rp-meter.x i.on{background:#9CA3AF;}
-  .rp-pc .nx{font-size:11.5px;color:var(--muted);}
-  .rp-pc .acts{margin-left:auto;display:flex;gap:5px;}
-  .rp-pc .acts button{border:1px solid var(--border);background:#fff;border-radius:7px;padding:4px 9px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--ink);}
-  .rp-pc .acts .won{color:var(--green);} .rp-pc .acts .lost{color:#6B7280;}
-  .achip{display:inline-flex;align-items:center;gap:5px;background:var(--purple-dim);color:var(--purple);border-radius:999px;padding:3px 9px;font-weight:700;font-size:11.5px;cursor:pointer;border:0;font-family:inherit;}
-  .locsel select{font:inherit;border:1px solid var(--border);border-radius:7px;padding:4px 6px;background:#fff;color:var(--ink);}
-  .tablewrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:auto;}
-  table{width:100%;border-collapse:collapse;font-size:13px;}
-  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap;}
-  td.course{max-width:260px;overflow:hidden;text-overflow:ellipsis;}
-  /* with the filter panel beside it: let course and location wrap so the table fits a laptop screen */
-  .sgrid th,.sgrid td{padding:10px 11px;}
-  .sgrid td.course{white-space:normal;max-width:200px;min-width:140px;}
-  .sgrid td:nth-child(3){white-space:normal;min-width:110px;}
-  .sgrid td:last-child{white-space:normal;min-width:120px;}
-  .sgrid td:last-child .tag{display:inline-block;margin:1px 0;}
-  @media(max-width:1250px){.sgrid{grid-template-columns:220px minmax(0,1fr);} .sgrid th:nth-child(5),.sgrid td:nth-child(5){display:none;} .sgrid th,.sgrid td{padding:9px 8px;}}
-  th{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg);font-weight:800;position:sticky;top:0;}
-  tbody tr{cursor:pointer;} tbody tr:hover{background:var(--purple-dim-2);}
-  .nm{font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;}
-  .sub{font-size:11.5px;color:var(--muted);margin-top:2px;}
-  .tag{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:100px;margin:1px 4px 1px 0;}
-  .t-ret{background:var(--green-bg);color:var(--green);} .t-new{background:var(--bg);color:var(--muted);}
-  .t-up{background:var(--blue-bg);color:var(--blue);} .t-ab{background:var(--red-bg);color:#B91C1C;}
-  .t-flag{background:var(--amber-bg);color:var(--amber);} .t-imp{background:var(--purple-dim);color:var(--purple);}
-  .t-out{background:#1B1B2E;color:#fff;}
-  .pager{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;font-size:12.5px;color:var(--muted);}
-  .pager .btns{display:flex;gap:6px;}
-  .empty,.loading{padding:40px;text-align:center;color:var(--muted);font-weight:600;}
-  /* card drawer */
-  .scrim{position:fixed;inset:0;background:rgba(27,27,46,.35);display:none;z-index:40;}
-  .drawer{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:100%;background:#fff;border-left:1px solid var(--border);box-shadow:-10px 0 30px rgba(0,0,0,.08);padding:22px 26px 40px;overflow-y:auto;display:none;z-index:41;}
-  .open .scrim,.open .drawer{display:block;}
-  .x{all:unset;cursor:pointer;float:right;font-size:13px;color:var(--muted);font-weight:700;}
-  .kicker{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:.08em;}
-  .drawer h2{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:4px 0 8px;word-break:break-word;}
-  .flag{background:var(--amber-bg);border:1px solid var(--amber-bd);border-radius:11px;padding:12px 14px;margin:14px 0 4px;color:var(--amber);font-size:13px;line-height:1.45;}
-  .flag b{display:block;margin-bottom:3px;}
-  .flag.red{background:var(--red-bg);border-color:#FCA5A5;color:#B91C1C;}
-  .flag.grey{background:var(--bg);border-color:var(--border);color:var(--ink);}
-  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;}
-  .num{border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
-  .num .v{font-size:19px;font-weight:800;} .num .k{font-size:11px;color:var(--muted);margin-top:2px;}
-  .sec{margin-top:22px;}
-  .sec h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px;}
-  .row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--bg);font-size:13px;}
-  .row span:first-child{color:var(--muted);flex-shrink:0;} .row span:last-child{font-weight:600;text-align:right;word-break:break-word;}
-  .row a,.flag a{color:var(--purple);text-decoration:none;}
-  .tl{border-left:2px solid var(--border);margin-left:6px;padding-left:16px;}
-  .ev{position:relative;padding:0 0 14px;}
-  .bsbtn{margin-top:5px;padding:3px 9px;font-size:11.5px;}
-  .ev::before{content:'';position:absolute;left:-23px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--muted);border:2px solid #fff;}
-  .ev.paid::before{background:var(--green);} .ev.next::before{background:var(--blue);} .ev.unpaid::before,.ev.cancelled::before,.ev.refunded::before{background:var(--red);}
-  .ev .t{font-weight:700;font-size:13px;} .ev .s{font-size:12px;color:var(--muted);margin-top:2px;}
-  .acts{display:flex;flex-wrap:wrap;gap:8px;}
-  .btn.pri{background:var(--purple);border-color:var(--purple);color:#fff;}
-  .btn.pri:hover{color:#fff;opacity:.9;}
-  .remind{margin-top:12px;border-radius:11px;padding:12px 14px;font-size:13px;line-height:1.45;border:1px solid var(--border);background:var(--bg);}
-  .remind.ok{background:var(--purple-dim-2);border-color:#C4B5FD;}
-  .remind.sent{background:var(--green-bg);border-color:#A7E3BC;color:var(--green);font-weight:700;}
-  .remind.no{background:var(--bg);color:var(--ink);}
-  .remind .btns{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;}
-  /* Renewals + Today views (CPR West Covina parity) */
-  .seg{display:inline-flex;flex-wrap:wrap;background:#ECECF3;border-radius:9px;padding:4px;gap:2px;margin:0 8px 12px 0}
-  .seg button{all:unset;cursor:pointer;padding:7px 13px;border-radius:6px;font-weight:700;font-size:12.5px;color:#4A4A5A}
-  .seg button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1);color:var(--ink)}
-  .seg em{font-style:normal;color:var(--muted);font-weight:600;margin-left:4px}
-  .kanban{display:grid;grid-template-columns:repeat(6,minmax(200px,1fr));gap:10px;overflow-x:auto}
-  .kb-col{background:#ECECF3;border-radius:12px;padding:10px;min-height:120px}
-  .kb-col h3{font-size:12.5px;font-weight:800;display:flex;justify-content:space-between;margin:2px 4px 10px}
-  .kb-col h3 em{font-style:normal;color:var(--muted)}
-  .kb-list{display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow-y:auto}
-  .rcard{background:#fff;border:1px solid var(--border);border-left:4px solid #16A085;border-radius:10px;padding:10px 12px;font-size:12.5px}
-  .rcard .nm{cursor:pointer}
-  .pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-  .strip{display:flex;gap:3px;flex-wrap:wrap;margin:6px 0}
-  .strip span{font-size:10px;font-weight:700;padding:2px 5px;border-radius:4px;min-width:20px;text-align:center;background:#F3F4F6;color:#9CA3AF}
-  .strip .sent{background:#DCFCE7;color:#15803D}.strip .due{background:#FEF3C7;color:#92400E}
-  .kb-btns{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
-  .kb-btns button{border:1px solid var(--border);background:#fff;border-radius:7px;padding:4px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
-  .kb-btns .won{color:var(--green)}.kb-btns .lost{color:#B91C1C}
-  .daylist{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px}
-  .daylist h3{font-size:13px;font-weight:800;margin-bottom:8px}
-  .daylist .cls{padding:8px 0;border-top:1px solid var(--bg);font-size:13px}
-  .daylist .cls:first-of-type{border-top:0}
-  .attn{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--bg);font-size:13px}
-  .attn:first-of-type{border-top:0}
-  /* Group training renewals (CPR West Covina parity: yellow notice) */
-  .gnotice{background:#FFF6D6;border:1px solid #E9B949;border-left:5px solid #E9B949;border-radius:12px;padding:14px 16px;margin-bottom:14px}
-  .gnotice-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800;color:#6B5314}
-  .gnotice-head span{background:#E9B949;color:#fff;border-radius:20px;padding:1px 9px;font-size:12px}
-  .gcard{background:#fff;border:1px solid #F0DFA6;border-radius:10px;padding:11px 13px;display:grid;grid-template-columns:1fr auto;gap:8px 14px}
+  /* Students, Today, Renewals and Group Training (?view=). Colors, buttons, tiles, tables: ui.css. */
+
+  /* ---- Students filters (owner 2026-12-13 picked mockup B: left panel with counts; city not state; calendar date range) ---- */
+  .sgrid{display:grid;grid-template-columns:264px minmax(0,1fr);gap:var(--gap);align-items:start}
+  .fpanel{position:sticky;top:81px;max-height:calc(100vh - 97px);overflow:auto;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
+  .fhead{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:24px;padding-bottom:12px}
+  .fhead b{font-size:var(--fs-h3);font-weight:700}
+  .ftoggle{display:none}
+  .flink{border:0;background:none;color:var(--purple);font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+  .flink:hover{text-decoration:underline;text-underline-offset:3px}
+  .fg{padding:12px 0;border-top:1px solid var(--line)}
+  .fg:last-child{padding-bottom:0}
+  .fg h4{margin-bottom:4px;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
+  .cb{display:flex;align-items:center;gap:10px;min-height:30px;padding:3px 0;font-size:var(--fs);cursor:pointer}
+  .cb input{flex:none;width:17px;height:17px;cursor:pointer}
+  .cb span{min-width:0;line-height:1.3}
+  .cb em{margin-left:auto;font-style:normal;font-size:var(--fs-sm);color:var(--muted);font-variant-numeric:tabular-nums}
+  .cb:hover span{text-decoration:underline;text-decoration-color:var(--ctl-line);text-underline-offset:3px}
+  .cb.zero span{color:var(--muted)}
+  #fcities{min-height:30px}
+  .drange{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .drange label{font-size:var(--fs-sm);font-weight:600;color:var(--muted);min-width:0}
+  .drange input{display:block;width:100%;height:var(--ctl);margin-top:4px;padding:0 7px;letter-spacing:-.01em;border:1px solid var(--ctl-line);border-radius:var(--r-ctl);background:#fff;font-size:var(--fs-sm)}
+
+  .tablewrap{overflow:auto}
+  .listhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border);color:var(--muted)}
+  .listhead b{color:var(--ink)}
+  .listhead .sortsel{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .achip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--purple-dim);color:var(--purple);font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+  .achip:hover{background:#E0D9FD}
+  .achip .i{width:12px;height:12px}
+  .tablewrap tbody tr:last-child td{border-bottom:0}
+  /* beside the filter panel: course, location and status wrap so the table fits a laptop */
+  .sgrid td{height:60px}
+  .sgrid th,.sgrid td{padding:10px 12px}
+  .sgrid th:first-child,.sgrid td:first-child{padding-left:16px}
+  .sgrid td:first-child{min-width:232px}
+  .sgrid td:nth-child(2){min-width:130px;max-width:210px}
+  .sgrid td:nth-child(3){min-width:110px}
+  .sgrid td:nth-child(4){white-space:nowrap}
+  .sgrid td:nth-child(5),.sgrid td:nth-child(6){font-variant-numeric:tabular-nums}
+  .sgrid td:last-child{min-width:130px}
+  .sgrid td:last-child .tag{margin:2px 4px 2px 0}
+  #rows tr[data-i]{cursor:pointer}
+  #rows tr[data-i]:hover{background:var(--purple-dim-2)}
+  .nm{font-weight:600;overflow-wrap:anywhere}
+  #rows tr[data-i]:hover .nm{color:var(--purple)}
+  td .sub{overflow-wrap:anywhere}
+  .t-ret{background:var(--green-bg);color:var(--green)} .t-new{background:#EFEFF5;color:var(--muted)}
+  .t-up{background:var(--blue-bg);color:var(--blue)} .t-ab{background:var(--red-bg);color:var(--red)}
+  .t-flag{background:var(--amber-bg);color:var(--amber)} .t-imp{background:#EFEFF5;color:var(--ink-2)}
+  .t-out{background:var(--ink);color:#fff}
+  .pager{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 16px;border-top:1px solid var(--border);color:var(--muted)}
+  .pager .btns{display:flex;gap:8px}
+
+  /* ---- Renewals pipeline (owner 2026-12-13: "make the renewals UI look similar as the leads", Leads mockup D) ---- */
+  .rp-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
+  .rp-pipe{display:flex;gap:4px;padding:12px;align-items:stretch;overflow-x:auto}
+  .rp-step,.rp-out{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;border:0;color:var(--ink);text-align:left;cursor:pointer;line-height:1.3}
+  .rp-step{flex:1;min-width:100px;padding:12px 14px 12px 26px;background:#F1EEFC;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%)}
+  .rp-step:first-child{padding-left:14px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
+  .rp-step .l,.rp-out .l{font-size:var(--fs-sm);font-weight:600}
+  .rp-step .l{color:var(--ink-2)}
+  .rp-step b,.rp-out b{display:block;margin:2px 0;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .rp-step small,.rp-out small{display:block;font-size:var(--fs-xs)}
+  .rp-step small{color:var(--ink-2)}
+  .rp-step.s0{background:#EEF4FF} .rp-step.s1{background:#F1EEFC} .rp-step.s2{background:#EAE4FD} .rp-step.s3{background:#E2DAFC} .rp-step.s4{background:#D9CFFB} .rp-step.s5{background:#CFC2FA} .rp-step.s6{background:#ECECF3}
+  .rp-step:not(.on):hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+  .rp-step.on{background:var(--purple)} .rp-step.on .l,.rp-step.on small,.rp-step.on b{color:#fff}
+  .rp-step:focus-visible,.rp-out:focus-visible{outline-offset:-3px;outline-color:var(--ink)}
+  .rp-div{flex:0 0 1px;width:1px;margin:4px 8px;background:var(--border)}
+  .rp-out{flex:0 1 124px;min-width:100px;padding:12px 14px;border-radius:12px}
+  .rp-out.won{background:var(--green-bg);color:var(--green)} .rp-out.lost{background:#F0F0F5;color:var(--ink-2)}
+  .rp-out.on{outline:3px solid var(--ink);outline-offset:-3px}
+  .rp-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin-top:var(--gap)}
+  .rp-lh{display:flex;align-items:center;gap:8px 12px;margin:24px 0 12px;flex-wrap:wrap}
+  .rp-lh h4{font-size:18px}
+  .rp-lh h4 span{color:var(--muted);font-weight:500}
+  .rp-lh .d{color:var(--muted)}
+  .rp-bar{margin-top:0;margin-bottom:var(--gap)} .rp-bar .d{margin-left:auto;font-size:var(--fs-sm)}
+  .rp-sub{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .chip em{font-style:normal;font-weight:500;opacity:.8}
+  .rp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+  .rp-pc{display:flex;flex-direction:column;padding:16px;background:#fff;border:1px solid var(--border);border-radius:var(--r);cursor:pointer;transition:border-color .12s,box-shadow .12s}
+  .rp-pc:hover{border-color:var(--purple);box-shadow:0 6px 18px -10px rgba(27,27,46,.35)}
+  .rp-pc .top{display:flex;align-items:flex-start;gap:12px}
+  .rp-av{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--purple-dim);color:var(--purple);font-size:15px;font-weight:600}
+  .rp-pc .n{font-size:var(--fs-md);font-weight:600;overflow-wrap:anywhere} .rp-pc .c{margin-top:1px;font-size:var(--fs-sm);color:var(--muted)}
+  .rp-pc .when{margin-left:auto;font-size:var(--fs-sm);font-weight:600;white-space:nowrap}
+  .rp-pc .facts{margin:10px 0 12px;font-size:var(--fs-sm);color:var(--ink-2);overflow-wrap:anywhere}
+  .rp-pc .bot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+  .rp-meter{display:inline-flex;gap:3px} .rp-meter i{width:12px;height:6px;border-radius:3px;background:#DEDEE9} .rp-meter i.on{background:var(--purple)} .rp-meter.x i.on{background:#8C8CA0}
+  .rp-pc .nx{font-size:var(--fs-sm);color:var(--muted)}
+  .rp-pc .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:nowrap}
+  .rp-pc .acts .won{color:var(--green)} .rp-pc .acts .lost{color:var(--ink-2)}
+  .nw{white-space:nowrap} .rp-pc .back{color:var(--green)}
+  .stat.act .v{color:var(--red)}
+  .more-row{margin:24px 0 0;text-align:center}
+
+  /* ---- customer card drawer ---- */
+  .scrim{position:fixed;inset:0;z-index:40;display:none;background:rgba(27,27,46,.45)}
+  .drawer{position:fixed;top:0;right:0;bottom:0;z-index:41;display:none;width:520px;max-width:100%;padding:0 24px 40px;background:#fff;box-shadow:-10px 0 40px rgba(27,27,46,.16);overflow-y:auto}
+  .open .scrim,.open .drawer{display:block}
+  .dhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;margin:0 -24px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line)}
+  .kicker{font-weight:600;color:var(--muted)}
+  .drawer h2{margin:16px 0 10px;font-size:24px;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .taglist{display:flex;flex-wrap:wrap;gap:6px}
+  .flag{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--amber-bg);color:var(--amber)}
+  .flag>b{display:block;margin-bottom:4px}
+  .flag.red{background:var(--red-bg);color:var(--red)}
+  .flag.grey{background:var(--bg);color:var(--ink-2)}
+  .flag .who{margin-top:12px;color:var(--ink);overflow-wrap:anywhere}
+  .flag .btns{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
+  .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+  .num{padding:12px;border:1px solid var(--border);border-radius:12px}
+  .num .v{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.25;overflow-wrap:anywhere;font-variant-numeric:tabular-nums} .num .k{margin-top:2px;font-size:var(--fs-sm);color:var(--muted)}
+  .sec{margin-top:28px}
+  .sec h4{margin-bottom:8px;font-size:var(--fs-h3)}
+  .row{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row span:first-child{flex:none;color:var(--muted)} .row span:last-child{min-width:0;text-align:right;font-weight:500;overflow-wrap:anywhere}
+  .row a,.flag a,.remind a{color:var(--purple);font-weight:500;text-decoration:none}
+  .row a:hover,.remind a:hover{text-decoration:underline;text-underline-offset:3px}
+  .tl{margin-left:6px;padding-left:18px;border-left:2px solid var(--border)}
+  .ev{position:relative;padding-bottom:16px}
+  .ev:last-child{padding-bottom:0}
+  .ev::before{content:'';position:absolute;left:-26px;top:3px;width:14px;height:14px;border:3px solid #fff;border-radius:50%;background:#8C8CA0}
+  .ev.paid::before{background:var(--green)} .ev.next::before{background:var(--blue)} .ev.unpaid::before,.ev.cancelled::before,.ev.refunded::before{background:var(--red)}
+  .ev .t{font-weight:600} .ev .s{margin-top:2px;font-size:var(--fs-sm);color:var(--muted)}
+  .bsbtn{margin-top:8px}
+  /* customer card actions in even rows: the gold one across, the rest two by two, Email / Call / Text in one row */
+  .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .drawer .acts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+  .drawer .acts .btn{grid-column:span 3;padding:0 8px}
+  .drawer .acts #remindBtn,.drawer .acts button:last-of-type:nth-child(even),.drawer .acts a.btn:only-of-type{grid-column:span 6}
+  .drawer .acts a.btn{grid-column:span 2}
+  /* one gold at a time: while a panel is open below, its own button is the gold one */
+  .drawer .acts:has(+ #remindBox > *) .btn.pri{border-color:var(--ctl-line);background:#fff;color:var(--ink);box-shadow:none}
+  .remind{margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--bg)}
+  .remind.ok{background:var(--purple-dim-2);box-shadow:inset 0 0 0 1px #D8CDFC}
+  .remind.sent{background:var(--green-bg);color:var(--green);font-weight:600}
+  .remind .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .remind .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .remind .fields .wide{grid-column:1/-1}
+  .remind label{font-size:var(--fs-sm);font-weight:600;color:var(--ink-2)}
+  .remind .field{display:block;width:100%;margin-top:4px;font-weight:400}
+  .remind .hint{margin-top:10px}
+  .remind .msg{margin-top:8px;font-weight:600}
+  .remind .msg:empty{display:none}
+
+  /* ---- Today (CPR West Covina parity) ---- */
+  .tgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:var(--gap);align-items:start}
+  .tcol{display:grid;gap:var(--gap)}
+  .daylist{padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
+  .daylist h3{margin-bottom:8px;font-size:17px}
+  .daylist a{color:var(--purple);font-weight:500;text-decoration:none}
+  .daylist a:hover{text-decoration:underline;text-underline-offset:3px}
+  .cls,.attn,.nb{padding:12px 0;border-top:1px solid var(--line)}
+  .daylist h3+.cls,.daylist h3+.attn,.daylist h3+.nb{border-top:0}
+  .daylist>:last-child{padding-bottom:0}
+  .cls{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:2px 16px}
+  .cls .tm{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cls .crs{color:var(--muted)}
+  .cls .ct{font-size:var(--fs-sm);color:var(--muted);white-space:nowrap}
+  .cls .names{margin-top:3px;overflow-wrap:anywhere}
+  .nb .sub{margin-top:2px}
+  .attn{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+  .attn b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .none{padding:12px 0;color:var(--muted)}
+
+  /* ---- Group training renewals (CPR West Covina parity: yellow notice; its buttons are soft gold because they repeat) ---- */
+  .gnotice{margin-bottom:var(--gap);padding:16px;background:#FFF9E8;border:1px solid #F1DFAE;border-radius:var(--r)}
+  .gnotice-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:var(--fs-h3);font-weight:700}
+  .gnotice-head span{padding:2px 9px;border-radius:999px;background:var(--red-bg);color:var(--red);font-size:var(--fs-sm);font-weight:600}
+  .gcard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;padding:14px 16px;background:#fff;border:1px solid #F1E6C6;border-radius:12px}
   .gcard+.gcard{margin-top:8px}
-  .gcard .org{font-weight:800}
-  .gcard .due{font-size:11px;font-weight:700;color:#8A6516;background:#FFE9A8;border-radius:6px;padding:2px 7px;margin-left:6px}
-  .gcard .due.late{background:#FDECEA;color:#8B2A1F}
-  .gcard .gbtns{display:flex;flex-direction:column;gap:6px}
-  .gform{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:14px;display:none}
+  .gcard .org{margin-right:8px;font-size:var(--fs-md);font-weight:600;overflow-wrap:anywhere}
+  .gcard .due{background:var(--amber-bg);color:var(--amber)}
+  .gcard .due.late{background:var(--red-bg);color:var(--red)}
+  .gcard .sub{margin-top:4px}
+  .gcard .contact{margin-top:4px;overflow-wrap:anywhere} .gcard .contact a{margin-right:8px} .gcard .contact a[href^='tel:']{white-space:nowrap}
+  .gcard .contact a,td a:not(.btn){color:var(--purple);font-weight:500;text-decoration:none}
+  .gcard .contact a:hover,td a:not(.btn):hover{text-decoration:underline;text-underline-offset:3px}
+  .gcard .done{margin-top:6px;font-size:var(--fs-sm);font-weight:600;color:var(--green)}
+  .gcard .gbtns{display:flex;flex-wrap:wrap;gap:8px}
+  .howto{margin-bottom:var(--gap);padding:16px;line-height:1.55;color:var(--ink-2)}
+  .v-group .topbar .right{width:100%} .v-group #search,.v-group #export{display:none} #gAdd{margin-left:auto}
+  .gform{display:none;margin-bottom:var(--gap);padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);scroll-margin-top:80px}
   .gform.open{display:block}
-  .gform .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-  .gform label{font-size:11.5px;font-weight:700;color:var(--muted)}
-  .gform input,.gform textarea{display:block;width:100%;margin-top:3px;font:inherit;font-size:13px;color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:7px 9px}
-  @media(max-width:760px){.gform .grid{grid-template-columns:1fr 1fr}}
-  .gate{max-width:340px;margin:80px auto;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;text-align:center;}
-  .gate h2{font-size:17px;margin-bottom:6px;} .gate p{font-size:12.5px;color:var(--muted);margin-bottom:16px;}
-  .gate input{width:100%;border:1px solid var(--border);border-radius:10px;padding:11px;font-size:15px;text-align:center;letter-spacing:.1em;margin-bottom:12px;}
-  .gate button{width:100%;background:var(--purple);color:#fff;border:none;border-radius:10px;padding:11px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;}
-  .err{color:var(--red);font-size:12px;font-weight:600;margin-top:8px;}
+  .gform>b{font-size:18px;font-weight:700}
+  .gform .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:16px}
+  .gform label{font-size:var(--fs-sm);font-weight:600;color:var(--ink-2)}
+  .gform label.w2{grid-column:span 2}
+  .gform input,.gform textarea{display:block;width:100%;min-height:var(--ctl);margin-top:6px;padding:0 12px;border:1px solid var(--ctl-line);border-radius:var(--r-ctl);background:#fff;font-size:var(--fs);font-weight:400}
+  .gform textarea{padding:10px 12px;line-height:1.4;resize:vertical}
+  .gform .btns{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:20px}
+  body:has(#gform.open) #gAdd{border-color:var(--ctl-line);background:#fff;color:var(--ink);box-shadow:none}   /* one gold at a time: Save */
+  #gMsg{font-weight:600}
+  .rowbtns{display:flex;justify-content:flex-end;gap:8px}
+  .duenow{color:var(--amber);font-weight:600}
+  .err{margin-top:10px;color:var(--red);font-weight:600}
+
+  /* frame widths: a 1440 screen gives this page 1204px, a 1280 screen 1044px */
+  @media(max-width:1250px){.sgrid th:nth-child(5),.sgrid td:nth-child(5){display:none} .sgrid th,.sgrid td{padding:10px 8px}}
+  @media(max-width:1100px){.rp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  /* 13-inch laptops (the page is the window minus the 236px sidebar): narrower filters and two-line status tags, so an email stays on one line */
+  @media(max-width:1140px){.sgrid{grid-template-columns:216px minmax(0,1fr)} .sgrid th,.sgrid td{padding:10px 8px} .sgrid td:nth-child(2){min-width:104px} .sgrid td:nth-child(3){min-width:92px} .sgrid td:last-child{min-width:108px} .sgrid td:last-child .tag{border-radius:12px;white-space:normal}}
+  @media(max-width:1000px){.gcard{grid-template-columns:minmax(0,1fr)} .gform .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:900px){
+    .rp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .tgrid{grid-template-columns:minmax(0,1fr)}
+    /* the filters fold into one button above the list */
+    .sgrid{grid-template-columns:minmax(0,1fr)} .sgrid td:first-child{min-width:206px} .sgrid td:nth-child(2){min-width:98px} .sgrid td:nth-child(3){min-width:88px} .sgrid td:last-child{min-width:138px}
+    .fpanel{position:static;max-height:none;padding:0;border:0;border-radius:0;background:none}
+    .fhead{padding:0} .fhead b{display:none} .ftoggle{display:inline-flex}
+    #fbody{display:none;margin-top:12px;padding:4px 16px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
+    .fpanel.open #fbody{display:block}
+    .fg:first-child{border-top:0}
+    .cb,#fcities{min-height:44px} .cb input{width:20px;height:20px}
+  }
+  @media(max-width:700px){
+    .topbar .right{width:100%} .topbar .right .btn{flex:1} .v-group .topbar .right .btn{flex:none} .v-group .topbar .right #gAdd{flex:1}
+    .rp-grid{grid-template-columns:minmax(0,1fr)}
+    .rp-step{min-width:128px}
+    .rp-bar select{flex:1 1 40%} .rp-bar .d{margin-left:0;width:100%}
+    .daylist{padding:16px}
+    .cls{grid-template-columns:76px minmax(0,1fr)} .cls .ct{grid-column:2}
+    .cls .names a,.nb a{display:inline-block;padding:4px 0}
+    .listhead .sortsel{width:100%;margin-left:0} .listhead .sortsel select{flex:1}
+    .achip{min-height:44px} .drange input{font-size:16px}
+    .pager{justify-content:center} .pager .btns{width:100%} .pager .btns .btn{flex:1}
+    .gcard .gbtns .btn{flex:1 1 30%}
+    .gcard .contact a,#tGroups td:nth-child(3) a{display:inline-block;padding:10px 0;margin-block:-4px}   /* tap to email or call */
+    .gform .grid{grid-template-columns:minmax(0,1fr)} .gform label.w2{grid-column:auto}
+    .drawer{padding:0 16px 32px} .dhead{margin:0 -16px;padding:8px 16px}
+    .nums{gap:8px} .num{padding:10px}
+    .row{flex-wrap:wrap;gap:2px 16px} .remind .btns .btn,.flag .btns .btn{flex:1 1 auto}
+    .remind .fields{grid-template-columns:minmax(0,1fr)}
+    /* student and group rows stack instead of scrolling sideways */
+    .stack thead{display:none}
+    .stack,.stack tbody{display:block}
+    .stack tr{display:flex;flex-wrap:wrap;gap:4px 8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+    .stack tr:last-child{border-bottom:0}
+    .stack td,.sgrid .stack td{display:block;height:auto;min-width:0;max-width:none;padding:0;border:0;white-space:normal}
+    .stack td:empty{display:none}
+    .stack td.empty{flex:1 1 100%;padding:40px 0}
+    #tStudents td:nth-child(1){flex:1 1 60%} #tStudents td:nth-child(6){margin-left:auto;order:1;font-weight:600}
+    #tStudents tr::after{content:'';order:1;flex:0 0 100%}   /* name and amount on the first line, course and city always start the next one */
+    #tStudents td:nth-child(2),#tStudents td:nth-child(3),#tStudents td:nth-child(4){order:2;font-size:var(--fs-sm);color:var(--ink-2)}
+    #tStudents td:nth-child(3)::before,#tGroups td:nth-child(5)::before{content:'· '} #tStudents td:nth-child(5){display:none}
+    #tStudents td:nth-child(4),#tStudents td:nth-child(7){order:3;flex:1 1 100%} #tStudents td:nth-child(4)::before{content:'Last activity: '}
+    #tGroups td{font-size:var(--fs-sm);color:var(--ink-2)} #tGroups td:nth-child(1){color:var(--ink);font-weight:600} #tGroups td:nth-child(1) .sub{display:inline;margin-left:6px;font-weight:400}
+    #tGroups td:nth-child(1),#tGroups td:nth-child(2),#tGroups td:nth-child(3),#tGroups td:nth-child(6),#tGroups td:nth-child(7){flex:1 1 100%} #tGroups td:nth-child(2){font-size:16px;color:var(--ink)}
+    #tGroups td:nth-child(5):not(:empty)::after{content:' students'} #tGroups td:nth-child(6)::before{content:'Renewal reminder: '}
+    #tGroups .rowbtns{margin-top:8px;justify-content:flex-start}
+  }
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="logo-icon" style="background:none"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><h1 id="pageTitle">Students</h1></div>
+  <div class="brand"><div class="logo-icon"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><h1 id="pageTitle">Students</h1></div>
   <div class="right">
-    <input class="search" id="search" placeholder="Search name, email, phone, location, course">
+    <input class="search" id="search" placeholder="Search name, email, phone, location, course" aria-label="Search name, email, phone, location, course">
     <button class="btn" id="export">Download CSV</button>
     <button class="btn" id="refresh">Refresh</button>
+    <button class="btn pri" id="gAdd" hidden><i class="i i-plus"></i>Add group training</button>
   </div>
 </header>
 <div class="wrap"><div id="content"><div class="loading">Loading</div></div></div>
@@ -233,6 +292,7 @@ let ALL = [], COUNTS = {}, WARN = [], BOOKING = null, filter = 'all', loc = '', 
 const TODAY = new Date().toISOString().slice(0, 10);
 
 function pass(){ return sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : ''); }
+const mailTxt=e=>esc(e).replace('@','<wbr>@');
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function fmtDate(d){ if(!d) return ''; const [y,m,dd]=String(d).slice(0,10).split('-'); return `${MON[+m-1]} ${+dd}, ${y}`; }
@@ -264,7 +324,7 @@ async function load(fresh){
     // ?open=<email> (Schedule tab "Open customer card"): open that student's card
     const openEmail=(new URLSearchParams(location.search).get('open')||'').trim().toLowerCase();
     if(openEmail){ const c=ALL.find(x=>String(x.e||'').toLowerCase()===openEmail); if(c) openCard(c); else { q=openEmail; document.getElementById('search').value=openEmail; render(); } }
-  }catch(e){ document.getElementById('content').innerHTML='<div class="empty">Could not load customers: '+esc(e.message)+'</div>'; }
+  }catch(e){ document.getElementById('content').innerHTML='<div class="empty bad">Could not load customers: '+esc(e.message)+'. Press Refresh to try again.</div>'; }
 }
 
 const isOlderOnly = c => (c.src||[]).length===1 && c.src[0]==='older';
@@ -273,6 +333,7 @@ const isImported = c => (c.src||[]).includes('import') && !(c.src||[]).includes(
 /* ---- Filters (owner picked mockup B, 2026-12-13): a group matches if ANY ticked option matches;
    groups combine (Status AND Course AND City ...). Remembered on this device. ---- */
 let FS=(()=>{ try{ return Object.assign({status:[],course:[],city:[],date:'',from:'',to:'',renewal:[],sort:'new',allCities:false}, JSON.parse(localStorage.getItem('syn_students_f')||'{}')); }catch(e){ return {status:[],course:[],city:[],date:'',from:'',to:'',renewal:[],sort:'new',allCities:false}; } })();
+let FOPEN=false;   // phones: is the filter list unfolded
 function fsSave(){ try{ localStorage.setItem('syn_students_f', JSON.stringify(FS)); }catch(e){} }
 const F_STATUS=[['up','Upcoming class',c=>!!c.next],['done','Paid, class done',c=>(c.b||[]).some(x=>x.s==='paid'&&x.d&&x.d<TODAY)],['never','Never paid',c=>!c.np&&(c.b||[]).length>0],['cancel','Cancelled or refunded',c=>(c.b||[]).some(x=>x.s==='cancelled'||x.s==='refunded')],['back','Came back (2+ classes)',c=>(c.np||0)>=2],['review','Shared phone, needs review',c=>!!c.dup],['older','Older list only',c=>isOlderOnly(c)],['imported','Earlier booking system',c=>isImported(c)],['unsub','Unsubscribed',c=>!!c.optout]];
 const F_COURSE=[['bls','BLS'],['rc','Red Cross'],['hs','Heartsaver'],['acls','ACLS'],['pals','PALS'],['instructor','Instructor'],['other','Other']];
@@ -336,7 +397,7 @@ function renderStudents(){
   const allCities=[...new Set(ALL.flatMap(c=>c._cities))].sort((x,y)=>(cityCount[y]||0)-(cityCount[x]||0)||x.localeCompare(y));
   const shownCities=FS.allCities?allCities:allCities.slice(0,8).concat(FS.city.filter(l=>allCities.indexOf(l)>=8));
   const cityHtml=shownCities.map(l=>box('city',l,l,cityCount[l]||0,FS.city.includes(l))).join('')
-    +(allCities.length>8?`<button class="flink" id="fcities" style="margin-top:4px">${FS.allCities?'Show fewer':'Show all '+allCities.length+' locations'}</button>`:'');
+    +(allCities.length>8?`<button class="flink" id="fcities">${FS.allCities?'Show fewer':'Show all '+allCities.length+' locations'}</button>`:'');
   const dateCount=k=>{ if(!k) return base.date.length; const keep=FS.date; FS.date=k; const dr=dateRange(); FS.date=keep; return dr?base.date.filter(c=>c._dates.some(d=>d>=dr[0]&&d<=dr[1])).length:0; };
   const dateHtml=F_DATE.map(([k,l])=>`<label class="cb"><input type="radio" name="fdate" data-g="date" value="${k}"${FS.date===k?' checked':''}><span>${l}</span>${k==='custom'?'':`<em>${dateCount(k).toLocaleString()}</em>`}</label>`).join('')
     +(FS.date==='custom'?`<div class="drange"><label>From<input type="date" id="dfrom" value="${esc(FS.from)}"></label><label>To<input type="date" id="dto" value="${esc(FS.to)}"></label></div>`:'');
@@ -353,19 +414,21 @@ function renderStudents(){
       <div class="stat"><div class="l">Never finished checkout</div><div class="v">${n('neverPaid')}</div><div class="d">started, never paid</div></div>
     </div>
     <div class="sgrid">
-      <aside class="fpanel" id="fpanel">
-        <div class="fhead"><b>Filters</b>${any?'<button class="flink" id="fclear">Clear all</button>':''}</div>
+      <aside class="fpanel${FOPEN?' open':''}" id="fpanel" aria-label="Filters">
+        <div class="fhead"><b>Filters</b><button class="btn ftoggle" id="ftoggle" aria-expanded="${FOPEN}" aria-controls="fbody">Filters${any?' ('+active.length+')':''}<i class="i i-down"></i></button>${any?'<button class="flink" id="fclear">Clear all</button>':''}</div>
+        <div id="fbody">
         <div class="fg"><h4>Status</h4>${statusHtml}</div>
         <div class="fg"><h4>Course</h4>${courseHtml}</div>
         <div class="fg"><h4>City</h4>${cityHtml}</div>
         <div class="fg"><h4>Class date</h4>${dateHtml}</div>
         <div class="fg"><h4>Renewal</h4>${renewHtml}</div>
+        </div>
       </aside>
       <div class="tablewrap">
         <div class="listhead"><span><b>${list.length.toLocaleString()}</b> of ${ALL.length.toLocaleString()} students</span>
-          ${active.map(([g,k,l])=>`<button class="achip" data-rm="${g}" data-k="${esc(k)}" title="Remove this filter">${esc(l)} ✕</button>`).join('')}
-          <span class="sortsel">Sort <select id="fsort">${[['new','Newest activity'],['old','Oldest activity'],['next','Next class soonest'],['name','Name A to Z'],['paid','Most paid']].map(([k,l])=>`<option value="${k}"${FS.sort===k?' selected':''}>${l}</option>`).join('')}</select></span></div>
-        <table><thead><tr><th>Customer</th><th>Last course</th><th>Location</th><th>Last activity</th><th>Classes paid</th><th>Total paid</th><th>Status</th></tr></thead>
+          ${active.map(([g,k,l])=>`<button class="achip" data-rm="${g}" data-k="${esc(k)}" title="Remove this filter">${esc(l)}<i class="i i-x"></i></button>`).join('')}
+          <span class="sortsel">Sort <select class="field" id="fsort" aria-label="Sort">${[['new','Newest activity'],['old','Oldest activity'],['next','Next class soonest'],['name','Name A to Z'],['paid','Most paid']].map(([k,l])=>`<option value="${k}"${FS.sort===k?' selected':''}>${l}</option>`).join('')}</select></span></div>
+        <table class="stack" id="tStudents"><thead><tr><th>Customer</th><th>Last course</th><th>Location</th><th>Last activity</th><th>Classes paid</th><th>Total paid</th><th>Status</th></tr></thead>
         <tbody id="rows">${rows.length?rows.map(rowHtml).join(''):'<tr><td colspan="7" class="empty">No students match. '+(any?'Try removing a filter.':'')+'</td></tr>'}</tbody></table>
         <div class="pager"><span>${list.length.toLocaleString()} students · page ${page+1} of ${pages}</span>
           <div class="btns"><button class="btn" id="prev" ${page===0?'disabled':''}>Previous</button><button class="btn" id="next" ${page>=pages-1?'disabled':''}>Next</button></div></div>
@@ -383,6 +446,7 @@ function renderStudents(){
     again();
   };
   panel.onclick=e=>{
+    if(e.target.closest('#ftoggle')){ FOPEN=!FOPEN; panel.classList.toggle('open',FOPEN); document.getElementById('ftoggle').setAttribute('aria-expanded',String(FOPEN)); return; }
     if(e.target.id==='fclear'){ Object.assign(FS,{status:[],course:[],city:[],date:'',from:'',to:'',renewal:[]}); return again(); }
     if(e.target.id==='fcities'){ FS.allCities=!FS.allCities; fsSave(); return render(); }
   };
@@ -400,7 +464,7 @@ function rowHtml(c,i){
   const last=(c.b||[])[0];
   const course=last?last.c:(c.old&&c.old.cert)||'';
   const when=last?(last.d||last.at):'';
-  return `<tr data-i="${i}"><td><span class="nm">${esc(c.n||c.e)}</span><div class="sub">${esc(c.e)}</div></td>
+  return `<tr data-i="${i}"><td><span class="nm">${esc(c.n||c.e)}</span><div class="sub">${mailTxt(c.e)}</div></td>
     <td class="course">${esc(course)||'Not on file'}</td><td>${esc(c.loc)||'Not on file'}</td>
     <td>${when?fmtDate(when):(isOlderOnly(c)?'Before May 2026':'')}</td><td>${c.np||0}</td><td>${c.tp?money(c.tp):(isOlderOnly(c)||isImported(c)?'Not on file':'$0.00')}</td><td>${tags(c)}</td></tr>`;
 }
@@ -435,23 +499,22 @@ function openCard(c){
   const phone=c.p?String(c.p):'';
   const tel=phone.replace(/[^\d+]/g,'');
   const dup=c.dup?`<div class="flag"><b>Shared phone number</b>${esc(phone)} is also on ${c.dup.length===1?'another card':c.dup.length+' other cards'}. Family members often share a phone, so cards are never merged on their own.
-    ${c.dup.map((d,i)=>`<div style="margin-top:8px;color:var(--ink)">${esc(d.n||'No name')} (${esc(d.e)})<div class="btns" style="margin-top:6px"><button class="btn pri" data-dup="merge" data-i="${i}">Same person, merge cards</button><button class="btn" data-dup="different" data-i="${i}">Different people</button></div></div>`).join('')}</div>`:'';
+    ${c.dup.map((d,i)=>`<div class="who">${esc(d.n||'No name')} (${esc(d.e)})<div class="btns"><button class="btn pri" data-dup="merge" data-i="${i}">Same person, merge cards</button><button class="btn" data-dup="different" data-i="${i}">Different people</button></div></div>`).join('')}</div>`:'';
   const ab=(!c.np && (c.b||[]).length)?`<div class="flag red"><b>Never finished checkout</b>Started booking ${c.b.length===1?'a class':c.b.length+' times'} and never paid.${c.lead&&c.lead.last?` The ${LEAD_TOUCH(c.lead.last)} follow-up email went out.`:''}</div>`:'';
   const older=isOlderOnly(c)?`<div class="flag grey"><b>Older student list</b>Imported from past Square customer exports. No booking details on file${c.old&&c.old.cert?`, course listed as ${esc(c.old.cert)}`:''}.</div>`:'';
   const ev=(c.b||[]).map((x,bi)=>{
     const up=x.s==='paid' && x.d && x.d>=TODAY;
     // Mark cancelled / Mark paid (CPR West Covina parity): Syndicate bookings only (lid), future classes
-    const act = x.lid && x.d && x.d>=TODAY ? (up?`<button class="btn bsbtn" data-bs="cancel" data-bi="${bi}">Mark cancelled</button>`:(x.s==='unpaid'?`<button class="btn bsbtn" data-bs="paid" data-bi="${bi}">Mark paid</button>`:'')) : '';
+    const act = x.lid && x.d && x.d>=TODAY ? (up?`<button class="btn sm del bsbtn" data-bs="cancel" data-bi="${bi}">Mark cancelled</button>`:(x.s==='unpaid'?`<button class="btn sm bsbtn" data-bs="paid" data-bi="${bi}">Mark paid</button>`:'')) : '';
     const title=[x.d?fmtDate(x.d)+(x.t?', '+fmtTime(x.t):''):'', x.loc, x.c].filter(Boolean).map(esc).join(' · ');
     let sub=x.imp?`Earlier booking system (${esc(x.imp)})`:up?`Upcoming class, paid ${money(x.amt)}`:(x.s==='paid'?`Paid ${money(x.amt)}`:STATUS[x.s]||esc(x.s));
     if((x.s==='unpaid'||x.s==='cancelled') && x.at) sub+=` (started ${fmtDate(x.at)})`;
     return `<div class="ev ${up?'next':esc(x.s)}"><div class="t">${title}</div><div class="s">${sub}</div>${act}</div>`;
   }).join('') + (c.old?`<div class="ev"><div class="t">Older student list${c.old.cert?' · '+esc(c.old.cert):''}</div><div class="s">${c.old.exp?'Certification expires '+fmtDate(c.old.exp):'No dates on file'}</div></div>`:'');
   document.getElementById('drawer').innerHTML=`
-    <button class="x" id="closeCard">Close</button>
-    <div class="kicker">CUSTOMER</div>
+    <div class="dhead"><div class="kicker">Customer</div><button class="btn" id="closeCard"><i class="i i-x"></i>Close</button></div>
     <h2>${esc(c.n||c.e)}</h2>
-    <div>${tags(c)}${c.loc?`<span class="tag t-imp">${esc(c.loc)}</span>`:''}</div>
+    <div class="taglist">${tags(c)}${c.loc?`<span class="tag t-imp">${esc(c.loc)}</span>`:''}</div>
     ${dup}${ab}${older}
     <div class="nums">
       <div class="num"><div class="v">${c.np||0}</div><div class="k">Classes paid</div></div>
@@ -552,15 +615,14 @@ function editPanel(c){
   const box=document.getElementById('remindBox');
   const parts=String(c.n||'').trim().split(/\s+/), first=parts.shift()||'', last=parts.join(' ');
   const onlyOlder=isOlderOnly(c);
-  const inp='font:inherit;border:1px solid var(--border);border-radius:7px;padding:6px 8px;width:100%';
   box.innerHTML=`<div class="remind ok"><b>Edit details</b>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-      <label>First name<input id="edF" style="${inp}" value="${esc(first)}"></label>
-      <label>Last name<input id="edL" style="${inp}" value="${esc(last)}"${onlyOlder?' disabled':''}></label>
-      <label style="grid-column:1/3">Phone<input id="edP" style="${inp}" value="${esc(c.p||'')}"${onlyOlder?' disabled':''}></label>
+    <div class="fields">
+      <label>First name<input id="edF" class="field" value="${esc(first)}"></label>
+      <label>Last name<input id="edL" class="field" value="${esc(last)}"${onlyOlder?' disabled':''}></label>
+      <label class="wide">Phone<input id="edP" class="field" value="${esc(c.p||'')}"${onlyOlder?' disabled':''}></label>
     </div>
-    <div style="margin-top:8px">${onlyOlder?'Older-list students have no booking records: this fixes the name shown on this card (their emails go out without a first name).':'Changes the name and phone on every Syndicate booking for this email, and the first name used in renewal emails. GoHighLevel is not changed. Email changes are not done here.'}</div>
-    <div class="btns"><button class="btn pri" id="edSave">Save</button><button class="btn" id="edCancel">Cancel</button></div><div id="edMsg" style="margin-top:6px;font-weight:700"></div></div>`;
+    <div class="hint">${onlyOlder?'Older-list students have no booking records: this fixes the name shown on this card (their emails go out without a first name).':'Changes the name and phone on every Syndicate booking for this email, and the first name used in renewal emails. GoHighLevel is not changed. Email changes are not done here.'}</div>
+    <div class="btns"><button class="btn pri" id="edSave">Save</button><button class="btn" id="edCancel">Cancel</button></div><div id="edMsg" class="msg"></div></div>`;
   document.getElementById('edCancel').onclick=()=>{box.innerHTML='';};
   document.getElementById('edSave').onclick=async(e)=>{
     const payload={action:'edit',email:c.e,firstName:document.getElementById('edF').value};
@@ -619,13 +681,13 @@ function bookPanel(c){
   const defLid=lastSyn?lastSyn.lid:'';
   const courseOk=!!defCid || !['acls','pals'].includes(kind);
   box.innerHTML=`<div class="remind ok"><b>Book ${esc(c.n||c.e)}</b>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-      <select id="bkLoc" style="font:inherit;border:1px solid var(--border);border-radius:7px;padding:5px 6px"><option value="">Pick a location</option>${BOOKING.locations.map(l=>`<option value="${esc(l.id)}"${l.id===defLid?' selected':''}>${esc(l.name)}</option>`).join('')}</select>
-      <select id="bkCourse" style="font:inherit;border:1px solid var(--border);border-radius:7px;padding:5px 6px"><option value="">Pick a course</option>${BOOKING.courses.map(k=>`<option value="${esc(k.id)}"${k.id===defCid?' selected':''}>${esc(k.name)}</option>`).join('')}</select>
+    <div class="fields">
+      <select id="bkLoc" class="field" aria-label="Location"><option value="">Pick a location</option>${BOOKING.locations.map(l=>`<option value="${esc(l.id)}"${l.id===defLid?' selected':''}>${esc(l.name)}</option>`).join('')}</select>
+      <select id="bkCourse" class="field" aria-label="Course"><option value="">Pick a course</option>${BOOKING.courses.map(k=>`<option value="${esc(k.id)}"${k.id===defCid?' selected':''}>${esc(k.name)}</option>`).join('')}</select>
     </div>
-    <div style="margin-top:8px">${isOlderOnly(c)?'Their email is filled in (the older list has no reliable name or phone).':'Their name, email and phone are filled in.'} They pick a time and pay at checkout${c.np||c.old?'; code COMEBACK30 takes $30 off':''}.${courseOk?'':' Their course (ACLS or PALS) is not sold on the booking site.'}</div>
+    <div class="hint">${isOlderOnly(c)?'Their email is filled in (the older list has no reliable name or phone).':'Their name, email and phone are filled in.'} They pick a time and pay at checkout${c.np||c.old?'; code COMEBACK30 takes $30 off':''}.${courseOk?'':' Their course (ACLS or PALS) is not sold on the booking site.'}</div>
     <div class="btns"><button class="btn pri" id="bkOpen">Open booking page</button><button class="btn" id="bkCopy">Copy link for the student</button><button class="btn" id="bkCancel">Cancel</button></div>
-    <div id="bkMsg" style="margin-top:6px;font-weight:700"></div></div>`;
+    <div id="bkMsg" class="msg"></div></div>`;
   const pick=()=>{ const lid=document.getElementById('bkLoc').value, cid=document.getElementById('bkCourse').value; if(!lid||!cid){ document.getElementById('bkMsg').textContent='Pick a location and a course first.'; return null; } return bookLink(c,lid,cid); };
   document.getElementById('bkOpen').onclick=()=>{ const u=pick(); if(u) window.open(u,'_blank','noopener'); };
   document.getElementById('bkCopy').onclick=async()=>{ const u=pick(); if(!u) return; try{ await navigator.clipboard.writeText(u); document.getElementById('bkMsg').textContent='Link copied. Paste it into a text or email to the student.'; }catch{ prompt('Copy this link:',u); } };
@@ -653,6 +715,7 @@ function gate(err){
 // (/api/customers) and the same customer card. Renewals + Today match CPR West
 // Covina's dashboard tabs (owner 2026-12-12: "finish replicating WC's dashboard").
 const VIEW = new URLSearchParams(location.search).get('view') || 'students';
+if(VIEW==='group') document.body.classList.add('v-group');   // this tab has no student search or CSV
 function render(){ if(VIEW==='renewals') return renderRenewals(); if(VIEW==='today') return renderToday(); if(VIEW==='group') return renderGroup(); return renderStudents(); }
 const daysTo = d => Math.round((Date.parse(d+'T00:00:00Z') - Date.parse(TODAY+'T00:00:00Z'))/86400000);
 // classes booked with us; an imported class from an earlier system (x.imp) is not a comeback by itself
@@ -718,7 +781,7 @@ function rCityLabel(c){ const b=(c.b||[]).find(x=>x.loc); return b?b.loc:(c.loc|
 function rPeopleCard(c, act){
   const d=c._days, st=c._st, closed=st==='won'||st==='lost';
   const when=closed?(st==='won'?'Renewed':'Lost'):d===0?'expires today':d<0?`expired ${-d}d ago`:`renews in ${d}d`;
-  const col=closed?(st==='won'?'var(--green)':'#6B7280'):d<0?'#9CA3AF':d<=7?'#C0392B':d<=30?'#E67E22':'var(--purple)';
+  const col=closed?(st==='won'?'var(--green)':'var(--muted)'):d<0?'var(--muted)':d<=7?'var(--red)':d<=30?'var(--amber)':'var(--purple)';
   const last=c.rnw&&c.rnw.last!=null?Number(c.rnw.last):null, sent=last==null?0:RTOUCH.filter(t=>t>=last).length;
   let nx='';
   if(closed) nx='No more renewal emails';
@@ -727,8 +790,8 @@ function rPeopleCard(c, act){
   const meter=`<span class="rp-meter${d<0||closed?' x':''}">${RTOUCH.map((t,i)=>`<i class="${i<sent?'on':''}"></i>`).join('')}</span>`;
   const city=rCityLabel(c);
   return `<div class="rp-pc" data-open="${esc(c.e)}"><div class="top"><span class="rp-av">${esc(String(c.n||c.e||'?').trim()[0]||'?').toUpperCase()}</span><div style="min-width:0"><div class="n">${esc(c.n||c.e)}</div><div class="c">${esc(rShortCourse(certOf(c)))}${c.exp?' · card '+(d<0?'expired ':'expires ')+esc(fmtDate(c.exp)):''}</div></div><span class="when" style="color:${col}">${when}</span></div>
-    <div class="facts">${city?esc(city)+' · ':''}${esc(c.e)}${c.p?' · '+esc(c.p):''}${cameBack(c)?' · <b style="color:var(--green)">came back before</b>':''}</div>
-    <div class="bot">${meter}<span class="nx">${nx}</span><span class="acts">${closed?`<button data-board="" data-e="${esc(c.e)}">Reopen</button>`:`<button class="won" data-board="won" data-e="${esc(c.e)}">Renewed</button><button class="lost" data-board="lost" data-e="${esc(c.e)}">Lost</button>`}</span></div></div>`;
+    <div class="facts">${city?esc(city)+' · ':''}${esc(c.e)}${c.p?' · <span class="nw">'+esc(c.p)+'</span>':''}${cameBack(c)?' · <b class="back nw">came back before</b>':''}</div>
+    <div class="bot">${meter}<span class="nx">${nx}</span><span class="acts">${closed?`<button class="btn sm" data-board="" data-e="${esc(c.e)}">Reopen</button>`:`<button class="btn sm won" data-board="won" data-e="${esc(c.e)}">Renewed</button><button class="btn sm lost" data-board="lost" data-e="${esc(c.e)}">Lost</button>`}</span></div></div>`;
 }
 function renderRenewals(){
   document.getElementById('pageTitle').textContent='Renewals';
@@ -763,14 +826,14 @@ function renderRenewals(){
       <div class="stat good"><div class="l">Came back</div><div class="v">${ret.toLocaleString()}</div><div class="d">${dueBack.toLocaleString()} of ${due.toLocaleString()} who were due booked again</div></div>
       <div class="stat"><div class="l">Everyone</div><div class="v">${rows.length.toLocaleString()}</div><div class="d">with a card on file</div></div>
     </div>
-    <div class="rp-lh"><h4>${esc(stageName)} <span style="color:var(--muted);font-weight:600">· ${list.length.toLocaleString()}</span></h4><span class="d">${RMEAN[RSTAGE]||''}</span></div>
-    ${RSTAGE==='exp'?`<div class="rp-sub"><button class="rp-chip${!RSUB?' on':''}" data-rsub="">All <em>${exp.length.toLocaleString()}</em></button>${RSUBS.filter(([k])=>subCnt[k]).map(([k,l])=>`<button class="rp-chip${RSUB===k?' on':''}" data-rsub="${k}">${l} <em>${subCnt[k].toLocaleString()}</em></button>`).join('')}</div>`:''}
-    <div class="rp-lh" style="margin-top:0"><select id="rCourse"><option value="">All courses</option>${[['bls','BLS'],['hs','Heartsaver'],['rc','Red Cross'],['acls','ACLS'],['pals','PALS'],['instructor','Instructor'],['other','Other']].map(([k,l])=>`<option value="${k}"${RCOURSE===k?' selected':''}>${l}</option>`).join('')}</select>
-      <select id="rCity"><option value="">All cities</option>${cities.map(k=>`<option value="${esc(k)}"${RCITY===k?' selected':''}>${esc(k.replace(/\b\w/g,m=>m.toUpperCase()))}</option>`).join('')}</select>
-      <select id="rWho">${[['all','Everyone'],['ret','Came back before'],['new','First renewal'],['flag','Needs review']].map(([k,l])=>`<option value="${k}"${RWHO===k?' selected':''}>${l}</option>`).join('')}</select>
-      <span class="d" style="margin-left:auto">Search with the box at the top</span></div>
-    <div class="rp-grid">${list.slice(0,RLIMIT).map(c=>rPeopleCard(c,act)).join('')||'<div class="empty" style="grid-column:1/-1">Nobody here right now.</div>'}</div>
-    ${list.length>RLIMIT?`<div style="text-align:center;margin:12px 0"><button class="btn" id="rMore">Show more (${(list.length-RLIMIT).toLocaleString()} left)</button></div>`:''}`;
+    <div class="rp-lh"><h4>${esc(stageName)} <span>· ${list.length.toLocaleString()}</span></h4><span class="d">${RMEAN[RSTAGE]||''}</span></div>
+    ${RSTAGE==='exp'?`<div class="rp-sub"><button class="chip${!RSUB?' on':''}" data-rsub="">All <em>${exp.length.toLocaleString()}</em></button>${RSUBS.filter(([k])=>subCnt[k]).map(([k,l])=>`<button class="chip${RSUB===k?' on':''}" data-rsub="${k}">${l} <em>${subCnt[k].toLocaleString()}</em></button>`).join('')}</div>`:''}
+    <div class="rp-lh rp-bar"><select class="field" id="rCourse" aria-label="Course"><option value="">All courses</option>${[['bls','BLS'],['hs','Heartsaver'],['rc','Red Cross'],['acls','ACLS'],['pals','PALS'],['instructor','Instructor'],['other','Other']].map(([k,l])=>`<option value="${k}"${RCOURSE===k?' selected':''}>${l}</option>`).join('')}</select>
+      <select class="field" id="rCity" aria-label="City"><option value="">All cities</option>${cities.map(k=>`<option value="${esc(k)}"${RCITY===k?' selected':''}>${esc(k.replace(/\b\w/g,m=>m.toUpperCase()))}</option>`).join('')}</select>
+      <select class="field" id="rWho" aria-label="Who">${[['all','Everyone'],['ret','Came back before'],['new','First renewal'],['flag','Needs review']].map(([k,l])=>`<option value="${k}"${RWHO===k?' selected':''}>${l}</option>`).join('')}</select>
+      <span class="d">Search with the box at the top</span></div>
+    <div class="rp-grid">${list.slice(0,RLIMIT).map(c=>rPeopleCard(c,act)).join('')||'<div class="empty card" style="grid-column:1/-1">Nobody here right now.</div>'}</div>
+    ${list.length>RLIMIT?`<div class="more-row"><button class="btn" id="rMore">Show more (${(list.length-RLIMIT).toLocaleString()} left)</button></div>`:''}`;
   document.querySelectorAll('#content [data-rst]').forEach(b=>b.onclick=()=>{ RSTAGE=b.dataset.rst; RSUB=''; RCITY=''; RLIMIT=60; render(); });
   document.querySelectorAll('#content [data-rsub]').forEach(b=>b.onclick=()=>{ RSUB=b.dataset.rsub; RLIMIT=60; render(); });
   document.getElementById('rCourse').onchange=e=>{ RCOURSE=e.target.value; RLIMIT=60; render(); };
@@ -809,14 +872,17 @@ function renderToday(){
       <div class="stat"><div class="l">Next 7 days</div><div class="v">${next7.length}</div><div class="d">students booked and paid</div></div>
       <div class="stat"><div class="l">Started, not paid today</div><div class="v">${unpaidToday.length}</div><div class="d">abandoned checkout emails follow up</div></div>
     </div>
-    <div class="daylist"><h3>Today's classes</h3>${classes.length?classes.map(([k,list])=>{const [l,t,crs]=k.split('|');return `<div class="cls"><b>${esc(fmtTime(t))} · ${esc(l)}</b> · ${esc(crs)} · ${list.length} student${list.length===1?'':'s'}<div class="sub">${list.map(o=>`<a href="#" data-open="${esc(o.c.e)}" style="color:var(--purple);text-decoration:none">${esc(o.c.n||o.c.e)}</a>`).join(', ')}</div></div>`;}).join(''):'<div class="sub">No classes today.</div>'}</div>
-    <div class="daylist"><h3>New bookings today</h3>${newToday.length?newToday.map(o=>`<div class="cls"><a href="#" data-open="${esc(o.c.e)}" style="color:var(--purple);text-decoration:none;font-weight:700">${esc(o.c.n||o.c.e)}</a> · ${esc(o.x.c)} · ${esc(o.x.loc)} · ${esc(fmtDate(o.x.d))} ${esc(fmtTime(o.x.t))} · ${money(o.x.amt)}</div>`).join(''):'<div class="sub">None yet today.</div>'}</div>
+    <div class="tgrid">
+    <div class="daylist"><h3>Today's classes</h3>${classes.length?classes.map(([k,list])=>{const [l,t,crs]=k.split('|');return `<div class="cls"><span class="tm">${esc(fmtTime(t))}</span><div><b>${esc(l)}</b> <span class="crs">· ${esc(crs)}</span><div class="names">${list.map(o=>`<a href="#" data-open="${esc(o.c.e)}">${esc(o.c.n||o.c.e)}</a>`).join(', ')}</div></div><span class="ct">${list.length} student${list.length===1?'':'s'}</span></div>`;}).join(''):'<div class="none">No classes today.</div>'}</div>
+    <div class="tcol">
     <div class="daylist"><h3>Needs attention</h3>
       <div class="attn"><span>Shared phone numbers to review</span><b>${(COUNTS.sharedPhone||0).toLocaleString()}</b></div>
       <div class="attn"><span>Renewals due in the next 90 days (reminders send automatically)</span><b>${dueSoon.toLocaleString()}</b></div>
       <div class="attn"><span>Expired students still queued for their expired email (25 a day)</span><b>${queued.toLocaleString()}</b></div>
       <div class="attn"><span>Unfinished checkouts today (follow-up emails send automatically)</span><b>${unpaidToday.length}</b></div>
-    </div>`;
+    </div>
+    <div class="daylist"><h3>New bookings today</h3>${newToday.length?newToday.map(o=>`<div class="nb"><a href="#" data-open="${esc(o.c.e)}">${esc(o.c.n||o.c.e)}</a> · ${money(o.x.amt)}<div class="sub">${esc(o.x.c)} · ${esc(o.x.loc)} · ${esc(fmtDate(o.x.d))} ${esc(fmtTime(o.x.t))}</div></div>`).join(''):'<div class="none">None yet today.</div>'}</div>
+    </div></div>`;
   document.querySelectorAll('#content [data-open]').forEach(el=>el.onclick=(e)=>{e.preventDefault();const c=ALL.find(x=>x.e===el.dataset.open);if(c)openCard(c);});
   wireGroupNotice();
 }
@@ -843,11 +909,11 @@ function groupNotice(){
   const due=groupDue(); if(!due.length) return '';
   return `<div class="gnotice"><div class="gnotice-head">Group trainings to contact for renewal <span>${due.length}</span></div>${due.map(e=>{
     const late=daysTo(e.reminder.due), lastC=[...(e.reminder.log||[])].reverse().find(l=>l.action==='contacted');
-    return `<div class="gcard"><div><span class="org">${esc(e.org)}</span><span class="due${late<0?' late':''}">${late===0?'Due today':late<0?`Due ${-late} day${late===-1?'':'s'} ago`:`Due in ${late} days`}</span>
+    return `<div class="gcard"><div><span class="org">${esc(e.org)}</span><span class="tag due${late<0?' late':''}">${late===0?'Due today':late<0?`Due ${-late} day${late===-1?'':'s'} ago`:`Due in ${late} days`}</span>
       <div class="sub">Trained ${esc(fmtDate(e.date))}${e.course?' · '+esc(e.course):''}${e.students?' · '+e.students+' students':''} · cards expire ${esc(fmtDate(addMonthsYmd(e.date,24)))}</div>
-      <div style="margin-top:6px;font-size:13px">${esc(e.contactName||'')} ${e.email?`<a href="mailto:${esc(e.email)}" style="color:var(--purple);text-decoration:none;font-weight:600">${esc(e.email)}</a>`:''} ${e.phone?`<a href="tel:${esc(e.phone.replace(/[^\d+]/g,''))}" style="color:var(--purple);text-decoration:none;font-weight:600">${esc(e.phone)}</a>`:''}</div>
-      ${lastC?`<div style="font-size:11.5px;color:var(--green);font-weight:700;margin-top:5px">✓ Contacted ${esc(fmtDate(lastC.at.slice(0,10)))}, follow up again ${esc(fmtDate(e.reminder.nextAt))}</div>`:''}</div>
-      <div class="gbtns"><button class="btn pri" data-gact="rebooked" data-gid="${esc(e.id)}">Rebooked</button><button class="btn" data-gact="contacted" data-gid="${esc(e.id)}">Contacted</button><button class="btn" data-gact="not_interested" data-gid="${esc(e.id)}" style="border-color:transparent;color:var(--muted)">Not interested</button></div></div>`;}).join('')}</div>`;
+      <div class="contact">${esc(e.contactName||'')} ${e.email?`<a href="mailto:${esc(e.email)}">${esc(e.email)}</a>`:''} ${e.phone?`<a href="tel:${esc(e.phone.replace(/[^\d+]/g,''))}">${esc(e.phone)}</a>`:''}</div>
+      ${lastC?`<div class="done"><i class="i i-check"></i> Contacted ${esc(fmtDate(lastC.at.slice(0,10)))}, follow up again ${esc(fmtDate(e.reminder.nextAt))}</div>`:''}</div>
+      <div class="gbtns"><button class="btn soft" data-gact="rebooked" data-gid="${esc(e.id)}">Rebooked</button><button class="btn" data-gact="contacted" data-gid="${esc(e.id)}">Contacted</button><button class="btn" data-gact="not_interested" data-gid="${esc(e.id)}">Not interested</button></div></div>`;}).join('')}</div>`;
 }
 function wireGroupNotice(){
   document.querySelectorAll('[data-gact]').forEach(b=>b.onclick=async()=>{
@@ -868,30 +934,29 @@ function openGroupForm(e){
   document.getElementById('gMsg').textContent=''; f.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function renderGroup(){
-  document.getElementById('pageTitle').textContent='Group Training';
+  document.getElementById('pageTitle').textContent='Group Training'; document.getElementById('gAdd').hidden=false;
   ['search','export'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; }); // student search/CSV do not apply here
   const list=GROUPS.slice().sort((a,b)=>b.date.localeCompare(a.date));
   const open=GROUPS.filter(e=>e.reminder&&e.reminder.state==='open').length;
-  const field=(k,l,type='text',span=1)=>`<label style="grid-column:span ${span}">${l}<input id="g_${k}" type="${type}"${type==='number'?' min="0" max="999"':''}></label>`;
+  const field=(k,l,type='text',span=1)=>`<label${span===2?' class="w2"':''}>${l}<input id="g_${k}" type="${type}"${type==='number'?' min="0" max="999"':''}></label>`;
   document.getElementById('content').innerHTML=(GROUP_ERR?`<div class="warn">Could not load group trainings: ${esc(GROUP_ERR)}</div>`:'')+(GROUP_SYNC&&GROUP_SYNC.error?`<div class="warn">Could not read the calendar just now (${esc(GROUP_SYNC.error)}). Showing the last saved list.</div>`:'')+groupNotice()+
    `<div class="scoreboard">
       <div class="stat purple"><div class="l">Group trainings logged</div><div class="v">${GROUPS.length}</div><div class="d">on-site and group classes</div></div>
       <div class="stat"><div class="l">Renewal reminders open</div><div class="v">${open}</div><div class="d">each due 23 months after the training</div></div>
-      <div class="stat good"><div class="l">Due now</div><div class="v">${groupDue().length}</div><div class="d">shown on Today and emailed once</div></div>
+      <div class="stat${groupDue().length?' act':''}"><div class="l">Due now</div><div class="v">${groupDue().length}</div><div class="d">shown on Today and emailed once</div></div>
       <div class="stat"><div class="l">Students trained</div><div class="v">${GROUPS.reduce((s,e)=>s+(e.students||0),0)}</div><div class="d">across all group trainings</div></div>
     </div>
-    <div class="tablewrap" style="padding:12px 16px;margin-bottom:12px;font-size:13.5px;line-height:1.5"><b>How to add one:</b> click <b>+ Add group training</b> here or on the Schedule tab. Or put the class on the Google Calendar with <b>On-site</b>, <b>Onsite</b> or <b>Group training</b> in the title (like <i>On-site training - Sunrise Dental</i>, with the contact's name, email, phone and number of students in the description): it shows up here on its own. Either way the renewal reminder is set 23 months later.</div>
-    <div style="margin-bottom:12px"><button class="btn pri" id="gAdd">+ Add group training</button></div>
+    <div class="card howto"><b>How to add one:</b> click <b>+ Add group training</b> here or on the Schedule tab. Or put the class on the Google Calendar with <b>On-site</b>, <b>Onsite</b> or <b>Group training</b> in the title (like <i>On-site training - Sunrise Dental</i>, with the contact's name, email, phone and number of students in the description): it shows up here on its own. Either way the renewal reminder is set 23 months later.</div>
     <div class="gform" id="gform"><b id="gformTitle">Add group training</b>
-      <div class="grid" style="margin-top:10px">${field('date','Training date','date')}${field('time','Start time','time')}${field('org','Organization','text',2)}${field('students','Students','number')}
+      <div class="grid">${field('date','Training date','date')}${field('time','Start time','time')}${field('org','Organization','text',2)}${field('students','Students','number')}
       ${field('contactName','Contact name')}${field('email','Contact email','email')}${field('phone','Contact phone','tel')}${field('location','City or location')}
-      ${field('course','Course (BLS, First Aid...)','text',2)}<label style="grid-column:span 2">Notes<textarea id="g_notes" rows="2"></textarea></label></div>
-      <div class="btns" style="margin-top:10px;display:flex;gap:8px"><button class="btn pri" id="gSave">Save</button><button class="btn" id="gCancel">Cancel</button><span id="gMsg" style="font-weight:700;align-self:center"></span></div></div>
-    <div class="tablewrap"><table><thead><tr><th>Training date</th><th>Organization</th><th>Contact</th><th>Course</th><th>Students</th><th>Renewal reminder</th><th></th></tr></thead><tbody>
+      ${field('course','Course (BLS, First Aid...)','text',2)}<label class="w2">Notes<textarea id="g_notes" rows="2"></textarea></label></div>
+      <div class="btns"><span id="gMsg"></span><button class="btn" id="gCancel">Cancel</button><button class="btn pri" id="gSave">Save</button></div></div>
+    <div class="tablewrap"><table class="stack" id="tGroups"><thead><tr><th>Training date</th><th>Organization</th><th>Contact</th><th>Course</th><th>Students</th><th>Renewal reminder</th><th></th></tr></thead><tbody>
     ${list.length?list.map(e=>{const r=e.reminder||{}; const st=r.state==='closed'?((r.log||[]).slice(-1)[0]||{}).action:'open';
-      const label=st==='rebooked'?'Rebooked':st==='not_interested'?'Not interested':r.nextAt<=TODAY?`<b style="color:#B45309">Due now</b>`:`${esc(fmtDate(r.nextAt))}`;
-      return `<tr><td>${esc(fmtDate(e.date))}${e.time?`<div class="sub">${esc(e.time)}</div>`:''}</td><td><b>${esc(e.org)}</b>${e.notes?`<div class="sub" style="white-space:normal;max-width:260px">${esc(e.notes)}</div>`:''}</td><td>${esc(e.contactName||'')}${e.email?`<br><a href="mailto:${esc(e.email)}" style="color:var(--purple);text-decoration:none">${esc(e.email)}</a>`:''}${e.phone?`<br>${esc(e.phone)}`:''}</td><td>${esc(e.course||'')}</td><td>${e.students||''}</td><td>${label}</td>
-        <td>${e.source==='calendar'?`<a class="btn" href="${esc(e.calLink||'#')}" target="_blank" rel="noopener" title="Change or delete it on the calendar">📅 On calendar</a>`:`<button class="btn" data-gedit="${esc(e.id)}">Edit</button> <button class="btn" data-gdel="${esc(e.id)}">Delete</button>`}</td></tr>`;}).join(''):'<tr><td colspan="7" class="empty">No group trainings yet. Click + Add group training.</td></tr>'}
+      const label=st==='rebooked'?'Rebooked':st==='not_interested'?'Not interested':r.nextAt<=TODAY?`<span class="duenow">Due now</span>`:`${esc(fmtDate(r.nextAt))}`;
+      return `<tr><td>${esc(fmtDate(e.date))}${e.time?`<div class="sub">${esc(e.time)}</div>`:''}</td><td><b>${esc(e.org)}</b>${e.notes?`<div class="sub">${esc(e.notes)}</div>`:''}</td><td>${esc(e.contactName||'')}${e.email?`<br><a href="mailto:${esc(e.email)}">${esc(e.email)}</a>`:''}${e.phone?`<br>${esc(e.phone)}`:''}</td><td>${esc(e.course||'')}</td><td>${e.students||''}</td><td>${label}</td>
+        <td><div class="rowbtns">${e.source==='calendar'?`<a class="btn sm" href="${esc(e.calLink||'#')}" target="_blank" rel="noopener" title="Change or delete it on the calendar"><i class="i i-cal"></i>On calendar</a>`:`<button class="btn sm" data-gedit="${esc(e.id)}">Edit</button><button class="btn sm del" data-gdel="${esc(e.id)}">Delete</button>`}</div></td></tr>`;}).join(''):'<tr><td colspan="7" class="empty">No group trainings yet. Click + Add group training.</td></tr>'}
     </tbody></table></div>`;
   document.getElementById('gAdd').onclick=()=>openGroupForm(null);
   document.getElementById('gCancel').onclick=()=>document.getElementById('gform').classList.remove('open');
@@ -935,7 +1000,7 @@ async function bookingStatus(c,x,action,btn){
     if(!r.ok){ box.innerHTML=`<div class="remind no"><b>Not changed.</b> ${esc(r.reason||r.error||'Failed')}</div>`; btn.disabled=false; return; }
     const n8=r.side&&r.side.n8n;
     box.innerHTML=`<div class="remind ok"><b>${action==='paid'?'Marked paid and confirmed.':'Marked cancelled.'}</b> ${esc(d.classLabel)}.${n8&&n8!=='ok'?` <br>Calendar/GoHighLevel step: ${esc(n8)} (tell Claude).`:''} Refresh to see it in the list.</div>`;
-    btn.textContent=action==='paid'?'✓ Paid':'✓ Cancelled';
+    btn.textContent=action==='paid'?'Paid':'Cancelled';
   }catch(e){ box.innerHTML=`<div class="remind no"><b>Not changed.</b> ${esc(e.message)}</div>`; btn.disabled=false; }
 }
 let qt; document.getElementById('search').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value;page=0;if(ALL.length)render();},150);});

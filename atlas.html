@@ -5,124 +5,105 @@
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CPR Syndicate — Atlas</title>
+<title>CPR Syndicate: Atlas</title>
+<link rel="stylesheet" href="ui.css?v=1">
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;}
-  :root{--purple:#6D3BF5;--purple-2:#7C3AED;--purple-dim:#EEEAFE;--purple-dim-2:#F4F1FF;
-    --bg:#F5F5FA;--card:#FFF;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;--green:#16A34A;--green-bg:#F0FDF4;--amber:#D97706;--blue:#2563EB;--red:#EF4444;--red-bg:#FEF2F2;}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);}
-  .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:30;}
-  body.embed .brand{display:none;}
-  .brand{display:flex;align-items:center;gap:10px;}
-  .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--purple-2),var(--purple));border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:700;}
-  .brand h1{font-size:16px;font-weight:800;letter-spacing:-.02em;}
-  .right{display:flex;align-items:center;gap:10px;}
-  .btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 11px;font:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;}
-  .btn:hover{border-color:var(--purple);color:var(--purple);}
-  .btn.primary{background:var(--purple);color:#fff;border-color:var(--purple);}
-  .btn.primary:hover{color:#fff;background:var(--purple-2);}
-  .btn:disabled{opacity:.5;cursor:default;}
-  .btn.on{background:var(--purple-dim);color:var(--purple);border-color:transparent;}
+  /* Atlas: monthly proof-of-listing screenshots per location and course. Colors, buttons, fields: ui.css. */
+  .btn.on{border-color:var(--purple);background:var(--purple-dim);color:var(--purple)}
 
-  .switcher{display:flex;align-items:center;gap:8px;}
-  .mbtn{width:30px;height:30px;border:1px solid var(--border);background:#fff;border-radius:8px;cursor:pointer;font-size:13px;color:var(--ink);display:flex;align-items:center;justify-content:center;}
-  .mbtn:disabled{opacity:.35;cursor:default;}
-  .mbtn:not(:disabled):hover{border-color:var(--purple);color:var(--purple);}
-  .mlabel{font-size:14px;font-weight:800;min-width:150px;text-align:center;letter-spacing:-.01em;}
+  .intro{margin-bottom:var(--gap);padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);line-height:1.55;color:var(--muted)}
+  .intro b{color:var(--ink)}
+  .errbox{display:none;margin-bottom:var(--gap);padding:12px 16px;border-radius:12px;background:var(--red-bg);color:var(--red);font-weight:600}
 
-  .wrap{padding:16px 22px 60px;}
-  .intro{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:14px;font-size:13.5px;line-height:1.6;color:var(--muted);}
-  .intro b{color:var(--ink);}
-  .empty,.loading{padding:40px;text-align:center;color:var(--muted);font-weight:600;}
-  .errbox{padding:16px 20px;background:#FEF2F2;border:1px solid #FECACA;color:var(--red);border-radius:12px;font-size:13px;font-weight:600;margin-bottom:14px;display:none;}
+  /* board: one card per metro, one row per location, one box per course */
+  .metro-card{margin-bottom:var(--gap);background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+  .metro-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);background:#FAFAFD}
+  .metro-name{font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .cov-chip{padding:3px 10px;border-radius:999px;background:var(--amber-bg);color:var(--amber);font-size:var(--fs-sm);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cov-chip.full{background:var(--green-bg);color:var(--green)}
+  .loc-row{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px 16px;align-items:start;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .loc-row:last-child{border-bottom:0}
+  .loc-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:48px}
+  .loc-name{font-weight:600}
+  .badge{padding:2px 9px;border-radius:999px;font-size:var(--fs-xs);font-weight:600;line-height:1.4}
+  .badge.street{background:#EFEFF5;color:var(--muted)} .badge.virtual{background:var(--purple-dim);color:var(--purple)}
+  .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:8px}
+  .cell{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px 6px 12px;border:1px solid var(--border);border-radius:12px;background:#fff}
+  .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--red)} .cell.ok .dot{background:#16A34A}
+  .cell .cname{min-width:0;font-weight:600;overflow-wrap:anywhere}
+  .cell .ccount{margin-right:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+  .nocourse{color:var(--muted)}
 
-  /* board */
-  .metro-card{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:14px;overflow:hidden;}
-  .metro-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--purple-dim-2);}
-  .metro-name{font-size:14px;font-weight:800;letter-spacing:-.01em;}
-  .cov-chip{font-size:11px;font-weight:800;padding:3px 10px;border-radius:100px;background:var(--purple-dim);color:var(--purple);}
-  .cov-chip.full{background:var(--green-bg);color:var(--green);}
-  .loc-row{padding:12px 16px;border-bottom:1px solid var(--border);}
-  .loc-row:last-child{border-bottom:none;}
-  .loc-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
-  .loc-name{font-size:13px;font-weight:700;}
-  .badge{font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:2px 8px;border-radius:100px;text-transform:uppercase;}
-  .badge.street{background:#EEF0F4;color:#5B6472;}
-  .badge.virtual{background:var(--purple-dim);color:var(--purple);}
-  .cells{display:flex;flex-wrap:wrap;gap:8px;}
-  .cell{display:flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:10px;padding:6px 10px;background:#fff;font-size:12px;}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0;}
-  .cell.ok .dot{background:var(--green);}
-  .cell .cname{font-weight:700;}
-  .cell .ccount{color:var(--muted);font-weight:700;font-size:11px;}
-  .cell-btn{border:1px solid var(--border);background:#fff;border-radius:7px;padding:3px 8px;font:inherit;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;}
-  .cell-btn:hover{border-color:var(--purple);color:var(--purple);}
-  .nocourse{font-size:11.5px;color:var(--muted);font-weight:600;}
+  /* pop-ups */
+  .overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(27,27,46,.45)}
+  .overlay[hidden]{display:none}
+  .modal{width:100%;max-width:520px;max-height:88vh;overflow:auto;padding:24px;background:#fff;border-radius:var(--r);box-shadow:0 24px 60px -20px rgba(27,27,46,.5)}
+  .modal.wide{max-width:780px}
+  .modal h3{font-size:20px}
+  .msub{margin-top:4px;color:var(--muted)}
+  .f label{display:block;margin:16px 0 6px;font-size:var(--fs-sm);font-weight:600;color:var(--ink-2)}
+  .f input[type=text],.f input[type=file]{display:block;width:100%;min-height:var(--ctl);padding:0 12px;border:1px solid var(--ctl-line);border-radius:var(--r-ctl);background:#fff;font-size:var(--fs)}
+  .f input[type=file]{padding:5px;color:var(--muted)}
+  .f input[type=file]::file-selector-button{min-height:calc(var(--ctl) - 12px);margin-right:10px;padding:0 12px;border:1px solid var(--ctl-line);border-radius:7px;background:#FAFAFD;color:var(--ink);font-family:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+  .prog{margin-top:12px;font-weight:500} .prog:empty{margin:0}
+  .prog div{padding:3px 0;color:var(--muted);overflow-wrap:anywhere} .prog .ok{color:var(--green)} .prog .bad{color:var(--red)}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+  .modal-err{display:none;margin-top:12px;color:var(--red);font-weight:600}
+  .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:16px}
+  .gitem{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;background:#fff;overflow:hidden}
+  .gitem img{display:block;width:100%;height:120px;object-fit:cover;background:var(--purple-dim-2)}
+  .pdf-tile{display:flex;align-items:center;justify-content:center;height:120px;background:var(--purple-dim-2);color:var(--purple);font-size:36px;text-decoration:none}
+  .gmeta{flex:1;padding:10px 12px;font-size:var(--fs-sm);line-height:1.45;color:var(--muted);overflow-wrap:anywhere} .gmeta b{color:var(--ink)}
+  .gdel{min-height:36px;border:0;border-top:1px solid var(--border);background:#fff;color:var(--red);font-size:var(--fs-sm);font-weight:600;cursor:pointer} .gdel:hover{background:var(--red-bg)}
 
-  /* modals */
-  .overlay{position:fixed;inset:0;background:rgba(27,27,46,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px;}
-  .overlay[hidden]{display:none;}
-  .modal{background:#fff;border:1px solid var(--border);border-radius:16px;width:100%;max-width:520px;max-height:86vh;overflow:auto;padding:20px;}
-  .modal.wide{max-width:760px;}
-  .modal h3{font-size:15px;margin-bottom:4px;letter-spacing:-.01em;}
-  .msub{font-size:12px;color:var(--muted);margin-bottom:12px;font-weight:600;}
-  .f label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em;}
-  .f input[type=text],.f input[type=file]{width:100%;border:1px solid var(--border);border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;}
-  .prog{margin-top:12px;font-size:12px;font-weight:600;}
-  .prog div{padding:3px 0;color:var(--muted);}
-  .prog .ok{color:var(--green);}
-  .prog .bad{color:var(--red);}
-  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
-  .modal-err{color:var(--red);font-size:12px;font-weight:600;margin-top:8px;display:none;}
+  /* manage */
+  .mgr{margin-bottom:var(--gap);padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
+  .mgr-h{margin:28px 0 12px;font-size:18px;font-weight:700;letter-spacing:-.01em} .mgr-h:first-child{margin-top:0}
+  .mrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px;padding:8px 8px 8px 12px;border:1px solid var(--border);border-radius:12px;background:#fff}
+  .mrow.metro{margin-top:16px;background:var(--purple-dim-2)} .mgr-h+.mrow.metro{margin-top:0}
+  .mrow.loc,.mrow.addloc{margin-left:24px}
+  .mrow.add{border-style:dashed;border-color:var(--ctl-line);background:none}
+  .min,.msel{min-height:36px;padding:0 10px;border:1px solid var(--ctl-line);border-radius:8px;background:#fff;font-size:var(--fs)}
+  .min.name{width:220px;font-weight:600} .min.name::placeholder{font-weight:400}
+  .msel{cursor:pointer}
+  .cbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+  .cbs label{display:flex;align-items:center;gap:6px;min-height:28px;font-size:var(--fs-sm);cursor:pointer} .cbs input{width:16px;height:16px}
+  .xbtn{display:inline-flex;flex:none;align-items:center;justify-content:center;width:36px;height:36px;margin-left:auto;border:1px solid transparent;border-radius:8px;background:none;color:var(--red);cursor:pointer}
+  .xbtn:hover{border-color:var(--red-line);background:var(--red-bg)}
+  .mrow.add .btn{margin-left:auto}
+  .slug-hint{font-size:var(--fs-sm);color:var(--muted)}
+  .mgr-actions{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;margin:20px -16px -16px;padding:12px 16px;background:#fff;border-top:1px solid var(--border);border-radius:0 0 var(--r) var(--r)}
+  .err{margin-top:10px;color:var(--red);font-weight:600}
 
-  .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px;}
-  .gitem{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column;}
-  .gitem img{width:100%;height:110px;object-fit:cover;display:block;background:var(--purple-dim-2);}
-  .pdf-tile{display:flex;align-items:center;justify-content:center;height:110px;font-size:34px;text-decoration:none;background:var(--purple-dim-2);}
-  .gmeta{padding:8px 10px;font-size:11px;color:var(--muted);line-height:1.45;flex:1;}
-  .gmeta b{color:var(--ink);}
-  .gdel{border:none;border-top:1px solid var(--border);background:#fff;color:var(--red);font:inherit;font-size:11px;font-weight:700;padding:6px;cursor:pointer;}
-  .gdel:hover{background:var(--red-bg);}
-
-  /* manage panel */
-  #manage-panel .mgr{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:14px;}
-  .mgr-h{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 8px;}
-  .mgr-h:first-child{margin-top:0;}
-  .mrow{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:9px;padding:6px 8px;margin-bottom:6px;flex-wrap:wrap;background:#fff;}
-  .mrow.metro{background:var(--purple-dim-2);}
-  .mrow.loc,.mrow.addloc{margin-left:20px;}
-  .mrow.add{border-style:dashed;background:transparent;}
-  .min{border:1px solid var(--border);border-radius:7px;padding:5px 8px;font:inherit;font-size:12px;background:#fff;}
-  .min.name{width:170px;font-weight:700;}
-  .msel{border:1px solid var(--border);border-radius:7px;padding:5px 6px;font:inherit;font-size:12px;background:#fff;cursor:pointer;}
-  .cbs{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;color:var(--muted);align-items:center;}
-  .cbs label{display:flex;align-items:center;gap:4px;font-weight:600;cursor:pointer;}
-  .xbtn{border:1px solid var(--border);background:#fff;color:var(--red);border-radius:7px;width:24px;height:24px;font-size:12px;cursor:pointer;margin-left:auto;flex-shrink:0;}
-  .xbtn:hover{border-color:var(--red);background:var(--red-bg);}
-  .sm-btn{border:1px solid var(--border);background:#fff;border-radius:7px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer;}
-  .sm-btn:hover{border-color:var(--purple);color:var(--purple);}
-  .slug-hint{font-size:10.5px;color:var(--muted);font-weight:600;}
-  .mgr-actions{display:flex;gap:8px;margin-top:14px;}
-
-  .gate{max-width:340px;margin:80px auto;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;text-align:center;}
-  .gate h2{font-size:17px;margin-bottom:6px;} .gate p{font-size:12.5px;color:var(--muted);margin-bottom:16px;}
-  .gate input{width:100%;border:1px solid var(--border);border-radius:10px;padding:11px;font-size:15px;text-align:center;letter-spacing:.1em;margin-bottom:12px;}
-  .gate button{width:100%;background:var(--purple);color:#fff;border:none;border-radius:10px;padding:11px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;}
-  .err{color:var(--red);font-size:12px;font-weight:600;margin-top:8px;}
+  @media(max-width:900px){.loc-row{grid-template-columns:minmax(0,1fr);gap:8px} .loc-head{min-height:0}}
+  @media(max-width:700px){
+    .topbar .navctl{width:100%} .topbar .right{width:100%} .topbar .right .btn{flex:1}
+    .cells{grid-template-columns:minmax(0,1fr)}
+    .overlay{align-items:flex-start;padding:12px} .modal{padding:20px 16px} .modal-actions .btn{flex:1}
+    .ggrid{grid-template-columns:repeat(2,minmax(0,1fr))} .gdel{min-height:44px}
+    .mgr{padding:16px} .mrow.loc,.mrow.addloc{margin-left:0} .min.name{flex:1 1 60%;width:auto;min-width:0} .min,.msel,.xbtn{min-height:44px} .xbtn{width:44px}
+    .mrow.metro .slug-hint{order:3;width:100%} .cbs{width:100%} .cbs label{min-height:44px} .cbs input{width:20px;height:20px}
+    .mrow.loc .xbtn{order:1} .mrow.loc .msel{order:2} .mrow.loc .cbs{order:3}
+    .mrow.add .btn{flex:1 1 100%;margin-left:0}
+    .mgr-actions{margin:16px -16px -16px;padding:12px 16px} .mgr-actions .btn{flex:1}
+  }
+  /* narrow phones: a course name never breaks in the middle of the word */
+  @media(max-width:400px){.cell{gap:6px;padding:6px 6px 6px 10px} .cell .btn.sm{gap:5px;padding:0 10px}}
+  @media(max-width:370px){.cell .btn.sm .i{display:none}}
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="logo-icon" style="background:none"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><h1>Atlas</h1></div>
-  <div class="switcher">
-    <button class="mbtn" id="m-prev" title="Previous month">◀</button>
-    <span class="mlabel" id="mlabel"></span>
-    <button class="mbtn" id="m-next" title="Next month">▶</button>
+  <div class="brand"><div class="logo-icon"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><h1>Atlas</h1></div>
+  <div class="navctl">
+    <button class="btn ic" id="m-prev" title="Previous month" aria-label="Previous month"><i class="i i-left"></i></button>
+    <button class="btn ic" id="m-next" title="Next month" aria-label="Next month"><i class="i i-right"></i></button>
+    <b class="navlabel" id="mlabel"></b>
   </div>
   <div class="right">
-    <button class="btn" id="manage-toggle">⚙ Manage</button>
+    <button class="btn" id="manage-toggle"><i class="i i-manage"></i>Manage</button>
   </div>
 </header>
 <div class="wrap">
@@ -234,7 +215,7 @@ async function load(){
     render();
     if(!document.getElementById('g-overlay').hidden && gCtx) renderGallery();
   }catch(e){
-    board.innerHTML=''; err.textContent = e.message; err.style.display='block';
+    board.innerHTML='<div class="empty bad">Could not load Atlas: ' + esc(e.message) + '. Reload the page to try again.</div>';
   }
 }
 
@@ -253,12 +234,12 @@ function render(){
         return `<div class="cell ${ok?'ok':''}"><span class="dot"></span>`
           + `<span class="cname">${esc(courseName(cid))}</span>`
           + `<span class="ccount">${subs.length}</span>`
-          + (ok ? `<button class="cell-btn" data-act="view" ${ids}>View</button>` : '')
-          + `<button class="cell-btn" data-act="up" ${ids}>+ Upload</button></div>`;
+          + (ok ? `<button class="btn sm" data-act="view" ${ids}>View</button>` : '')
+          + `<button class="btn sm soft" data-act="up" ${ids}><i class="i i-plus"></i>Upload</button></div>`;
       }).join('');
       const type = loc.type==='virtual' ? 'virtual' : 'street';
       return `<div class="loc-row"><div class="loc-head"><span class="loc-name">${esc(loc.name)}</span>`
-        + `<span class="badge ${type}">${type.toUpperCase()}</span></div>`
+        + `<span class="badge ${type}">${type==='virtual'?'Virtual':'Street'}</span></div>`
         + `<div class="cells">${cells || '<span class="nocourse">No courses assigned</span>'}</div></div>`;
     }).join('');
     return `<div class="metro-card"><div class="metro-head"><span class="metro-name">${esc(m.name)}</span>`
@@ -267,7 +248,7 @@ function render(){
       + `</div>`;
   }).join('');
   document.getElementById('board').innerHTML = metros.length ? cards
-    : '<div class="empty">No metros configured yet. Open ⚙ Manage to add the first one.</div>';
+    : '<div class="empty">No metros configured yet. Open Manage to add the first one.</div>';
   document.getElementById('intro').innerHTML =
     '<b>Monthly proof-of-listing.</b> Each location and course needs at least one screenshot per month. '
     + `<b>${covered} of ${total} covered</b> for ${esc(monthLabel(cur))}.`;
@@ -347,10 +328,10 @@ async function doUpload(){
       });
       if(r.status===401){ return unauth(); }
       if(!r.ok){ const d = await r.json().catch(()=>({})); throw new Error(d.error || ('HTTP '+r.status)); }
-      line.textContent = '✓ ' + f.name + ': uploaded'; line.className='ok';
+      line.textContent = f.name + ': uploaded'; line.className='ok';
     }catch(e){
       allOk = false;
-      line.textContent = '✗ ' + f.name + ': ' + e.message; line.className='bad';
+      line.textContent = f.name + ': ' + e.message; line.className='bad';
     }
   }
   await load();
@@ -398,10 +379,10 @@ function renderGallery(){
     const isPdf = s.contentType === 'application/pdf' || /\.pdf$/i.test(s.path||'');
     const when = s.uploadedAt ? new Date(s.uploadedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '';
     const thumb = isPdf
-      ? `<a class="pdf-tile" href="${esc(s.url)}" target="_blank" rel="noopener">📄</a>`
+      ? `<a class="pdf-tile" href="${esc(s.url)}" target="_blank" rel="noopener" aria-label="Open the PDF"><i class="i i-file"></i></a>`
       : `<a href="${esc(s.url)}" target="_blank" rel="noopener"><img src="${esc(s.url)}" alt="${esc(s.uploadedBy||'screenshot')}" loading="lazy"></a>`;
     return `<div class="gitem">${thumb}`
-      + `<div class="gmeta"><b>${esc(s.uploadedBy||'—')}</b> · ${esc(when)}${s.note ? '<br>'+esc(s.note) : ''}</div>`
+      + `<div class="gmeta"><b>${esc(s.uploadedBy||'No name')}</b> · ${esc(when)}${s.note ? '<br>'+esc(s.note) : ''}</div>`
       + `<button class="gdel" data-path="${esc(s.path)}">Delete</button></div>`;
   }).join('');
 }
@@ -457,34 +438,34 @@ function renderManage(){
   const panel = document.getElementById('manage-panel');
   let html = '<div class="mgr"><div class="mgr-h">Metros & locations</div>';
   mcfg.metros.forEach((m, mi) => {
-    html += `<div class="mrow metro"><input class="min name" data-mn="${mi}" value="${esc(m.name)}">`
+    html += `<div class="mrow metro"><input class="min name" data-mn="${mi}" aria-label="Metro name" value="${esc(m.name)}">`
       + `<span class="slug-hint">${esc(m.id)}</span>`
-      + `<button class="xbtn" data-del-metro="${mi}" title="Delete metro">✕</button></div>`;
+      + `<button class="xbtn" data-del-metro="${mi}" title="Delete metro" aria-label="Delete metro"><i class="i i-trash"></i></button></div>`;
     (m.locations||[]).forEach((loc, li) => {
-      html += `<div class="mrow loc"><input class="min name" data-ln="${mi},${li}" value="${esc(loc.name)}">`
-        + `<select class="msel" data-lt="${mi},${li}"><option value="street" ${loc.type!=='virtual'?'selected':''}>street</option><option value="virtual" ${loc.type==='virtual'?'selected':''}>virtual</option></select>`
+      html += `<div class="mrow loc"><input class="min name" data-ln="${mi},${li}" aria-label="Location name" value="${esc(loc.name)}">`
+        + `<select class="msel" aria-label="Street or virtual" data-lt="${mi},${li}"><option value="street" ${loc.type!=='virtual'?'selected':''}>street</option><option value="virtual" ${loc.type==='virtual'?'selected':''}>virtual</option></select>`
         + `<span class="cbs">${courseCbsHTML(loc.courses||[], `data-lc="${mi},${li}"`)}</span>`
-        + `<button class="xbtn" data-del-loc="${mi},${li}" title="Delete location">✕</button></div>`;
+        + `<button class="xbtn" data-del-loc="${mi},${li}" title="Delete location" aria-label="Delete location"><i class="i i-trash"></i></button></div>`;
     });
-    html += `<div class="mrow addloc add"><input class="min name" placeholder="New location name" data-newloc-name="${mi}">`
-      + `<select class="msel" data-newloc-type="${mi}"><option value="street">street</option><option value="virtual">virtual</option></select>`
+    html += `<div class="mrow addloc add"><input class="min name" placeholder="New location name" aria-label="New location name" data-newloc-name="${mi}">`
+      + `<select class="msel" aria-label="Street or virtual" data-newloc-type="${mi}"><option value="street">street</option><option value="virtual">virtual</option></select>`
       + `<span class="cbs">${courseCbsHTML([], `data-newloc-c="${mi}"`)}</span>`
-      + `<button class="sm-btn" data-add-loc="${mi}">+ Add location</button></div>`;
+      + `<button class="btn sm soft" data-add-loc="${mi}"><i class="i i-plus"></i>Add location</button></div>`;
   });
-  html += `<div class="mrow add"><input class="min name" placeholder="New metro name" id="new-metro-name">`
-    + `<button class="sm-btn" id="add-metro">+ Add metro</button></div>`;
+  html += `<div class="mrow add"><input class="min name" placeholder="New metro name" aria-label="New metro name" id="new-metro-name">`
+    + `<button class="btn sm soft" id="add-metro"><i class="i i-plus"></i>Add metro</button></div>`;
 
   html += '<div class="mgr-h">Course catalog</div>';
   mcfg.courses.forEach((c, ci) => {
-    html += `<div class="mrow"><input class="min name" data-cn="${ci}" value="${esc(c.name)}">`
+    html += `<div class="mrow"><input class="min name" data-cn="${ci}" aria-label="Course name" value="${esc(c.name)}">`
       + `<span class="slug-hint">${esc(c.id)}</span>`
-      + `<button class="xbtn" data-del-course="${ci}" title="Delete course">✕</button></div>`;
+      + `<button class="xbtn" data-del-course="${ci}" title="Delete course" aria-label="Delete course"><i class="i i-trash"></i></button></div>`;
   });
-  html += `<div class="mrow add"><input class="min name" placeholder="New course name" id="new-course-name">`
-    + `<button class="sm-btn" id="add-course">+ Add course</button></div>`;
+  html += `<div class="mrow add"><input class="min name" placeholder="New course name" aria-label="New course name" id="new-course-name">`
+    + `<button class="btn sm soft" id="add-course"><i class="i i-plus"></i>Add course</button></div>`;
 
-  html += `<div class="mgr-actions"><button class="btn primary" id="mgr-save">Save changes</button>`
-    + `<button class="btn" id="mgr-cancel">Cancel</button></div></div>`;
+  html += `<div class="mgr-actions"><button class="btn" id="mgr-cancel">Cancel</button>`
+    + `<button class="btn primary" id="mgr-save">Save changes</button></div></div>`;
   panel.innerHTML = html;
 
   /* wiring — names update the working copy in place, structure changes re-render */
@@ -575,7 +556,7 @@ function unauth(){
 }
 function gate(errMsg){
   if (window.SYN_ON_VERCEL) return synSignedOut(); // signed-in address: no passcode box
-  document.getElementById('content').innerHTML=`<div class="gate"><h2>🔒 Atlas</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${errMsg?`<div class="err">${esc(errMsg)}</div>`:''}</div>`;
+  document.getElementById('content').innerHTML=`<div class="gate"><h2><i class="i i-lock"></i> Atlas</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode" autofocus><button id="go">Unlock</button>${errMsg?`<div class="err">${esc(errMsg)}</div>`:''}</div>`;
   const submit=()=>{const v=document.getElementById('pc').value.trim();if(v){sessionStorage.setItem('board_pass',v);location.reload();}};
   document.getElementById('go').onclick=submit; document.getElementById('pc').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
 }

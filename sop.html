@@ -7,67 +7,65 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>SOPs · CPR Syndicate</title>
 <meta name="robots" content="noindex" />
+<link rel="stylesheet" href="ui.css?v=1">
 <style>
   /* SOP tab (owner picked layout C 2026-12-12: card grid + category filter). CPR Syndicate SOPs only.
      Text, PDFs and screenshots live in a private bucket behind the team passcode
-     (cpr-syndicate-renewals /api/sop); this public page only shows them after the passcode. */
-  *{box-sizing:border-box;margin:0;padding:0}
-  :root{--purple:#6D3BF5;--purple-dim:#EEEAFE;--ink:#1B1B2E;--muted:#8A8A99;--border:#E6E6F0;--bg:#F5F5FA;--card:#FFF;--green:#16A34A;--green-bg:#E8F8EE;--amber:#B45309;--amber-bg:#FFF6D6;--red:#B91C1C}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
-  .topbar{display:flex;align-items:center;gap:10px;padding:14px 22px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
-  .brand{display:flex;align-items:center;gap:10px;flex:1}.logo-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#7C3AED,#6D3BF5);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
-  .brand h1{font-size:17px} body.embed .brand h1,body.embed .logo-icon{display:none}
-  .search{border:1px solid var(--border);border-radius:9px;padding:8px 11px;font:inherit;font-size:13px;width:240px}
-  .btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block}
-  .btn:hover{border-color:var(--purple);color:var(--purple)} .btn.pri{background:var(--purple);border-color:var(--purple);color:#fff} .btn.pri:hover{color:#fff;opacity:.9}
-  .btn.del{color:var(--red);border-color:#F3C4C4} .btn:disabled{opacity:.5;cursor:default}
-  .wrap{padding:18px 22px 50px;max-width:1180px}
-  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
-  .fchip{font-size:12px;font-weight:700;padding:5px 12px;border-radius:100px;border:1px solid var(--border);background:#fff;color:var(--muted);cursor:pointer}
-  .fchip.on{background:var(--purple);border-color:var(--purple);color:#fff}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-  .card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:15px;display:flex;flex-direction:column;gap:7px;min-height:170px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
-  .card:hover{border-color:var(--purple);box-shadow:0 8px 22px -14px rgba(109,59,245,.55)}
-  .card .cat{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-  .card .t{font-weight:800;font-size:15px;line-height:1.3} .card .sum{font-size:12.5px;color:#555;line-height:1.45}
-  .card .acts{margin-top:auto;display:flex;gap:6px;align-items:center} .card .meta{font-size:11.5px;color:var(--muted);margin-left:auto}
-  .card.add{border-style:dashed;align-items:center;justify-content:center;color:var(--purple);font-weight:800;font-size:14px}
-  .chip{display:inline-block;font-size:11px;font-weight:700;border-radius:100px;padding:2px 8px;margin-right:4px}
-  .staff{background:var(--green-bg);color:var(--green)} .claude{background:var(--purple-dim);color:var(--purple)} .draft{background:var(--amber-bg);color:var(--amber)}
-  .empty{color:var(--muted);padding:30px 0;text-align:center}
+     (cpr-syndicate-renewals /api/sop); this public page only shows them after the passcode.
+     Colors, buttons, chips, tags, passcode box: ui.css. */
+  .chips{margin-bottom:var(--gap)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--gap)}
+  .grid .card{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:176px;padding:16px;cursor:pointer;transition:border-color .12s,box-shadow .12s} .grid .card:hover{border-color:var(--purple);box-shadow:0 8px 22px -14px rgba(109,59,245,.55)}
+  .cat{font-size:var(--fs-sm);color:var(--muted)}
+  .grid .t{font-size:var(--fs-h3);font-weight:700;line-height:1.35;letter-spacing:-.01em;overflow-wrap:anywhere} .grid .t+div{display:flex;flex-wrap:wrap;gap:6px}
+  .grid .sum{color:var(--ink-2)}
+  .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;padding-top:8px} .acts .meta{margin-left:auto;font-size:var(--fs-sm);color:var(--muted)}
+  /* narrow cards: the date line sits above the buttons on every card, instead of wrapping on some */
+  .grid .card{container-type:inline-size} @container (max-width:320px){.acts .meta{order:-1;flex:1 1 100%;margin:0 0 4px}}
+  .grid .card.add{flex-direction:row;align-items:center;justify-content:center;border:2px dashed var(--gold-line);background:none;font-size:var(--fs-md);font-weight:600;color:var(--gold-ink)} .grid .card.add:hover{border-color:var(--gold-line);background:var(--gold-soft);box-shadow:none}
+
   /* reader */
-  .reader{background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px 26px;max-width:860px}
-  .rhead{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px} .rhead h2{flex:1;font-size:21px;line-height:1.25}
-  .rmeta{font-size:12.5px;color:var(--muted);margin-bottom:16px}
-  .md{line-height:1.6;font-size:14.5px} .md h1,.md h2,.md h3{margin:22px 0 8px;line-height:1.3} .md h1{font-size:19px} .md h2{font-size:17px} .md h3{font-size:15px}
-  .md p{margin:8px 0} .md ul,.md ol{margin:8px 0 8px 22px} .md li{margin:3px 0} .md li.task{list-style:none;margin-left:-18px}
-  .md img{max-width:100%;border:1px solid var(--border);border-radius:10px;margin:8px 0;display:block}
-  .md code{background:#F1F0F7;border-radius:5px;padding:1px 5px;font-size:12.5px} .md pre{background:#F1F0F7;border-radius:9px;padding:10px 12px;overflow:auto;margin:8px 0} .md pre code{background:none;padding:0}
-  .md hr{border:none;border-top:1px solid var(--border);margin:18px 0} .md blockquote{border-left:3px solid var(--purple-dim);padding:2px 12px;color:#444;margin:8px 0}
-  .md table{border-collapse:collapse;margin:10px 0;font-size:13px;width:100%} .md th,.md td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top} .md th{background:var(--bg)}
-  .md a{color:var(--purple)}
+  body:has(.editor) #add{border-color:var(--ctl-line);background:#fff;color:var(--ink);box-shadow:none}   /* one gold at a time: Save */
+  .reader,.editor{max-width:920px;padding:32px;background:#fff;border:1px solid var(--border);border-radius:var(--r)}
+  .rhead{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin-bottom:8px} .rhead h2{flex:1 1 320px;font-size:26px;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .rmeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--line);color:var(--muted)}
+  .rsum{max-width:72ch;margin-bottom:12px;font-size:16px;line-height:1.6;color:var(--ink-2)}
+  .md{font-size:16px;line-height:1.65;overflow-wrap:anywhere} .md p,.md ul,.md ol,.md blockquote{max-width:72ch}
+  .md h1,.md h2,.md h3{margin:28px 0 8px} .md>:first-child{margin-top:0} .md h1{font-size:22px} .md h2{font-size:20px} .md h3{font-size:17px}
+  .md p{margin:10px 0} .md ul,.md ol{margin:10px 0 10px 24px} .md li{margin:6px 0;padding-left:2px} .md li.task{margin-left:-24px;list-style:none} .md li.task .i{margin-right:4px;color:var(--purple)}
+  .md img{display:block;max-width:100%;margin:12px 0;border:1px solid var(--border);border-radius:12px}
+  .md code{padding:1px 6px;border-radius:5px;background:#F1F0F7;font-size:.88em} .md pre{margin:12px 0;padding:12px 16px;border-radius:10px;background:#F1F0F7;overflow:auto} .md pre code{padding:0;background:none}
+  .md hr{margin:24px 0;border:0;border-top:1px solid var(--border)} .md blockquote{margin:12px 0;padding:4px 16px;border-left:3px solid var(--purple);color:var(--ink-2)}
+  .md table{margin:12px 0;font-size:var(--fs)} .md th,.md td{padding:10px 12px;border:1px solid var(--border);vertical-align:top;white-space:normal}
+
   /* editor */
-  .editor{background:#fff;border:1px solid var(--border);border-radius:14px;padding:20px 22px;max-width:860px}
-  .editor h2{font-size:18px;margin-bottom:12px} .editor label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-top:10px}
-  .editor input,.editor select,.editor textarea{display:block;width:100%;margin-top:3px;font:inherit;font-size:13.5px;color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:#fff}
-  .editor textarea{min-height:320px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.5}
-  .g3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px} .hint{font-size:12px;color:var(--muted);margin-top:4px}
-  .eacts{display:flex;gap:8px;align-items:center;margin-top:16px} .msg{font-size:12.5px;font-weight:700}
-  .gate{max-width:340px;margin:70px auto;background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px;text-align:center}
-  .gate h2{font-size:17px;margin-bottom:6px} .gate p{font-size:12.5px;color:var(--muted);margin-bottom:14px}
-  .gate input{width:100%;border:1px solid var(--border);border-radius:9px;padding:10px;font:inherit;margin-bottom:10px}
-  @media(max-width:700px){.search{width:130px}.g3{grid-template-columns:1fr}}
+  .editor h2{margin-bottom:20px;font-size:22px}
+  .editor label{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--ink-2)} .editor .field,.editor input[type=file]{display:block;width:100%;margin-top:6px;font-weight:400}
+  .editor textarea{min-height:360px;font-family:ui-monospace,Menlo,monospace}
+  .editor input[type=file]{min-height:var(--ctl);padding:7px 10px;border:1px dashed var(--ctl-line);border-radius:var(--r-ctl);font-size:var(--fs-sm)}
+  .g3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:16px} .g3.two{grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0 0}
+  .hint{max-width:84ch;margin-top:8px;font-size:var(--fs-sm);line-height:1.5;color:var(--muted)}
+  .eacts{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:24px -32px -32px;padding:16px 32px;border-top:1px solid var(--border);border-radius:0 0 var(--r) var(--r);background:#fff} .eacts .sp{flex:1}
+  .msg{font-weight:600}
+  .gate .err{margin:12px 0 0;color:var(--red)}
+  @media(max-width:700px){
+    .topbar .btn{flex:1} .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))} .chips .fchip{justify-content:center;padding:0 6px} .grid{grid-template-columns:minmax(0,1fr)} .grid .card{min-height:0} .grid .card.add{min-height:72px}
+    .reader,.editor{padding:20px 16px} .rhead h2{flex-basis:100%;font-size:23px}
+    .g3,.g3.two{grid-template-columns:minmax(0,1fr)} .g3>span:empty{display:none}
+    .eacts{margin:20px -16px -20px;padding:12px 16px} .eacts .sp{display:none} .eacts .msg{order:-1;flex:1 1 100%} .eacts .msg:empty{display:none} .eacts .btn{flex:1}
+    .md table{display:block;overflow-x:auto}
+  }
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="brand/favicon-192.png" />
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="logo-icon" style="background:none"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><h1>SOPs</h1></div>
-  <input class="search" id="q" placeholder="Search SOPs">
-  <button class="btn pri" id="add">+ Add SOP</button>
+  <div class="brand"><div class="logo-icon"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><h1>SOPs</h1></div>
+  <input class="search" id="q" placeholder="Search SOPs" aria-label="Search SOPs">
+  <button class="btn pri" id="add"><i class="i i-plus"></i>Add SOP</button>
 </header>
-<div class="wrap" id="main"><div class="empty">Loading</div></div>
+<div class="wrap" id="main"><div class="loading">Loading</div></div>
 <script>
 const API = window.SYN_API + '/api/sop';
 const CAT_ORDER = ['Instructors','Students & Bookings','Scheduling','Marketing & Google','Payments & Disputes','Dashboard & Tools'];
@@ -84,26 +82,26 @@ async function api(method, body, qs){
 }
 function gate(err){
   if (window.SYN_ON_VERCEL) return synSignedOut(); // signed-in address: no passcode box
-  main().innerHTML = `<div class="gate"><h2>🔒 SOPs</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode"><button class="btn pri" id="go" style="width:100%">Unlock</button>${err?`<p style="color:var(--red);margin-top:8px">${esc(err)}</p>`:''}</div>`;
+  main().innerHTML = `<div class="gate"><h2><i class="i i-lock"></i> SOPs</h2><p>Enter the team passcode.</p><input id="pc" type="password" placeholder="passcode"><button class="btn pri" id="go">Unlock</button>${err?`<p class="err">${esc(err)}</p>`:''}</div>`;
   const go = () => { const v = document.getElementById('pc').value.trim(); if(v){ sessionStorage.setItem('board_pass', v); load(); } };
   document.getElementById('go').onclick = go; document.getElementById('pc').onkeydown = e => { if(e.key==='Enter') go(); };
 }
 async function load(){
   if (!pass()) return gate('');
-  main().innerHTML = '<div class="empty">Loading</div>';
+  main().innerHTML = '<div class="loading">Loading</div>';
   try { const d = await api('GET'); SOPS = d.sops || []; CATS = d.categories || CAT_ORDER; renderGrid(); }
-  catch(e){ if(e.message!=='Wrong passcode') main().innerHTML = `<div class="empty">Could not load SOPs: ${esc(e.message)}</div>`; }
+  catch(e){ if(e.message!=='Wrong passcode') main().innerHTML = `<div class="empty bad">Could not load SOPs: ${esc(e.message)}. Reload the page to try again.</div>`; }
 }
-const chipsFor = s => `<span class="chip ${s.audience==='claude'?'claude':'staff'}">${s.audience==='claude'?'For Claude':'For staff'}</span>${s.status==='draft'?'<span class="chip draft">Draft</span>':''}`;
+const chipsFor = s => `<span class="tag ${s.audience==='claude'?'p':'n'}">${s.audience==='claude'?'For Claude':'For staff'}</span>${s.status==='draft'?'<span class="tag a">Draft</span>':''}`;
 function renderGrid(){
   const q = Q.toLowerCase();
   const list = SOPS.filter(s => (FILTER==='all' || s.category===FILTER) && (!q || (s.title+' '+s.summary+' '+s.category).toLowerCase().includes(q)))
     .sort((a,b) => CATS.indexOf(a.category)-CATS.indexOf(b.category) || a.title.localeCompare(b.title));
   const count = c => SOPS.filter(s => s.category===c).length;
-  main().innerHTML = `<div class="chips"><span class="fchip ${FILTER==='all'?'on':''}" data-f="all">All ${SOPS.length}</span>${CATS.map(c => `<span class="fchip ${FILTER===c?'on':''}" data-f="${esc(c)}">${esc(c)}${count(c)?' '+count(c):''}</span>`).join('')}</div>
+  main().innerHTML = `<div class="chips"><button class="fchip ${FILTER==='all'?'on':''}" data-f="all">All ${SOPS.length}</button>${CATS.map(c => `<button class="fchip ${FILTER===c?'on':''}" data-f="${esc(c)}">${esc(c)}${count(c)?' '+count(c):''}</button>`).join('')}</div>
     <div class="grid">${list.map(s => `<div class="card" data-open="${esc(s.id)}"><div class="cat">${esc(s.category)}</div><div class="t">${esc(s.title)}</div><div>${chipsFor(s)}</div>${s.summary?`<div class="sum">${esc(s.summary)}</div>`:''}
-      <div class="acts"><span class="btn" data-open="${esc(s.id)}">Open</span>${s.pdf?`<span class="btn" data-pdf="${esc(s.id)}">PDF</span>`:''}<span class="meta">${s.images&&s.images.length?s.images.length+' screenshots · ':''}${esc(fmtDate(s.updatedAt))}</span></div></div>`).join('')}
-      <div class="card add" id="addCard">+ Add SOP</div></div>
+      <div class="acts"><button class="btn sm" data-open="${esc(s.id)}">Open</button>${s.pdf?`<button class="btn sm" data-pdf="${esc(s.id)}">PDF</button>`:''}<span class="meta">${s.images&&s.images.length?s.images.length+' screenshots · ':''}${esc(fmtDate(s.updatedAt))}</span></div></div>`).join('')}
+      <button class="card add" id="addCard"><i class="i i-plus"></i>Add SOP</button></div>
     ${!list.length?`<div class="empty">${FILTER==='all'&&!q?'No SOPs yet.':'No SOPs here yet.'}</div>`:''}`;
   main().querySelectorAll('[data-f]').forEach(c => c.onclick = () => { FILTER = c.dataset.f; renderGrid(); });
   main().querySelectorAll('[data-pdf]').forEach(b => b.onclick = e => { e.stopPropagation(); openPdf(b.dataset.pdf, b); });
@@ -117,18 +115,18 @@ async function openPdf(id, btn){
   if(btn) btn.textContent = 'PDF';
 }
 async function openSop(id){
-  main().innerHTML = '<div class="empty">Loading</div>';
+  main().innerHTML = '<div class="loading">Loading</div>';
   try {
     const d = await api('GET', null, '?id='+encodeURIComponent(id)); const s = d.sop;
-    main().innerHTML = `<div style="margin-bottom:12px"><button class="btn" id="back">‹ All SOPs</button></div>
+    main().innerHTML = `<div class="backrow"><button class="btn back" id="back">Back to all SOPs</button></div>
       <div class="reader"><div class="rhead"><h2>${esc(s.title)}</h2>${d.files.pdf?`<a class="btn" href="${esc(d.files.pdf)}" target="_blank" rel="noopener">PDF</a>`:''}<button class="btn" id="editBtn">Edit</button></div>
-      <div class="rmeta">${esc(s.category)} · ${chipsFor(s)} Updated ${esc(fmtDate(s.updatedAt))}${s.updatedBy?' by '+esc(s.updatedBy):''}</div>
-      ${s.summary?`<p style="font-size:14px;color:#444;margin-bottom:10px">${esc(s.summary)}</p>`:''}
+      <div class="rmeta">${esc(s.category)} ${chipsFor(s)} <span>Updated ${esc(fmtDate(s.updatedAt))}${s.updatedBy?' by '+esc(s.updatedBy):''}</span></div>
+      ${s.summary?`<p class="rsum">${esc(s.summary)}</p>`:''}
       <div class="md">${md(s.body, d.files.images)}</div></div>`;
     document.getElementById('back').onclick = renderGrid;
     document.getElementById('editBtn').onclick = () => edit(s);
     window.scrollTo(0,0);
-  } catch(e){ if(e.message!=='Wrong passcode') main().innerHTML = `<div class="empty">Could not open it: ${esc(e.message)}</div>`; }
+  } catch(e){ if(e.message!=='Wrong passcode') { main().innerHTML = `<div class="backrow"><button class="btn back" id="back">Back to all SOPs</button></div><div class="empty bad">Could not open it: ${esc(e.message)}</div>`; document.getElementById('back').onclick = renderGrid; }; }
 }
 // ---- small Markdown renderer: headings, lists, task boxes, tables, images, code, quotes, links ----
 function inline(t, imgs){
@@ -159,7 +157,7 @@ function md(src, imgs){
       while (i < lines.length && (/^\s*([-*]|\d+\.)\s+/.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && items.length))) {
         const x = lines[i++]; if (/^\s*([-*]|\d+\.)\s+/.test(x)) items.push(x.replace(/^\s*([-*]|\d+\.)\s+/, '')); else items[items.length-1] += ' ' + x.trim();
       }
-      out += `<${ordered?'ol':'ul'}>` + items.map(it => { const t = it.match(/^\[( |x)\]\s+(.*)$/i); return t ? `<li class="task">${t[1].trim()?'☑':'☐'} ${inline(t[2], imgs)}</li>` : `<li>${inline(it, imgs)}</li>`; }).join('') + `</${ordered?'ol':'ul'}>`; continue;
+      out += `<${ordered?'ol':'ul'}>` + items.map(it => { const t = it.match(/^\[( |x)\]\s+(.*)$/i); return t ? `<li class="task"><i class="i i-${t[1].trim()?'task':'box'}" role="img" aria-label="${t[1].trim()?'done':'to do'}"></i> ${inline(t[2], imgs)}</li>` : `<li>${inline(it, imgs)}</li>`; }).join('') + `</${ordered?'ol':'ul'}>`; continue;
     }
     const p = []; while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{1,4}\s|```|>|\s*\||\s*([-*]|\d+\.)\s+|-{3,}\s*$)/.test(lines[i])) p.push(lines[i++]);
     if (!p.length) { out += `<p>${inline(lines[i++], imgs)}</p>`; continue; }
@@ -170,19 +168,19 @@ function md(src, imgs){
 // ---- add / edit ----
 function edit(s){
   const v = s || { title:'', category: FILTER!=='all'?FILTER:CATS[0], audience:'staff', status:'live', summary:'', body:'' };
-  main().innerHTML = `<div style="margin-bottom:12px"><button class="btn" id="back">‹ ${s?'Back to SOP':'All SOPs'}</button></div>
+  main().innerHTML = `<div class="backrow"><button class="btn back" id="back">${s?'Back to SOP':'Back to all SOPs'}</button></div>
     <div class="editor"><h2>${s?'Edit SOP':'Add SOP'}</h2>
-    <div class="g3"><label>Title<input id="e_title" value="${esc(v.title)}" maxlength="140" placeholder="e.g., Mark a booking paid or cancelled"></label>
-      <label>Category<select id="e_cat">${CATS.map(c=>`<option${c===v.category?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
-      <label>For<select id="e_aud"><option value="staff"${v.audience!=='claude'?' selected':''}>Staff</option><option value="claude"${v.audience==='claude'?' selected':''}>Claude</option></select></label></div>
-    <div class="g3"><label>One-line summary<input id="e_sum" value="${esc(v.summary)}" maxlength="200" placeholder="What it is for, in one sentence"></label>
-      <label>Status<select id="e_status"><option value="live"${v.status!=='draft'?' selected':''}>Live</option><option value="draft"${v.status==='draft'?' selected':''}>Draft</option></select></label><span></span></div>
-    <label>Steps<textarea id="e_body" placeholder="## Part 1: ...&#10;1. First step&#10;2. Next step&#10;&#10;![Screenshot](img/01-step.jpg)">${esc(v.body)}</textarea></label>
+    <div class="g3"><label>Title<input class="field" id="e_title" value="${esc(v.title)}" maxlength="140" placeholder="e.g., Mark a booking paid or cancelled"></label>
+      <label>Category<select class="field" id="e_cat">${CATS.map(c=>`<option${c===v.category?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
+      <label>For<select class="field" id="e_aud"><option value="staff"${v.audience!=='claude'?' selected':''}>Staff</option><option value="claude"${v.audience==='claude'?' selected':''}>Claude</option></select></label></div>
+    <div class="g3"><label>One-line summary<input class="field" id="e_sum" value="${esc(v.summary)}" maxlength="200" placeholder="What it is for, in one sentence"></label>
+      <label>Status<select class="field" id="e_status"><option value="live"${v.status!=='draft'?' selected':''}>Live</option><option value="draft"${v.status==='draft'?' selected':''}>Draft</option></select></label><span></span></div>
+    <label>Steps<textarea class="field" id="e_body" placeholder="## Part 1: ...&#10;1. First step&#10;2. Next step&#10;&#10;![Screenshot](img/01-step.jpg)">${esc(v.body)}</textarea></label>
     <div class="hint">Write the steps in order, one action per step. Headings: ## Part 1. Lists: 1. or -. Checkboxes: - [ ]. Show a screenshot with ![caption](img/file-name.jpg) after uploading it below.</div>
-    <div class="g3" style="grid-template-columns:1fr 1fr"><label>Printable PDF (optional)<input id="e_pdf" type="file" accept="application/pdf"></label>
+    <div class="g3 two"><label>Printable PDF (optional)<input id="e_pdf" type="file" accept="application/pdf"></label>
       <label>Screenshots (optional, several at once)<input id="e_imgs" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple></label></div>
     ${s&&s.images&&s.images.length?`<div class="hint">Already uploaded: ${s.images.map(esc).join(', ')}</div>`:''}
-    <div class="eacts">${s?'<button class="btn del" id="e_del">Delete</button>':''}<span style="flex:1"></span><span class="msg" id="e_msg"></span><button class="btn" id="e_cancel">Cancel</button><button class="btn pri" id="e_save">Save</button></div></div>`;
+    <div class="eacts">${s?'<button class="btn del" id="e_del">Delete</button>':''}<span class="sp"></span><span class="msg" id="e_msg"></span><button class="btn" id="e_cancel">Cancel</button><button class="btn pri" id="e_save">Save</button></div></div>`;
   const back = () => s ? openSop(s.id) : renderGrid();
   document.getElementById('back').onclick = back; document.getElementById('e_cancel').onclick = back;
   const msg = document.getElementById('e_msg');

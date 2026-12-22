@@ -7,49 +7,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Sign in · CPR Syndicate</title>
+<link rel="stylesheet" href="ui.css?v=1">
 <style>
   /* Team dashboard sign-in. Owner 2026-12-13 picked passwords (mockup option A): email + password,
      stay signed in on that device for 90 days. The invite link sets the password the first time;
-     "Forgot password?" emails a link to set a new one. */
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:#F5F5FA;color:#1B1B2E}
-  .box{max-width:380px;margin:70px auto;padding:0 16px}
-  .card{background:#fff;border:1px solid #E6E6F0;border-radius:14px;padding:26px;text-align:center}
-  .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#7C3AED,#6D3BF5);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;margin:0 auto 10px}
-  h1{font-size:21px} .sub{font-size:13px;color:#8A8A99;margin-top:2px}
-  p{font-size:14px;line-height:1.5;margin:18px 0 12px;color:#44445A}
-  input{width:100%;border:1px solid #E6E6F0;border-radius:9px;padding:12px;font:inherit;font-size:15px;margin-bottom:10px}
-  button{width:100%;border:0;background:#6D3BF5;color:#fff;font-weight:700;font-size:16px;border-radius:9px;padding:13px;cursor:pointer}
-  button:disabled{opacity:.6} .msg{font-size:13.5px;margin-top:12px;line-height:1.5} .err{color:#B91C1C}
-  .link{display:inline-block;background:none;border:0;width:auto;padding:0;font:inherit;font-size:13.5px;color:#6D3BF5;font-weight:700;margin-top:14px;cursor:pointer;text-decoration:none}
-  .foot{font-size:12px;color:#8A8A99;text-align:center;margin-top:14px;line-height:1.5}
-  .hide{display:none}
+     "Forgot password?" emails a link to set a new one. Colors, buttons, fields: ui.css. */
+  .box{max-width:432px;margin:0 auto;padding:clamp(24px,9vh,88px) 16px 32px}
+  .card{padding:32px;text-align:center}
+  .logo{width:64px;height:64px;margin:0 auto 12px} .logo img{display:block;width:100%;height:100%;object-fit:contain}
+  h1{font-size:24px;letter-spacing:-.02em} .card .sub{margin-top:2px;font-size:var(--fs)}
+  p{margin:20px 0 16px;font-size:var(--fs-md);line-height:1.5;color:var(--ink-2)}
+  .field{display:block;width:100%;min-height:48px;margin-bottom:12px;font-size:16px}
+  .card .btn{width:100%;min-height:48px;margin-top:4px;font-size:16px}
+  .msg{margin-top:12px;line-height:1.5} .msg:empty{display:none} .err{color:var(--red);font-weight:500}
+  .card .link::after{content:none} .card .link{min-height:44px;margin-top:12px;font-size:var(--fs)}
+  .foot{margin-top:16px;font-size:var(--fs-sm);line-height:1.5;color:var(--muted);text-align:center}
+  .hide{display:none!important}
   /* Switch-over notice (owner picked mockup B, 2026-12-13) */
-  .notice{background:#FFF6D6;border:1px solid #F5D97A;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:#5C4400;margin-bottom:12px;text-align:left}
-  .notice b{color:#3D2E00}
+  .notice{display:flex;gap:12px;margin-bottom:16px;padding:14px 16px;border-radius:var(--r);background:var(--amber-bg);line-height:1.5;color:#5C3A05} .notice .i{margin-top:1px;width:20px;height:20px;color:var(--amber)} .notice b{color:#3D2700}
+  @media(max-width:700px){.card{padding:24px 20px}}
 </style>
 </head>
 <body>
 <div class="box">
-<div class="notice">⚠️ <b>The dashboard now needs your own login.</b><br>Find the email "You're invited to the CPR Syndicate team dashboard" and tap <b>Set up my login</b>. No invite? Ask Justin.</div>
+<div class="notice"><i class="i i-warn"></i><div><b>The dashboard now needs your own login.</b><br>Find the email "You're invited to the CPR Syndicate team dashboard" and tap <b>Set up my login</b>. No invite? Ask Justin.</div></div>
+<div class="backrow hide" id="backrow"><button class="btn back" id="toSignin" type="button">Back to sign in</button></div>
 <div class="card">
-  <div class="logo" style="background:none"><img src="brand/logo-shield.png" alt="CPR Syndicate" style="width:100%;height:100%;object-fit:contain;display:block"></div><h1>CPR Syndicate</h1><div class="sub">Team dashboard</div>
+  <div class="logo"><img src="brand/logo-shield.png" alt="CPR Syndicate"></div><h1>CPR Syndicate</h1><div class="sub">Team dashboard</div>
 
   <form id="signin" autocomplete="on">
     <p>Sign in with your work email and password.</p>
-    <input id="email" name="username" type="email" autocomplete="username" placeholder="you@example.com">
-    <input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Password">
-    <button id="go" type="submit">Sign in</button>
+    <input class="field" id="email" name="username" aria-label="Work email" type="email" autocomplete="username" placeholder="you@example.com">
+    <input class="field" id="pw" name="password" aria-label="Password" type="password" autocomplete="current-password" placeholder="Password">
+    <button class="btn pri" id="go" type="submit">Sign in</button>
     <div class="msg" id="msg"></div>
     <button class="link" id="toForgot" type="button">Forgot password? Email me a link</button>
   </form>
 
   <form id="forgot" class="hide">
     <p>Enter your work email. We'll email you a link to set a new password.</p>
-    <input id="femail" type="email" autocomplete="email" placeholder="you@example.com">
-    <button id="fgo" type="submit">Email me a link</button>
+    <input class="field" id="femail" aria-label="Work email" type="email" autocomplete="email" placeholder="you@example.com">
+    <button class="btn pri" id="fgo" type="submit">Email me a link</button>
     <div class="msg" id="fmsg"></div>
-    <button class="link" id="toSignin" type="button">Back to sign in</button>
   </form>
 </div>
 <div class="foot">You stay signed in on this device for 90 days.</div></div>
@@ -90,8 +89,8 @@ $('forgot').onsubmit = async ev => {
   } catch (e) { $('fgo').disabled = false; say(msg, 'Could not send just now. Try again in a minute.', true); }
 };
 
-$('toForgot').onclick = () => { $('femail').value = $('email').value.trim(); $('signin').classList.add('hide'); $('forgot').classList.remove('hide'); $('femail').focus(); };
-$('toSignin').onclick = () => { $('forgot').classList.add('hide'); $('signin').classList.remove('hide'); $('email').focus(); };
+$('toForgot').onclick = () => { $('femail').value = $('email').value.trim(); $('signin').classList.add('hide'); $('forgot').classList.remove('hide'); $('backrow').classList.remove('hide'); $('femail').focus(); };
+$('toSignin').onclick = () => { $('forgot').classList.add('hide'); $('backrow').classList.add('hide'); $('signin').classList.remove('hide'); $('email').focus(); };
 
 // already signed in? straight to the dashboard
 fetch('/api/auth?a=me', { headers:{ authorization:'Bearer session' } }).then(r => { if (r.ok) location.replace(nextUrl()); }).catch(()=>{});

@@ -11,92 +11,65 @@
      Layout C from docs/mockups/syndicate-outreach-tab.html (one status line + one table), plus
      percentages and 7 days / 30 days / month / year / all-time filters. Data: /api/outreach
      (cpr-syndicate-renewals), read only from the outreach database. -->
+<link rel="stylesheet" href="ui.css?v=1">
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;}
-  :root{--purple:#6D3BF5;--purple-2:#7C3AED;--dim:#EEEAFE;--dim2:#F6F3FF;--ink:#1B1B2E;--soft:#55556A;--muted:#8A8A99;--border:#E6E6F0;--line:#F1F1F6;--bg:#F5F5FA;
-    --green:#16A34A;--green-bg:#ECFDF3;--red:#DC2626;--red-bg:#FEF2F2;--amber:#B45309;--amber-bg:#FFFBEB;}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased;}
-  button,select{font:inherit;color:inherit;}
-  button,select{cursor:pointer;}
-  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:30;}
-  .left{display:flex;align-items:center;gap:14px;min-width:0;}
-  .brand{display:flex;align-items:center;gap:10px;}
-  .logo-icon{width:32px;height:32px;border-radius:9px;}
-  .brand h1{font-size:16px;font-weight:800;letter-spacing:-.02em;}
-  body.embed .brand{display:none;}
-  .sum{font-size:12.5px;color:var(--soft);}
-  .right{display:flex;align-items:center;gap:8px;}
-  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 11px;font-weight:700;font-size:12px;color:var(--ink);white-space:nowrap;text-decoration:none;}
-  .btn:hover{border-color:var(--purple);color:var(--purple);}
-  .wrap{padding:16px 22px 60px;max-width:1240px;}
-  .card{background:#fff;border:1px solid var(--border);border-radius:14px;}
-  .loading{color:var(--muted);padding:30px 4px;}
-  .err{color:var(--red);padding:20px 4px;font-weight:600;}
+  /* Cold Email: is it running, the numbers for the picked dates, then day by day, by category, and who replied.
+     Colors, buttons, chips, tiles, tables: ui.css. */
+  .left{display:flex;flex:1 1 320px;align-items:center;gap:16px;min-width:0} .sum{color:var(--ink-2)}
 
-  /* status line */
-  .okline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;font-weight:700;}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(22,163,74,.15);flex:none;display:inline-block;}
-  .dot.late{background:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.18);}
-  .dot.error{background:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.15);}
-  .okline .nx{color:var(--soft);font-weight:600;margin-left:auto;font-size:12px;}
-  .jobs{display:flex;flex-wrap:wrap;gap:6px 16px;padding:0 14px 12px;font-size:11.5px;color:var(--soft);}
-  .jobs span b{color:var(--ink);font-weight:700;}
-  .jobs span.late b,.jobs span.error b{color:var(--red);}
-  .jobs .dot{width:6px;height:6px;box-shadow:none;margin-right:5px;vertical-align:1px;}
-  .warn{background:var(--amber-bg);border:1px solid #FDE68A;color:#78350F;border-radius:12px;padding:9px 14px;font-size:12.5px;line-height:1.5;margin-top:10px;}
-  .warn b{font-weight:800;}
+  /* status */
+  .okline{padding:16px 16px 0;font-size:var(--fs-md);font-weight:600} .okline .dot{margin-right:9px}
+  .okline .nx{float:right;margin-left:16px;font-size:var(--fs);font-weight:400;color:var(--muted)}
+  .dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:#16A34A} .dot.late{background:#E08A0B} .dot.error{background:#DC2626}
+  .jobs{display:flex;flex-wrap:wrap;gap:6px 20px;padding:10px 16px 16px;font-size:var(--fs-sm);color:var(--muted)}
+  .jobs span b{margin-right:2px;font-weight:600;color:var(--ink)} .jobs span.late b{color:var(--amber)} .jobs span.error b{color:var(--red)}
+  .jobs .dot{width:8px;height:8px;margin-right:7px}
+  .warn{margin:var(--gap) 0 0} .warn b{font-weight:700}
 
   /* filters */
-  .filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:14px 0 10px;}
-  .chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:12px;color:var(--soft);}
-  .chip:hover{border-color:var(--purple);color:var(--purple);}
-  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff;}
-  select.chip{appearance:none;-webkit-appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238A8A99' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;}
-  select.chip.on{background-color:var(--ink);background-repeat:no-repeat;background-position:right 10px center;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");}
-  select.chip option,select.chip optgroup{color:var(--ink);background:#fff;}
-  .filters .sep{width:1px;height:22px;background:var(--border);margin:0 4px;}
-  .custom{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--soft);font-weight:600;}
-  .custom input{border:1px solid var(--border);border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;color:var(--ink);background:#fff;}
-  .filters .range{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;}
+  .filters{margin:var(--gap) 0}
+  select.chip{appearance:none;-webkit-appearance:none;padding-right:34px;background:#fff var(--chev) no-repeat right 12px center/16px}
+  select.chip.on{background:var(--purple) var(--chev-on) no-repeat right 12px center/16px}
+  select.chip option,select.chip optgroup{color:var(--ink);background:#fff}
+  .filters .sep{width:1px;height:24px;margin:0 4px;background:var(--border)} @media(max-width:1140px){.filters .sep{display:none} .tbl table th,.tbl table td{padding-left:8px;padding-right:8px} .tbl table :is(th,td):first-child{padding-left:16px} .tbl table :is(th,td):last-child{padding-right:16px}}
+  .custom{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}
+  .custom input{min-height:36px;min-width:0;padding:0 10px;border:1px solid var(--ctl-line);border-radius:var(--r-ctl);background:#fff}
+  .filters .range{flex:1 1 100%;margin-top:8px;font-size:18px;font-weight:700;letter-spacing:-.01em}
 
-  /* period summary */
-  .stats{display:grid;grid-template-columns:repeat(8,1fr);overflow:hidden;}
-  .stat{padding:12px 14px;border-right:1px solid var(--line);}
-  .stat:last-child{border-right:none;}
-  .stat .l{font-size:11.5px;font-weight:700;color:var(--soft);}
-  .stat .n{font-size:21px;font-weight:800;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums;}
-  .stat .c{font-size:11.5px;font-weight:700;margin-top:2px;color:var(--muted);}
-  .stat .c.up{color:var(--green);} .stat .c.dn{color:var(--red);}
+  /* totals, tables */
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap)}
+  .d.up{color:var(--green)} .d.dn{color:var(--red)} .d+.d{margin-top:2px}
+  .tbl{margin-top:var(--gap);overflow:auto}
+  .tbl th,.tbl td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums} .tbl th:first-child,.tbl td:first-child{text-align:left}
+  .tbl td{padding:10px 16px} .tbl tr:last-child td{border-bottom:0}
+  .tbl td:first-child{position:sticky;left:0;font-weight:500;background:#fff} .tbl th:first-child{position:sticky;left:0;z-index:1}
+  tr.we td,tr.we td:first-child{background:#FCFCFE;color:var(--muted)}
+  tr.today td,tr.today td:first-child,tr.sel td,tr.sel td:first-child{background:var(--purple-dim-2);font-weight:600}
+  tr.tot td,tr.tot td:first-child{border-top:2px solid var(--border);background:#FAFAFD;font-weight:700}
+  tr.prev td,tr.prev td:first-child{background:#FAFAFD;color:var(--muted)}
+  .z{color:#6B6B80} .p{margin-left:6px;font-size:var(--fs-sm);font-weight:400;color:var(--muted)}
+  td.wc b{font-weight:700;color:var(--green)}
+  .sec{margin:32px 0 0;font-size:18px;font-weight:700;letter-spacing:-.01em} .sec+.tbl{margin-top:12px}
+  table.cats a{display:inline-block;font-weight:600;text-decoration:none} table.cats a:hover{text-decoration:underline;text-underline-offset:3px}
+  table.replies th,table.replies td{text-align:left;vertical-align:top} table.replies td{padding:12px 16px}
+  table.replies td.said{max-width:560px;min-width:260px;white-space:normal;overflow-wrap:anywhere;color:var(--ink-2)} table.replies td.bn{font-weight:600;white-space:normal}
+  .note{max-width:110ch;margin-top:var(--gap);font-size:var(--fs-sm);line-height:1.6;color:var(--muted)}
 
-  /* table */
-  .tbl{margin-top:12px;overflow:auto;}
-  table{width:100%;border-collapse:collapse;font-size:12.5px;}
-  th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:800;text-align:right;padding:9px 12px;border-bottom:1px solid var(--border);background:#FAFAFD;white-space:nowrap;position:sticky;top:0;}
-  th:first-child,td:first-child{text-align:left;}
-  td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
-  tr.we td{color:var(--muted);background:#FCFCFE;}
-  tr.today td{background:var(--dim2);}
-  tr.tot td{font-weight:800;border-top:2px solid var(--border);background:#FAFAFD;}
-  tr.prev td{color:var(--soft);font-weight:700;background:#FAFAFD;}
-  .z{color:#C4C4D0;}
-  .p{color:var(--muted);font-size:11px;font-weight:600;margin-left:5px;}
-  tr.tot .p{color:var(--soft);}
-  .sec{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px;}
-  table.cats a{color:var(--purple);font-weight:700;text-decoration:none;}
-  table.cats a:hover{text-decoration:underline;}
-  tr.sel td{background:var(--dim2);font-weight:700;}
-  td.wc b{color:var(--green);}
-  .warmst .n{color:var(--green);}
-  table.replies td{vertical-align:top;}
-  table.replies td.said{white-space:normal;text-align:left;color:var(--soft);max-width:520px;line-height:1.45;}
-  table.replies td.bn{text-align:left;font-weight:700;white-space:normal;}
-  table.replies td:nth-child(3){text-align:left;}
-  table.replies th:nth-child(n+2){text-align:left;}
-  .pill{display:inline-flex;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap;}
-  .pill.warm{background:var(--green-bg);color:var(--green);}
-  .pill.no{background:#F3F4F6;color:#6B7280;}
-  .note{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.6;}
-  @media (max-width:900px){ .stats{grid-template-columns:repeat(2,1fr);} .stat{border-bottom:1px solid var(--line);} .okline .nx{margin-left:0;width:100%;} }
+  @media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:700px){
+    .left{flex-basis:100%} .topbar .right{width:100%} .topbar .right .btn{flex:1}
+    .okline{padding-left:35px;text-indent:-19px} .okline .nx{display:block;float:none;margin:2px 0 0;text-indent:0} .jobs{display:grid;gap:8px}
+    .filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))} .filters .chip{grid-column:span 2;justify-content:center;min-width:0;padding:0 6px;text-align:center;text-overflow:ellipsis}
+    .filters select.chip{grid-column:span 3;order:2;padding:0 28px;font-size:16px;background-position:right 10px center} .filters .custom{order:1} .filters #fcat{order:3} .filters .range{order:4} .filters #fcat,.filters .custom,.filters .range{grid-column:1/-1}
+    .filters .range{margin:4px 0 0;font-size:17px} .custom{flex-wrap:wrap} .custom input{flex:1;min-height:var(--ctl)} .custom .btn{width:100%}
+    .tbl td{padding:12px} .tbl th{padding:12px}
+    /* who replied: one block per business */
+    table.replies,table.replies tbody{display:block} table.replies tr:first-child{display:none}
+    table.replies tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 16px;border-top:1px solid var(--line)} table.replies tr:nth-child(2){border-top:0}
+    table.replies td,table.replies td:first-child{position:static;display:block;min-width:0;max-width:none;padding:0;border:0}
+    table.replies td.bn{order:-3} table.replies td:last-child{order:-2} table.replies td:first-child{order:-1;font-size:var(--fs-sm);color:var(--muted)} table.replies td:nth-child(3){order:-1;font-size:var(--fs-sm);color:var(--muted)} table.replies td.said{grid-column:1/-1;margin-top:4px}
+    table.replies td.z{grid-column:1/-1;order:0}
+  }
 </style>
 </head>
 <body>
@@ -106,8 +79,8 @@
     <div class="sum" id="sum">Loading…</div>
   </div>
   <div class="right">
-    <a class="btn" href="https://outreach.cprsyndicate.com" target="_blank" rel="noopener">Open outreach board ↗</a>
-    <button class="btn" id="refresh">↻ Refresh</button>
+    <a class="btn" href="https://outreach.cprsyndicate.com" target="_blank" rel="noopener">Open outreach board<i class="i i-out"></i></a>
+    <button class="btn" id="refresh"><i class="i i-refresh"></i>Refresh</button>
   </div>
 </div>
 <div class="wrap" id="content"><div class="loading">Loading cold email numbers…</div></div>
@@ -149,7 +122,7 @@ async function load(){
     if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
     DATA = j; addWarm(); render();
   } catch (e) {
-    $('content').innerHTML = '<div class="err">Could not load the cold email numbers: ' + esc(e.message) + '</div>';
+    $('content').innerHTML = '<div class="empty bad">Could not load the cold email numbers: ' + esc(e.message) + '. Press Refresh to try again.</div>';
     $('sum').textContent = '';
   }
 }
@@ -236,43 +209,44 @@ function render(){
   const cTo = SEL.mode === 'custom' ? SEL.to : (p.to > DATA.today ? DATA.today : p.to);
   const filters = `<div class="filters">
     ${[['7', 'Last 7 days'], ['14', 'Last 14 days'], ['30', 'Last 30 days'], ['lastmonth', 'Last month']].map(([m, l]) => `<button class="chip ${SEL.mode === m ? 'on' : ''}" data-mode="${m}">${l}</button>`).join('')}
-    <select class="chip ${SEL.mode === 'month' ? 'on' : ''}" id="fmonth"><option value="">Month…</option>${years.map((y) => `<optgroup label="${y}">${months.filter((m) => m.startsWith(y)).map((m) => `<option value="${m}" ${SEL.mode === 'month' && p.month === m ? 'selected' : ''}>${monthName(m)}</option>`).join('')}</optgroup>`).join('')}</select>
-    <select class="chip ${SEL.mode === 'year' ? 'on' : ''}" id="fyear"><option value="">Year…</option>${years.map((y) => `<option value="${y}" ${SEL.mode === 'year' && p.year === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+    <select class="chip ${SEL.mode === 'month' ? 'on' : ''}" id="fmonth" aria-label="Month"><option value="">Month…</option>${years.map((y) => `<optgroup label="${y}">${months.filter((m) => m.startsWith(y)).map((m) => `<option value="${m}" ${SEL.mode === 'month' && p.month === m ? 'selected' : ''}>${monthName(m)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <select class="chip ${SEL.mode === 'year' ? 'on' : ''}" id="fyear" aria-label="Year"><option value="">Year…</option>${years.map((y) => `<option value="${y}" ${SEL.mode === 'year' && p.year === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
     <button class="chip ${SEL.mode === 'all' ? 'on' : ''}" data-mode="all">All time</button>
     <button class="chip ${SEL.mode === 'custom' ? 'on' : ''}" id="fcustom">Custom range</button>
     <span class="custom" id="customBox" style="${SEL.mode === 'custom' || SEL.showCustom ? '' : 'display:none'}">
-      <input type="date" id="cfrom" value="${esc(cFrom)}" min="${first}" max="${DATA.today}"> to <input type="date" id="cto" value="${esc(cTo)}" min="${first}" max="${DATA.today}">
-      <button class="btn" id="capply">Apply</button>
+      <input type="date" id="cfrom" aria-label="From" value="${esc(cFrom)}" min="${first}" max="${DATA.today}"> to <input type="date" id="cto" aria-label="To" value="${esc(cTo)}" min="${first}" max="${DATA.today}">
+      <button class="btn pri" id="capply">Apply</button>
     </span>
     <span class="sep"></span>
-    <select class="chip ${SEL.cat ? 'on' : ''}" id="fcat"><option value="">All categories</option>${cats.map((c) => `<option value="${c}" ${SEL.cat === c ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select>
+    <select class="chip ${SEL.cat ? 'on' : ''}" id="fcat" aria-label="Category"><option value="">All categories</option>${cats.map((c) => `<option value="${c}" ${SEL.cat === c ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select>
     <span class="range">${esc(p.label)}${p.unit === 'day' ? '' : ' · by month'}${SEL.cat ? ' · ' + esc(catName(SEL.cat)) : ''}</span>
   </div>`;
 
   // ---- period summary (with change vs the period before) ----
+  const UP = '<i class="tri" role="img" aria-label="up"></i>', DN = '<i class="tri dn" role="img" aria-label="down"></i>';
   const cmp = (now, before, isRate) => {
     if (!hasPrev || before === null || now === null) return '';
-    if (isRate) { const d = now - before; if (Math.abs(d) < 0.05) return `<div class="c">same as ${esc(p.prev.label)}</div>`; return `<div class="c ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'} from ${pctTxt(before)}</div>`; }
-    if (!before) return now ? `<div class="c up">↑ from 0</div>` : '';
+    if (isRate) { const d = now - before; if (Math.abs(d) < 0.05) return `<div class="d">same as ${esc(p.prev.label)}</div>`; return `<div class="d ${d > 0 ? 'up' : 'dn'}">${d > 0 ? UP : DN}from ${pctTxt(before)}</div>`; }
+    if (!before) return now ? `<div class="d up">${UP}from 0</div>` : '';
     const d = Math.round(100 * (now - before) / before);
-    if (d === 0) return `<div class="c">same as ${esc(p.prev.label)}</div>`;
-    return `<div class="c ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'} ${Math.abs(d)}% vs ${esc(p.prev.label)}</div>`;
+    if (d === 0) return `<div class="d">same as ${esc(p.prev.label)}</div>`;
+    return `<div class="d ${d > 0 ? 'up' : 'dn'}">${d > 0 ? UP : DN}${Math.abs(d)}% vs ${esc(p.prev.label)}</div>`;
   };
   const badCmp = (now, before) => {   // for opt-out / bounce rates, lower is better
     if (!hasPrev || before === null || now === null) return '';
-    const d = now - before; if (Math.abs(d) < 0.05) return `<div class="c">same as ${esc(p.prev.label)}</div>`;
-    return `<div class="c ${d < 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'} from ${pctTxt(before)}</div>`;
+    const d = now - before; if (Math.abs(d) < 0.05) return `<div class="d">same as ${esc(p.prev.label)}</div>`;
+    return `<div class="d ${d < 0 ? 'up' : 'dn'}">${d > 0 ? UP : DN}from ${pctTxt(before)}</div>`;
   };
   const R = (a, b) => pct(a, b);
-  const stats = `<div class="card stats">
-    <div class="stat"><div class="l">Businesses found</div><div class="n">${fmt(t.found)}</div>${cmp(t.found, pv.found)}</div>
-    <div class="stat"><div class="l">Have an email</div><div class="n">${pctTxt(R(t.found_email, t.found)) || '–'}</div><div class="c">${fmt(t.found_email)} of ${fmt(t.found)} found</div></div>
-    <div class="stat"><div class="l">Passed email check</div><div class="n">${pctTxt(R(t.good, t.checked)) || '–'}</div><div class="c">${fmt(t.good)} of ${fmt(t.checked)} checked</div></div>
-    <div class="stat"><div class="l">Emails sent</div><div class="n">${fmt(t.sent)}</div><div class="c">${t.sent ? (pctTxt(R(t.first_sent, t.sent)) + ' first emails') : 'none'}</div>${cmp(t.sent, pv.sent)}</div>
-    <div class="stat"><div class="l">Reply rate</div><div class="n">${pctTxt(R(t.replies, t.sent)) || '–'}</div>${cmp(R(t.replies, t.sent), R(pv.replies, pv.sent), true) || `<div class="c">${fmt(t.replies)} replies</div>`}</div>
-    <div class="stat warmst"><div class="l">Warm leads</div><div class="n">${fmt(t.warm)}</div><div class="c">${t.rbiz ? `${fmt(t.warm)} of ${fmt(t.rbiz)} that replied` : 'no replies'}${t.warm && t.sent ? ` · 1 per ${fmt(Math.round(t.sent / t.warm))} sent` : ''}</div>${cmp(t.warm, pv.warm)}</div>
-    <div class="stat"><div class="l">Opt-out rate</div><div class="n">${pctTxt(R(t.optouts, t.sent)) || '–'}</div>${badCmp(R(t.optouts, t.sent), R(pv.optouts, pv.sent)) || `<div class="c">${fmt(t.optouts)} opt-outs</div>`}</div>
-    <div class="stat"><div class="l">Bounce rate</div><div class="n">${pctTxt(R(t.bounces, t.sent)) || '–'}</div>${badCmp(R(t.bounces, t.sent), R(pv.bounces, pv.sent)) || `<div class="c">${fmt(t.bounces)} bounces</div>`}</div>
+  const stats = `<div class="stats">
+    <div class="stat"><div class="l">Businesses found</div><div class="v">${fmt(t.found)}</div>${cmp(t.found, pv.found)}</div>
+    <div class="stat"><div class="l">Have an email</div><div class="v">${pctTxt(R(t.found_email, t.found)) || '–'}</div><div class="d">${fmt(t.found_email)} of ${fmt(t.found)} found</div></div>
+    <div class="stat"><div class="l">Passed email check</div><div class="v">${pctTxt(R(t.good, t.checked)) || '–'}</div><div class="d">${fmt(t.good)} of ${fmt(t.checked)} checked</div></div>
+    <div class="stat"><div class="l">Emails sent</div><div class="v">${fmt(t.sent)}</div><div class="d">${t.sent ? (pctTxt(R(t.first_sent, t.sent)) + ' first emails') : 'none'}</div>${cmp(t.sent, pv.sent)}</div>
+    <div class="stat"><div class="l">Reply rate</div><div class="v">${pctTxt(R(t.replies, t.sent)) || '–'}</div>${cmp(R(t.replies, t.sent), R(pv.replies, pv.sent), true) || `<div class="d">${fmt(t.replies)} replies</div>`}</div>
+    <div class="stat good"><div class="l">Warm leads</div><div class="v">${fmt(t.warm)}</div><div class="d">${t.rbiz ? `${fmt(t.warm)} of ${fmt(t.rbiz)} that replied` : 'no replies'}${t.warm && t.sent ? ` · 1 per ${fmt(Math.round(t.sent / t.warm))} sent` : ''}</div>${cmp(t.warm, pv.warm)}</div>
+    <div class="stat"><div class="l">Opt-out rate</div><div class="v">${pctTxt(R(t.optouts, t.sent)) || '–'}</div>${badCmp(R(t.optouts, t.sent), R(pv.optouts, pv.sent)) || `<div class="d">${fmt(t.optouts)} opt-outs</div>`}</div>
+    <div class="stat"><div class="l">Bounce rate</div><div class="v">${pctTxt(R(t.bounces, t.sent)) || '–'}</div>${badCmp(R(t.bounces, t.sent), R(pv.bounces, pv.sent)) || `<div class="d">${fmt(t.bounces)} bounces</div>`}</div>
   </div>`;
 
   // ---- table: one row per day (7 / 30 days, a month) or per month (a year, all time) ----
@@ -313,7 +287,7 @@ function render(){
   const replyList = `<div class="sec">Who replied · ${esc(p.label)}${SEL.cat ? ' · ' + esc(catName(SEL.cat)) : ''} · ${fmt(rl.filter((b) => b.warm_d).length)} warm of ${fmt(rl.length)}</div>
     <div class="card tbl"><table class="replies">
     <tr><th>Day</th><th>Business</th><th>Category</th><th>What they said</th><th>Counted as</th></tr>
-    ${rl.map((b) => `<tr><td>${esc(dayName(b.warm_d || b.d))}</td><td class="bn">${esc(b.name || 'Unknown')}</td><td>${esc(catName(b.cat))}</td><td class="said">${esc(b.said || '(no text)')}</td><td>${b.warm_d ? '<span class="pill warm">Warm lead</span>' : '<span class="pill no">Not interested</span>'}</td></tr>`).join('') || '<tr><td colspan="5" class="z">No replies in this period</td></tr>'}
+    ${rl.map((b) => `<tr><td>${esc(dayName(b.warm_d || b.d))}</td><td class="bn">${esc(b.name || 'Unknown')}</td><td>${esc(catName(b.cat))}</td><td class="said">${esc(b.said || '(no text)')}</td><td>${b.warm_d ? '<span class="tag g">Warm lead</span>' : '<span class="tag n">Not interested</span>'}</td></tr>`).join('') || '<tr><td colspan="5" class="z">No replies in this period</td></tr>'}
   </table></div>`;
 
   const note = `<div class="note">

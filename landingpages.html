@@ -13,103 +13,61 @@
      with its URL. Search filters by campaign, headline, sitelink or URL.
      Data: the LP_DATA snapshot below, read by hand from Google Ads (no API call). To update, replace
      LP_DATA with a new snapshot. Removed sitelinks are left out. No em dashes in any copy. -->
+<link rel="stylesheet" href="ui.css?v=1">
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;}
-  :root{--purple:#6D3BF5;--dim:#EEEAFE;--dim2:#F6F3FF;--ink:#1B1B2E;--soft:#55556A;--muted:#8A8A99;--border:#E6E6F0;--line:#F1F1F6;--bg:#F5F5FA;
-    --green:#16A34A;--green-bg:#ECFDF3;--red:#DC2626;
-    --g-blue:#1A0DAB;--g-ink:#202124;--g-soft:#4D5156;--g-green:#188038;}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased;}
-  button,input{font:inherit;color:inherit;}
-  button{cursor:pointer;}
-  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:30;}
-  .brand{display:flex;align-items:center;gap:10px;} .logo-icon{width:32px;height:32px;}
-  .brand h1{font-size:16px;font-weight:800;letter-spacing:-.02em;}
-  body.embed .topbar{display:none;}
-  .wrap{padding:16px 22px 60px;max-width:1240px;}
-  .msg{color:var(--muted);padding:30px 4px;font-size:13.5px;line-height:1.5;text-align:center;}
+  /* Landing Pages: each campaign drawn like the ad itself on Google (Arial and Google's colors on purpose). The rest: ui.css. */
+  :root{--g-blue:#1A0DAB;--g-ink:#202124;--g-soft:#4D5156}
+  .count{margin-left:auto;color:var(--muted)} .count b{color:var(--ink)}
+  .search{width:400px}
 
-  /* search + counts */
-  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;}
-  .search{flex:1 1 260px;max-width:400px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13.5px;background:#fff;}
-  .search:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(109,59,245,.12);}
-  .count{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;text-align:right;}
-  .count b{color:var(--ink);font-weight:800;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:var(--gap);align-items:start}
+  .card{min-width:0;padding:16px}
+  .ch{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .camp{flex:1;min-width:0;font-size:var(--fs-h3);font-weight:700;line-height:1.35;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .camp small{display:block;margin-top:2px;font-size:var(--fs-sm);font-weight:400;letter-spacing:0;color:var(--muted)}
 
-  /* campaign cards */
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:14px;align-items:start;}
-  .card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px 16px 16px;min-width:0;}
-  .ch{display:flex;align-items:flex-start;gap:8px;margin-bottom:12px;}
-  .camp{flex:1;min-width:0;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1.45;overflow-wrap:anywhere;}
-  .camp small{display:block;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--soft);margin-top:2px;}
-  .pill{display:inline-flex;align-items:center;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap;}
-  .pill.on{background:var(--green-bg);color:var(--green);}
-  .pill.off{background:#F3F4F6;color:#6B7280;}
+  /* the Google ad */
+  .ad{min-width:0;font-family:Arial,Helvetica,sans-serif}
+  .ad+.ad{margin-top:16px;padding-top:16px;border-top:1px dashed var(--ctl-line)}
+  .spon{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;font-size:var(--fs-sm);font-weight:700;color:var(--g-ink)}
+  .site{display:flex;align-items:center;gap:10px;min-width:0;font-size:var(--fs);line-height:1.3;color:var(--g-ink)}
+  .site>span:last-child{min-width:0} .site b{display:block;font-weight:400} .site .dp{display:block;font-size:var(--fs-xs);color:var(--g-soft);overflow-wrap:anywhere}
+  .fav{display:inline-flex;flex:none;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid #DADCE0;border-radius:50%;background:#fff;color:var(--g-soft);font-size:var(--fs-xs);font-weight:700;overflow:hidden} .fav img{display:block;width:18px;height:18px;object-fit:contain}
+  .h{margin:10px 0 4px;font-size:19px;line-height:1.3;color:var(--g-blue);overflow-wrap:anywhere}
+  .d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:var(--fs);line-height:1.5;color:var(--g-soft);overflow:hidden}
+  .sls{margin-top:16px;border-top:1px solid var(--line)}
+  .sl{padding:12px 0 12px 16px;border-bottom:1px solid var(--line);font-family:Arial,Helvetica,sans-serif} .sl:last-child{padding-bottom:0;border-bottom:0}
+  .slh{display:flex;align-items:baseline;gap:8px} .slt{flex:1;min-width:0;font-size:var(--fs-md);line-height:1.3;color:var(--g-blue)}
+  .sld{margin-top:2px;font-size:var(--fs-sm);line-height:1.4;color:var(--g-soft)}
 
-  /* the Google ad preview */
-  .ad{font-family:Arial,Helvetica,sans-serif;min-width:0;}
-  .ad + .ad{margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);}
-  .spon{font-size:12px;font-weight:700;color:var(--g-ink);margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-  .spon .ag{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;font-size:11px;font-weight:700;color:var(--muted);}
-  .site{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--g-ink);line-height:1.3;min-width:0;}
-  .fav{width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid #DADCE0;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:var(--g-soft);flex:none;}
-  .fav img{display:block;width:18px;height:18px;object-fit:contain;}
-  .site b{display:block;font-weight:400;}
-  .site .dp{display:block;font-size:12px;color:var(--g-soft);overflow-wrap:anywhere;}
-  .h{font-size:19px;line-height:1.3;color:var(--g-blue);margin:8px 0 4px;overflow-wrap:anywhere;}
-  .d{font-size:13.5px;line-height:1.5;color:var(--g-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-  .lbl{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0;}
-  .chip{display:inline-flex;justify-content:center;min-width:62px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;font-size:10.5px;font-weight:800;letter-spacing:.02em;border-radius:6px;padding:2px 7px;white-space:nowrap;flex:none;}
-  .chip.main{background:var(--purple);color:#fff;}
-  .chip.slk{background:var(--dim);color:#4C1FD1;border:1px solid #DCD2FD;}
-  .url{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;font-size:12.5px;font-weight:700;color:var(--purple);text-decoration:none;overflow-wrap:anywhere;word-break:break-word;min-width:0;}
-  .url:hover{text-decoration:underline;}
-  .sls{margin-top:12px;border-top:1px solid var(--line);}
-  .sl{padding:9px 0 9px 14px;border-bottom:1px solid var(--line);font-family:Arial,Helvetica,sans-serif;}
-  .slt{font-size:15px;color:var(--g-blue);line-height:1.3;}
-  .sld{font-size:12.5px;color:var(--g-soft);line-height:1.4;margin-top:2px;}
-  .sl .lbl{margin-top:4px;}
-  .slh{display:flex;align-items:baseline;gap:8px;}
-  .slh .slt{flex:1;min-width:0;}
-  .sl .lvl{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;}
-  .lbl .chip{align-self:flex-start;margin-top:1px;}
+  /* what we add around it: labels, links, the full lists */
+  .spon .ag,.lvl,.tag,.url,details.all{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif}
+  .spon .ag,.lvl{font-size:var(--fs-xs);font-weight:500;color:var(--muted);white-space:nowrap}
+  .lbl{display:flex;align-items:flex-start;gap:8px;min-width:0;margin-top:8px}
+  .lbl .tag{flex:none;justify-content:center;min-width:72px;border-radius:6px} .tag.main{background:var(--purple);color:#fff}
+  .url{min-width:0;padding:2px 0;font-size:var(--fs-sm);font-weight:600;line-height:1.4;text-decoration:none;overflow-wrap:anywhere} .url:hover{text-decoration:underline;text-underline-offset:3px}
+  details.all{margin-top:8px}
+  details.all summary{display:inline-flex;align-items:center;gap:6px;min-height:32px;font-size:var(--fs-sm);font-weight:600;color:var(--ink-2);list-style:none;cursor:pointer} details.all summary::-webkit-details-marker{display:none} details.all summary:hover{color:var(--purple)}
+  details.all summary::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:var(--i-down) center/contain no-repeat;mask:var(--i-down) center/contain no-repeat;transform:rotate(-90deg);transition:transform .12s} details.all[open] summary::before{transform:none}
+  .lists{margin-top:4px;padding:12px 16px;border-radius:10px;background:var(--bg)}
+  .lists h4{margin-bottom:4px;font-size:var(--fs-sm);letter-spacing:0;color:var(--muted)}
+  .lists ol{padding-left:22px;font-size:var(--fs-sm);line-height:1.6} .lists h4+ol{margin-bottom:12px} .lists ol:last-child{margin-bottom:0}
 
-  /* every headline / description */
-  details.all{margin-top:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;}
-  details.all summary{font-size:12px;font-weight:700;color:var(--soft);cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:5px;}
-  details.all summary::-webkit-details-marker{display:none;}
-  details.all summary::before{content:'+';font-weight:800;color:var(--purple);}
-  details.all[open] summary::before{content:'\2212';}
-  details.all summary:hover{color:var(--purple);}
-  .lists{margin-top:8px;background:#FAFAFD;border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
-  .lists h4{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 4px;}
-  .lists h4 + ol{margin-bottom:10px;}
-  .lists ol{padding-left:22px;font-size:12.5px;line-height:1.55;color:var(--ink);}
-  .lists ol:last-child{margin-bottom:0;}
-
-  /* paused ad group: muted */
-  .ad.paused .h,.ad.paused .slt{color:#8E8AB8;}
-  .ad.paused .d,.ad.paused .site{color:#A3A3A3;}
-  .ad.paused .chip.main{background:#C9C9D6;}
-  .ad.paused .url{color:#9F93C9;}
-
-  .foot{font-size:11.5px;color:var(--muted);margin-top:14px;line-height:1.6;}
-  @media(max-width:600px){
-    .wrap{padding:12px 12px 50px;}
-    .search{max-width:none;flex-basis:100%;}
-    .count{margin-left:0;width:100%;text-align:left;}
-    .card{padding:13px 13px 14px;}
-    .h{font-size:17.5px;}
-    .sl{padding-left:8px;}
+  /* a paused ad group is muted */
+  .ad.paused .h{color:#635EA0} .ad.paused .d,.ad.paused .site,.ad.paused .site .dp{color:#6B6B80} .ad.paused .tag.main{background:#6B6B80}
+  .foot{max-width:110ch;margin-top:var(--gap);font-size:var(--fs-sm);line-height:1.6;color:var(--muted)}
+  @media(max-width:700px){
+    .count{width:100%;margin-left:0} .card{padding:16px}
+    .sl{padding-left:0} .url{padding:4px 0} details.all summary{min-height:44px}
   }
 </style>
 </head>
 <body>
-<header class="topbar"><div class="brand"><img class="logo-icon" src="brand/logo-shield.png" alt="CPR Syndicate"><h1>Landing Pages</h1></div></header>
+<header class="topbar bar"><div class="brand"><img class="logo-icon" src="brand/logo-shield.png" alt="CPR Syndicate"><h1>Landing Pages</h1></div>
+  <input type="search" class="search" id="q" placeholder="Search campaign, headline, sitelink or URL" aria-label="Search landing pages">
+  <span class="count" id="count"></span>
+</header>
 <div class="wrap">
-  <div class="bar">
-    <input type="search" class="search" id="q" placeholder="Search campaign, headline, sitelink or URL" aria-label="Search landing pages">
-    <span class="count" id="count"></span>
-  </div>
   <div id="grid"></div>
   <div class="foot" id="foot"></div>
 </div>
@@ -1251,11 +1209,11 @@ function adBlock(c,a,showAg){
   const dom=host(a.finalUrl), off=isOff(a.status);
   return '<div class="ad'+(off?' paused':'')+'">'+
     '<div class="spon">Sponsored'+(showAg?'<span class="ag">Ad group: '+esc(a.adGroup)+'</span>':'')+
-      (off?'<span class="pill off">'+esc(a.status)+'</span>':'')+'</div>'+
-    '<div class="site">'+fav(dom)+'<span style="min-width:0"><b>'+esc(dom)+'</b><span class="dp">'+esc(a.displayPath)+'</span></span></div>'+
+      (off?'<span class="tag n">'+esc(a.status)+'</span>':'')+'</div>'+
+    '<div class="site">'+fav(dom)+'<span><b>'+esc(dom)+'</b><span class="dp">'+esc(a.displayPath)+'</span></span></div>'+
     '<div class="h">'+esc(a.headlines.slice(0,3).join(' | '))+'</div>'+
     '<div class="d">'+esc(a.descriptions.slice(0,2).join(' '))+'</div>'+
-    '<div class="lbl"><span class="chip main">Main URL</span>'+urlLink(a.finalUrl)+'</div>'+
+    '<div class="lbl"><span class="tag main">Main URL</span>'+urlLink(a.finalUrl)+'</div>'+
     '<details class="all"><summary>All '+a.headlines.length+' headlines and '+a.descriptions.length+' descriptions</summary><div class="lists">'+
       '<h4>Headlines</h4><ol>'+a.headlines.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ol>'+
       '<h4>Descriptions</h4><ol>'+a.descriptions.map(d=>'<li>'+esc(d)+'</li>').join('')+'</ol>'+
@@ -1266,7 +1224,7 @@ function slBlock(s){
   const lvl=s.level==='Ad group'&&s.adGroup?'Ad group: '+s.adGroup:s.level;
   return '<div class="sl"><div class="slh"><div class="slt">'+esc(s.text)+'</div><span class="lvl">'+esc(lvl)+'</span></div>'+
     ((s.d1||s.d2)?'<div class="sld">'+esc([s.d1,s.d2].filter(Boolean).join(' · '))+'</div>':'')+
-    '<div class="lbl"><span class="chip slk">Sitelink</span>'+urlLink(s.url)+'</div></div>';
+    '<div class="lbl"><span class="tag p">Sitelink</span>'+urlLink(s.url)+'</div></div>';
 }
 // Search text for a campaign: its name, every ad's copy and URL, every sitelink and URL.
 function hay(c){
@@ -1283,11 +1241,11 @@ function draw(){
     const on=!/paused|removed/i.test(c.status);
     return '<div class="card"><div class="ch"><div class="camp">'+esc(c.name)+
         '<small>$'+esc(c.dailyBudget)+'/day · '+c.ads.length+' ad'+(c.ads.length===1?'':'s')+' · '+c.sitelinks.length+' sitelink'+(c.sitelinks.length===1?'':'s')+'</small></div>'+
-        '<span class="pill '+(on?'on':'off')+'" title="'+esc(c.servingStatus||'')+'">'+esc(c.status)+'</span></div>'+
+        '<span class="tag '+(on?'g':'n')+'" title="'+esc(c.servingStatus||'')+'">'+esc(c.status)+'</span></div>'+
       ads.map(a=>adBlock(c,a,multi(c))).join('')+
       (c.sitelinks.length?'<div class="sls">'+c.sitelinks.map(slBlock).join('')+'</div>':'')+
     '</div>';
-  }).join(''):'<div class="msg">Nothing matches that search.</div>';
+  }).join(''):'<div class="empty">Nothing matches that search.</div>';
   const nAds=shown.reduce((n,c)=>n+c.ads.length,0), nSl=shown.reduce((n,c)=>n+c.sitelinks.length,0);
   document.getElementById('count').innerHTML='<b>'+shown.length+'</b> campaign'+(shown.length===1?'':'s')+' · <b>'+nAds+'</b> ads · <b>'+nSl+'</b> sitelinks';
 }
@@ -1304,7 +1262,7 @@ draw();
     const me=await r.json();
     if(me&&me.role&&me.role!=='owner'){
       document.querySelector('.bar').style.display='none'; document.getElementById('foot').textContent='';
-      document.getElementById('grid').className=''; document.getElementById('grid').innerHTML='<div class="msg">Landing Pages are for the owner only.</div>';
+      document.getElementById('grid').className=''; document.getElementById('grid').innerHTML='<div class="empty">Landing Pages are for the owner only.</div>';
     }
   }catch(e){}
 })();

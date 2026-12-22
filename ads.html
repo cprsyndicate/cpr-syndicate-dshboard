@@ -12,64 +12,53 @@
      campaign: cost, conversions, avg CPC, cost / conv, clicks, ROAS (Google conv value / cost).
      Data: /api/ads-best (owner only), the same daily campaign numbers as the Analytics "Best windows" card:
      Syndicate Ads script -> West Covina record book -> /api/ads-share -> renewals /api/ads-best. -->
+<link rel="stylesheet" href="ui.css?v=1">
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;}
-  :root{--purple:#6D3BF5;--dim:#EEEAFE;--dim2:#F6F3FF;--ink:#1B1B2E;--soft:#55556A;--muted:#8A8A99;--border:#E6E6F0;--line:#F1F1F6;--bg:#F5F5FA;
-    --green:#16A34A;--red:#DC2626;}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased;}
-  button,select,input{font:inherit;color:inherit;}
-  button,select{cursor:pointer;}
-  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:30;}
-  .brand{display:flex;align-items:center;gap:10px;} .logo-icon{width:32px;height:32px;}
-  .brand h1{font-size:16px;font-weight:800;letter-spacing:-.02em;}
-  body.embed .topbar{display:none;}
-  .wrap{padding:16px 22px 60px;max-width:1240px;}
-  .card{background:#fff;border:1px solid var(--border);border-radius:14px;}
-  .msg{color:var(--muted);padding:30px 4px;font-size:13.5px;line-height:1.5;} .msg.err{color:var(--red);font-weight:600;}
+  /* Google Ads: totals for the picked dates, then one row per campaign. Colors, chips, tiles, tables: ui.css. */
+  .custom{display:none;align-items:center;gap:8px;color:var(--muted)} .custom.on{display:inline-flex}
+  .custom input{min-height:36px;min-width:0;padding:0 10px;border:1px solid var(--ctl-line);border-radius:var(--r-ctl);background:#fff}
+  .range{margin-bottom:var(--gap);color:var(--muted)} .range:empty{display:none} .range b{margin-right:8px;font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
 
-  /* date filter */
-  .filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 12px;}
-  .chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:12px;color:var(--soft);}
-  .chip:hover{border-color:var(--purple);color:var(--purple);}
-  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff;}
-  .custom{display:none;align-items:center;gap:6px;font-size:12px;color:var(--soft);font-weight:600;} .custom.on{display:inline-flex;}
-  .custom input{border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px;background:#fff;}
-  .range{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;text-align:right;}
-  .range b{color:var(--ink);font-weight:800;}
+  .stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--gap)}
+  .stat .d{min-height:1.45em}
+  .d.good{color:var(--green)} .d.bad{color:var(--red)}
 
-  /* totals */
-  .stats{display:grid;grid-template-columns:repeat(6,1fr);overflow:hidden;}
-  .stat{padding:13px 15px;border-right:1px solid var(--line);} .stat:last-child{border-right:none;}
-  .stat .l{font-size:11.5px;font-weight:700;color:var(--soft);}
-  .stat .n{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums;}
-  .stat .c{font-size:11.5px;font-weight:700;margin-top:2px;color:var(--muted);font-variant-numeric:tabular-nums;}
-  .stat .c.good{color:var(--green);} .stat .c.bad{color:var(--red);}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:24px 0 12px}
+  .bar h2{font-size:18px}
+  .tog{display:inline-flex;align-items:center;gap:8px;min-height:32px;color:var(--ink-2);cursor:pointer} .tog input{flex:none;width:18px;height:18px}
+  .tbl{overflow:auto}
+  .tbl th,.tbl td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums} .tbl th:first-child,.tbl td:first-child{text-align:left}
+  .tbl th{cursor:pointer;user-select:none} .tbl th:hover{color:var(--purple)} .tbl th.s{color:var(--ink)}
+  .tbl th.s::after{content:"";display:inline-block;margin-left:6px;border:4px solid transparent;border-bottom-width:0;border-top:6px solid currentColor;vertical-align:.1em} .tbl th.s.up::after{transform:rotate(180deg)}
+  .tbl td.nm{min-width:220px;font-weight:600;white-space:normal;overflow-wrap:anywhere} .tbl td.nm small{display:block;margin:1px 0 0 17px;font-size:var(--fs-sm);font-weight:400;color:var(--muted)}
+  .tbl tr:hover td{background:var(--purple-dim-2)}
+  .tbl tr.off td{color:var(--muted)}
+  .tbl tr.tot td{border-top:2px solid var(--border);border-bottom:0;background:#FAFAFD;font-weight:700}
+  .dot{display:inline-block;width:8px;height:8px;margin-right:9px;border-radius:50%;background:#16A34A;vertical-align:1px} .dot.off{background:#B9B9C8}
+  .muted{color:var(--muted)}
+  .note{max-width:84ch;margin-top:12px;font-size:var(--fs-sm);color:var(--muted)}
 
-  /* campaigns table */
-  .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 8px;flex-wrap:wrap;}
-  .bar h2{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);}
-  .tog{font-size:12px;font-weight:600;color:var(--soft);display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
-  .tbl{overflow:auto;}
-  table{width:100%;border-collapse:collapse;font-size:13px;}
-  th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:800;text-align:right;padding:10px 12px;border-bottom:1px solid var(--border);background:#FAFAFD;white-space:nowrap;cursor:pointer;user-select:none;}
-  th:hover{color:var(--purple);} th.s{color:var(--ink);} th.s::after{content:' ↓';} th.s.up::after{content:' ↑';}
-  th:first-child,td:first-child{text-align:left;}
-  td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
-  td.nm{font-weight:700;white-space:normal;min-width:200px;}
-  td.nm small{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:1px;}
-  tr:hover td{background:var(--dim2);}
-  tr.off td{color:var(--muted);}
-  tr.tot td{font-weight:800;border-top:2px solid var(--border);border-bottom:0;background:#FAFAFD;}
-  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--green);} .dot.off{background:#C9C9D6;}
-  .muted{color:var(--muted);}
-  .note{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5;}
-  @media(max-width:900px){.stats{grid-template-columns:repeat(3,1fr);} .stat:nth-child(3){border-right:none;} .stat:nth-child(-n+3){border-bottom:1px solid var(--line);} .range{margin-left:0;width:100%;text-align:left;}}
-  @media(max-width:600px){.wrap{padding:12px 12px 50px;} .stats{grid-template-columns:repeat(2,1fr);} .stat{border-right:1px solid var(--line)!important;border-bottom:1px solid var(--line);} .stat:nth-child(2n){border-right:none!important;} .stat .n{font-size:19px;}}
+  @media(max-width:1200px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(min-width:701px) and (max-width:1000px){.tbl th,.tbl td{padding-left:9px;padding-right:9px} .tbl td.nm{min-width:180px} .tbl th:first-child,.tbl td:first-child{padding-left:16px} .tbl th:last-child,.tbl td:last-child{padding-right:16px}}
+  @media(max-width:700px){
+    .filters{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr))} .filters .chip{justify-content:center;padding:0 4px} .custom{grid-column:1/-1} .range b{display:block}
+    .custom input{flex:1;min-height:var(--ctl)}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    /* one card per campaign; the column heads stay as the sort buttons above them */
+    .tbl table,.tbl tbody{display:block}
+    .tbl thead tr{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border);overflow-x:auto}
+    .tbl th{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--ctl-line);border-radius:999px;background:#fff;color:var(--ink);font-size:var(--fs-sm)}
+    .tbl th.s,.tbl th.s:hover{border-color:var(--purple);background:var(--purple);color:#fff}
+    .tbl tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:14px 16px;border-top:1px solid var(--line)} .tbl tbody tr:first-child{border-top:0}
+    .tbl tbody tr.tot{border-top:2px solid var(--border);background:#FAFAFD}
+    .tbl td,.tbl tr.tot td{display:block;min-width:0;padding:0;border:0;background:none;text-align:left;font-weight:600} .tbl td:first-child{grid-column:1/-1}
+    .tbl td[data-l]::before{content:attr(data-l);display:block;font-size:var(--fs-xs);font-weight:400;color:var(--muted)}
+    .tbl tr:hover td{background:none}
+  }
 </style>
 </head>
 <body>
-<header class="topbar"><div class="brand"><img class="logo-icon" src="brand/logo-shield.png" alt="CPR Syndicate"><h1>Google Ads</h1></div></header>
-<div class="wrap">
+<header class="topbar"><div class="brand"><img class="logo-icon" src="brand/logo-shield.png" alt="CPR Syndicate"><h1>Google Ads</h1></div>
   <div class="filters" id="filters">
     <button class="chip" data-p="today">Today</button>
     <button class="chip" data-p="yesterday">Yesterday</button>
@@ -81,9 +70,11 @@
     <button class="chip" data-p="all">All time</button>
     <button class="chip" data-p="custom">Custom</button>
     <span class="custom" id="custom"><input type="date" id="from" aria-label="From"> to <input type="date" id="to" aria-label="To"></span>
-    <span class="range" id="range"></span>
   </div>
-  <div id="body"><div class="msg">Loading Google Ads numbers.</div></div>
+</header>
+<div class="wrap">
+  <div class="range" id="range"></div>
+  <div id="body"><div class="loading">Loading Google Ads numbers.</div></div>
 </div>
 <script>
 if(new URLSearchParams(location.search).get('embed'))document.body.classList.add('embed');
@@ -138,25 +129,25 @@ function sum(a,b){
   return {tot,by};
 }
 function change(col,now,prev){
-  if(now==null||prev==null||!prev) return '<div class="c">&nbsp;</div>';
-  const pct=(now-prev)/Math.abs(prev)*100; if(Math.abs(pct)<0.5) return '<div class="c">same as before</div>';
+  if(now==null||prev==null||!prev) return '<div class="d">&nbsp;</div>';
+  const pct=(now-prev)/Math.abs(prev)*100; if(Math.abs(pct)<0.5) return '<div class="d">same as before</div>';
   const cls=col.low==null?'':((pct<0)===col.low?' good':' bad');
-  return '<div class="c'+cls+'">'+(pct>0?'+':'')+Math.round(pct)+'% vs before</div>';
+  return '<div class="d'+cls+'">'+(pct>0?'+':'')+Math.round(pct)+'% vs before</div>';
 }
 function render(){
   const body=document.getElementById('body');
   document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===ST.p));
   document.getElementById('custom').classList.toggle('on',ST.p==='custom');
-  if(ST.err){ body.innerHTML='<div class="msg err">'+esc(ST.err)+'</div>'; return; }
-  if(!ST.data){ body.innerHTML='<div class="msg">Loading Google Ads numbers.</div>'; return; }
+  if(ST.err){ body.innerHTML='<div class="empty bad">'+esc(ST.err)+'</div>'; return; }
+  if(!ST.data){ body.innerHTML='<div class="loading">Loading Google Ads numbers.</div>'; return; }
   const rows=ST.data.days||[];
-  if(!rows.length){ document.getElementById('range').textContent=''; body.innerHTML='<div class="msg">No Google Ads numbers yet. The CPR Syndicate Google Ads account has not sent any days to the dashboard so far. They arrive once a day, early morning.</div>'; return; }
+  if(!rows.length){ document.getElementById('range').textContent=''; body.innerHTML='<div class="empty">No Google Ads numbers yet. The CPR Syndicate Google Ads account has not sent any days to the dashboard so far. They arrive once a day, early morning.</div>'; return; }
   const [a,b]=period(), len=diffD(a,b)+1, pa=addD(a,-len), pb=addD(a,-1);
   if(ST.p==='custom'){ document.getElementById('from').value=a; document.getElementById('to').value=b; }
   const last=rows.reduce((m,r)=>r.d>m?r.d:m,'');
-  document.getElementById('range').innerHTML='<b>'+esc(rangeTxt(a,b))+'</b><br>Numbers through '+esc(dayTxt(last,true))+(ST.p!=='all'?' · compared with '+esc(rangeTxt(pa,pb)):'');
+  document.getElementById('range').innerHTML='<b>'+esc(rangeTxt(a,b))+'</b> Numbers through '+esc(dayTxt(last,true))+(ST.p!=='all'?' · compared with '+esc(rangeTxt(pa,pb)):'');
   const cur=sum(a,b), prev=sum(pa,pb), T=calc(cur.tot), P=calc(prev.tot);
-  const stats='<div class="card stats">'+COLS.map(c=>'<div class="stat"'+(c.tip?' title="'+esc(c.tip)+'"':'')+'><div class="l">'+c.l+'</div><div class="n">'+(T[c.k]==null?'<span class="muted">-</span>':c.f(T[c.k]))+'</div>'+(ST.p==='all'?'':change(c,T[c.k],P[c.k]))+'</div>').join('')+'</div>';
+  const stats='<div class="stats">'+COLS.map(c=>'<div class="stat"'+(c.tip?' title="'+esc(c.tip)+'"':'')+'><div class="l">'+c.l+'</div><div class="v">'+(T[c.k]==null?'<span class="muted">-</span>':c.f(T[c.k]))+'</div>'+(ST.p==='all'?'':change(c,T[c.k],P[c.k]))+'</div>').join('')+'</div>';
 
   const camps=(ST.data.campaigns||[]).map(c=>({id:c.id,name:c.name||('Campaign '+c.id),status:String(c.status||'').toUpperCase(),type:c.type||''}));
   const known=new Set(camps.map(c=>c.id)); Object.keys(cur.by).forEach(id=>{ if(!known.has(id)) camps.push({id,name:'Campaign '+id,status:'',type:''}); });
@@ -168,14 +159,14 @@ function render(){
     const u=x.s[key], v=y.s[key]; if(u==null&&v==null) return 0; if(u==null) return 1; if(v==null) return -1; return ST.up?u-v:v-u; });
   const off=st=>st&&st!=='ENABLED';
   const th=(k,l,tip)=>'<th data-s="'+k+'" class="'+(ST.sort===k?'s'+(ST.up?' up':''):'')+'"'+(tip?' title="'+esc(tip)+'"':'')+'>'+l+'</th>';
-  const cell=(c,v)=>'<td>'+(v==null?'<span class="muted">-</span>':c.f(v))+'</td>';
+  const cell=(c,v)=>'<td data-l="'+c.l+'">'+(v==null?'<span class="muted">-</span>':c.f(v))+'</td>';
   const tr=list.map(c=>'<tr class="'+(off(c.status)?'off':'')+'"><td class="nm"><span class="dot'+(off(c.status)?' off':'')+'"></span>'+esc(c.name)
       +(off(c.status)?'<small>'+esc(c.status.charAt(0)+c.status.slice(1).toLowerCase())+'</small>':'')+'</td>'+COLS.map(k=>cell(k,c.s[k.k])).join('')+'</tr>').join('');
   const tot='<tr class="tot"><td>Total: all campaigns</td>'+COLS.map(k=>cell(k,T[k.k])).join('')+'</tr>';
   body.innerHTML=stats
     +'<div class="bar"><h2>Campaigns</h2>'+(hidden||ST.all?'<label class="tog"><input type="checkbox" id="all"'+(ST.all?' checked':'')+'> Show campaigns with no activity in these dates'+(hidden&&!ST.all?' ('+hidden+')':'')+'</label>':'')+'</div>'
     +'<div class="card tbl"><table><thead><tr>'+th('name','Campaign')+COLS.map(c=>th(c.k,c.l,c.tip)).join('')+'</tr></thead><tbody>'
-    +(tr||'<tr><td colspan="7" class="muted" style="text-align:left">No campaign spent anything in these dates.</td></tr>')+tot+'</tbody></table></div>'
+    +(tr||'<tr><td colspan="7" class="muted">No campaign spent anything in these dates.</td></tr>')+tot+'</tbody></table></div>'
     +'<div class="note">ROAS is conversion value divided by cost, as Google Ads counts it. Click a column to sort. The numbers arrive once a day, early morning, so today and yesterday can be short.</div>';
   body.querySelectorAll('[data-s]').forEach(h=>h.onclick=()=>{ const k=h.dataset.s; if(ST.sort===k) ST.up=!ST.up; else { ST.sort=k; ST.up=(k==='name'||k==='cpc'||k==='cpa'); } save(); render(); });
   const all=document.getElementById('all'); if(all) all.onchange=()=>{ ST.all=all.checked; save(); render(); };
