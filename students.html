@@ -113,7 +113,7 @@
   .open .scrim,.open .drawer{display:block}
   .dhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;margin:0 -24px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line)}
   .kicker{font-weight:600;color:var(--muted)}
-  .drawer h2{margin:16px 0 10px;font-size:24px;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .drawer h2{margin:14px 0 8px;font-size:24px;letter-spacing:-.02em;overflow-wrap:anywhere}
   .taglist{display:flex;flex-wrap:wrap;gap:6px}
   .flag{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--amber-bg);color:var(--amber)}
   .flag>b{display:block;margin-bottom:4px}
@@ -121,16 +121,17 @@
   .flag.grey{background:var(--bg);color:var(--ink-2)}
   .flag .who{margin-top:12px;color:var(--ink);overflow-wrap:anywhere}
   .flag .btns{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
-  .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
-  .num{padding:12px;border:1px solid var(--border);border-radius:12px}
+  .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+  .num{padding:10px 12px;border:1px solid var(--border);border-radius:12px}
   .num .v{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.25;overflow-wrap:anywhere;font-variant-numeric:tabular-nums} .num .k{margin-top:2px;font-size:var(--fs-sm);color:var(--muted)}
-  .sec{margin-top:28px}
-  .sec h4{margin-bottom:8px;font-size:var(--fs-h3)}
-  .row{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .sec{margin-top:20px}   /* tight enough that the action buttons are on screen when a card opens */
+  .sec h4{margin-bottom:4px;font-size:var(--fs-h3)} .sec h4:has(+ .acts),.sec h4:has(+ .tl){margin-bottom:8px}
+  .row{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px solid var(--line)}
   .row:last-child{border-bottom:0}
   .row span:first-child{flex:none;color:var(--muted)} .row span:last-child{min-width:0;text-align:right;font-weight:500;overflow-wrap:anywhere}
   .row a,.flag a,.remind a{color:var(--purple);font-weight:500;text-decoration:none}
-  .row a:hover,.remind a:hover{text-decoration:underline;text-underline-offset:3px}
+  .row a:hover,.remind a:hover,.lnk:hover{text-decoration:underline;text-underline-offset:3px}
+  .lnk{margin-left:6px;padding:0;border:0;background:none;color:var(--red);font:inherit;font-weight:600;white-space:nowrap;cursor:pointer} .lnk:disabled{color:var(--muted);text-decoration:none;cursor:default} .lnk .i{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
   .tl{margin-left:6px;padding-left:18px;border-left:2px solid var(--border)}
   .ev{position:relative;padding-bottom:16px}
   .ev:last-child{padding-bottom:0}
@@ -248,7 +249,7 @@
     .gcard .contact a,#tGroups td:nth-child(3) a{display:inline-block;padding:10px 0;margin-block:-4px}   /* tap to email or call */
     .gform .grid{grid-template-columns:minmax(0,1fr)} .gform label.w2{grid-column:auto}
     .drawer{padding:0 16px 32px} .dhead{margin:0 -16px;padding:8px 16px}
-    .nums{gap:8px} .num{padding:10px}
+    .nums{gap:8px} .num{padding:10px} .num .k{font-size:13px}
     .row{flex-wrap:wrap;gap:2px 16px} .remind .btns .btn,.flag .btns .btn{flex:1 1 auto}
     .remind .fields{grid-template-columns:minmax(0,1fr)}
     /* student and group rows stack instead of scrolling sideways */
@@ -512,10 +513,11 @@ function openCard(c){
     ${c.dup.map((d,i)=>`<div class="who">${esc(d.n||'No name')} (${esc(d.e)})<div class="btns"><button class="btn pri" data-dup="merge" data-i="${i}">Same person, merge cards</button><button class="btn" data-dup="different" data-i="${i}">Different people</button></div></div>`).join('')}</div>`:'';
   const ab=(!c.np && (c.b||[]).length)?`<div class="flag red"><b>Never finished checkout</b>Started booking ${c.b.length===1?'a class':c.b.length+' times'} and never paid.${c.lead&&c.lead.last?` The ${LEAD_TOUCH(c.lead.last)} follow-up email went out.`:''}</div>`:'';
   const older=isOlderOnly(c)?`<div class="flag grey"><b>Older student list</b>Imported from past Square customer exports. No booking details on file${c.old&&c.old.cert?`, course listed as ${esc(c.old.cert)}`:''}.</div>`:'';
+  const nx=c.next?(c.b||[]).findIndex(x=>x.lid&&x.s==='paid'&&x.d===c.next.d&&(x.t||'')===(c.next.t||'')):-1;   // the next class carries its cancel button up in Right now
   const ev=(c.b||[]).map((x,bi)=>{
     const up=x.s==='paid' && x.d && x.d>=TODAY;
     // Mark cancelled / Mark paid (CPR West Covina parity): Syndicate bookings only (lid), future classes
-    const act = x.lid && x.d && x.d>=TODAY ? (up?`<button class="btn sm del bsbtn" data-bs="cancel" data-bi="${bi}">Mark cancelled</button>`:(x.s==='unpaid'?`<button class="btn sm bsbtn" data-bs="paid" data-bi="${bi}">Mark paid</button>`:'')) : '';
+    const act = bi!==nx && x.lid && x.d && x.d>=TODAY ? (up?`<button class="btn sm del bsbtn" data-bs="cancel" data-bi="${bi}">Mark cancelled</button>`:(x.s==='unpaid'?`<button class="btn sm bsbtn" data-bs="paid" data-bi="${bi}">Mark paid</button>`:'')) : '';
     const title=[x.d?fmtDate(x.d)+(x.t?', '+fmtTime(x.t):''):'', x.loc, x.c].filter(Boolean).map(esc).join(' · ');
     let sub=x.imp?`Earlier booking system (${esc(x.imp)})`:up?`Upcoming class, paid ${money(x.amt)}`:(x.s==='paid'?`Paid ${money(x.amt)}`:STATUS[x.s]||esc(x.s));
     if((x.s==='unpaid'||x.s==='cancelled') && x.at) sub+=` (started ${fmtDate(x.at)})`;
@@ -539,11 +541,10 @@ function openCard(c){
       <div class="row"><span>GoHighLevel contact</span><span>${c.ghl?`<a target="_blank" rel="noopener" href="https://app.gohighlevel.com/v2/location/${GHL_LOCATION}/contacts/detail/${encodeURIComponent(c.ghl)}">Open in GoHighLevel</a>`:'None'}</span></div>
     </div>
     <div class="sec"><h4>Right now</h4>
-      <div class="row"><span>Next class</span><span>${c.next?esc([fmtDate(c.next.d)+(c.next.t?', '+fmtTime(c.next.t):''),c.next.loc,c.next.c].filter(Boolean).join(' · ')):'None booked'}</span></div>
+      <div class="row"><span>Next class</span><span>${c.next?esc([fmtDate(c.next.d)+(c.next.t?', '+fmtTime(c.next.t):''),c.next.loc,c.next.c].filter(Boolean).join(' · '))+(nx>=0?` <button type="button" class="lnk" data-bs="cancel" data-bi="${nx}">Mark cancelled</button>`:''):'None booked'}</span></div>
       <div class="row"><span>Certification expires</span><span>${c.exp?fmtDate(c.exp):(paid.length?'Issued after class':'None')}</span></div>
       <div class="row"><span>Renewal emails</span><span>${renewalLine(c)}</span></div>
     </div>
-    <div class="sec"><h4>History</h4><div class="tl">${ev||'<div class="ev"><div class="s">Nothing on file</div></div>'}</div></div>
     <div class="sec"><h4>Actions</h4><div class="acts">
       <button class="btn pri" id="remindBtn">${isExpired(c)?'Send expired email':'Send renewal reminder'}</button>
       <button class="btn" id="bookBtn">${(c.np||c.old)?'Book renewal':'Book a class'}</button>
@@ -551,7 +552,8 @@ function openCard(c){
       ${(c.b||[]).some(x=>x.lid)?'<button class="btn" id="disputeBtn">Build dispute record</button>':''}
       ${(c.src||[]).some(x=>x==='booking'||x==='older')?'<button class="btn" id="editBtn">Edit details</button>':''}
       <a class="btn" href="mailto:${esc(c.e)}">Email</a>${tel?`<a class="btn" href="tel:${esc(tel)}">Call</a><a class="btn" href="sms:${esc(tel)}">Text</a>`:''}
-    </div><div id="remindBox"></div></div>`;
+    </div><div id="remindBox"></div></div>
+    <div class="sec"><h4>History</h4><div class="tl">${ev||'<div class="ev"><div class="s">Nothing on file</div></div>'}</div></div>`;
   document.getElementById('cardwrap').classList.add('open');
   document.getElementById('drawer').scrollTop=0;   // the next student starts at the top
   { const rb=document.getElementById('remindBox'); new MutationObserver(()=>{ if(rb.firstElementChild) rb.scrollIntoView({block:'nearest'}); }).observe(rb,{childList:true}); }   // the answer under the buttons comes into view
