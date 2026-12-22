@@ -434,12 +434,13 @@ document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('clic
 document.querySelectorAll('.tool-card[data-open]').forEach(c => c.addEventListener('click', () => { setNav('tools'); showView(c.dataset.open); }));
 document.getElementById('back-tools').addEventListener('click', () => { setNav('tools'); showView('tools'); });
 
-// Calendar's "Open customer card": switch to Students and open that student's card
+// Calendar's "Open student card": switch to Students and open that student's card at that class. When that page is open already it is not loaded again (students.html: openAsked)
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data || e.data.type !== 'open-card' || !e.data.email) return;
+  const fr = document.querySelector('#view-students iframe'), open = !!fr.src, a = { open: e.data.email, d: e.data.d || '', t: e.data.t || '', c: e.data.c || '', l: e.data.l || '' };
   setNav('students'); showView('students');
-  const fr = document.querySelector('#view-students iframe');
-  if (fr) fr.src = 'students.html?embed=1&open=' + encodeURIComponent(e.data.email);
+  let done = false; if (open) try { done = fr.contentWindow.openAsked(a); } catch (x) {}   // signed out, or still loading: load it with the student in the address
+  if (!done) fr.src = 'students.html?' + new URLSearchParams({ embed: 1, ...a });
 });
 
 // Sidebar counts (CPR West Covina parity). Need the team passcode, which the Today tab stores

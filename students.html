@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
 <script src="auth.js"></script>
+<script src="studentline.js"></script>
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CPR Syndicate: Students</title>
 <link rel="stylesheet" href="ui.css?v=1">
+<link rel="stylesheet" href="studentline.css">
 <style>
   /* Students, Today, Renewals and Group Training (?view=). Colors, buttons, tiles, tables: ui.css. */
 
@@ -111,7 +113,7 @@
   .scrim{position:fixed;inset:0;z-index:40;display:none;background:rgba(27,27,46,.45)}
   .drawer{position:fixed;top:0;right:0;bottom:0;z-index:41;display:none;width:520px;max-width:100%;padding:0 24px 40px;background:#fff;box-shadow:-10px 0 40px rgba(27,27,46,.16);overflow-y:auto}
   .open .scrim,.open .drawer{display:block}
-  .dhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;margin:0 -24px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line)}
+  .dhead{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;margin:0 -24px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line)}
   .kicker{font-weight:600;color:var(--muted)}
   .drawer h2{margin:14px 0 8px;font-size:24px;letter-spacing:-.02em;overflow-wrap:anywhere}
   .taglist{display:flex;flex-wrap:wrap;gap:6px}
@@ -143,11 +145,13 @@
   .acts{display:flex;flex-wrap:wrap;gap:8px}
   .drawer .acts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
   .drawer .acts .btn{grid-column:span 3;padding:0 8px}
-  .drawer .acts #remindBtn,.drawer .acts button:last-of-type:nth-child(even),.drawer .acts a.btn:only-of-type{grid-column:span 6}
+  .drawer .acts #remindBtn,.drawer .acts a.btn:only-of-type{grid-column:span 6}
+  .drawer .acts button:last-of-type:nth-child(even of :not([hidden])){grid-column:span 6}   /* alone in its row: takes the whole row. A hidden button does not count */
   .drawer .acts a.btn{grid-column:span 2}
   /* one gold at a time: while a panel is open below, its own button is the gold one */
   #remindBox{scroll-margin:72px 0 16px}
-  .drawer .acts:has(+ #remindBox > *) .btn.pri{border-color:var(--ctl-line);background:#fff;color:var(--ink);box-shadow:none}
+  .drawer:focus{outline:none}
+  .drawer:has(#remindBox .btn.pri) #lineBox .btn.pri,.drawer .acts:has(+ #remindBox > *) .btn.pri{border-color:var(--ctl-line);background:#fff;color:var(--ink);box-shadow:none}
   .remind{margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--bg)}
   .remind.ok{background:var(--purple-dim-2);box-shadow:inset 0 0 0 1px #D8CDFC}
   .remind.sent{background:var(--green-bg);color:var(--green);font-weight:600}
@@ -287,7 +291,7 @@
   </div>
 </header>
 <div class="wrap"><div id="content"><div class="loading">Loading</div></div></div>
-<div id="cardwrap"><div class="scrim" id="scrim"></div><aside class="drawer" id="drawer" aria-label="Customer card"></aside></div>
+<div id="cardwrap"><div class="scrim" id="scrim"></div><aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Student card" tabindex="-1"></aside></div>
 
 <script>
 // Customer cards: one per person, from /api/customers on cpr-syndicate-renewals
@@ -330,11 +334,27 @@ async function load(fresh){
     await groupsP;
     ALL.forEach(c=>{ c._q=[c.n,c.e,c.p,c.loc,(c.b||[]).map(x=>x.c+' '+x.loc).join(' '),c.old&&c.old.cert].join(' ').toLowerCase(); });
     render();
-    // ?open=<email> (Schedule tab "Open customer card"): open that student's card
-    const openEmail=(new URLSearchParams(location.search).get('open')||'').trim().toLowerCase();
-    if(openEmail){ const c=ALL.find(x=>String(x.e||'').toLowerCase()===openEmail); if(c) openCard(c); else { q=openEmail; document.getElementById('search').value=openEmail; render(); } }
+    // ?open=<email>&d=<date>&t=<time> (Calendar "Open student card"): open that student's card at that class
+    const ask=new URLSearchParams(location.search), a=Object.fromEntries(['open','d','t','c','l'].map(k=>[k,ask.get(k)||'']));
+    if(a.open.trim()){ if(!showAsked(a,fresh===true)) return load(true);
+      ['open','d','t','c','l'].forEach(k=>ask.delete(k)); history.replaceState(null,'',location.pathname+(String(ask)?'?'+ask:'')); }   // the student's email does not stay in the address
   }catch(e){ document.getElementById('content').innerHTML='<div class="empty bad">Could not load customers: '+esc(e.message)+'. Press Refresh to try again.</div>'; }
 }
+
+// The student the Calendar asked for, at that class. false: booked or moved in the last minutes, the saved list does not have it yet. last = this is the newest list
+function showAsked(a,last){
+  const email=a.open.trim().toLowerCase(), c=ALL.find(x=>String(x.e||'').toLowerCase()===email||(x.alt||[]).some(y=>String(y).toLowerCase()===email));
+  if(!last&&!(c&&(!a.d||(c.b||[]).some(x=>x.d===a.d&&(!a.t||x.t===a.t))))) return false;
+  if(c) openCard(c,{d:a.d,t:a.t,c:a.c,l:a.l}); else { q=email; document.getElementById('search').value=email; render(); }
+  return true;
+}
+// dashboard.html calls this when this page is open already. Loading it again would lose typed codes and the answer to a message that is just going out. false = nothing loaded yet
+window.openAsked=a=>{
+  if(!ALL.length) return false;
+  if(window.SynLine&&SynLine.unsaved()&&!confirm('The new way in is not saved. Show the other student anyway?')) return true;
+  if(!showAsked(a,false)){ dropCard(); load(true).then(()=>showAsked(a,true)); }
+  return true;
+};
 
 const isOlderOnly = c => (c.src||[]).length===1 && c.src[0]==='older';
 // students imported from earlier booking systems (2026-12-13): no booking-app record, amounts not on file
@@ -505,12 +525,38 @@ function renewalLine(c){
   }
   return 'Not in renewal emails yet';
 }
-function openCard(c){
+// The 7-step line on top of the card (studentline.js), for paid BLS, Heartsaver and Red Cross classes
+const LINE_COURSE={bls:1,heartsaver:1,'red-cross':1};
+const lineClasses=c=>(c.b||[]).filter(x=>x.id&&x.s==='paid'&&x.d&&LINE_COURSE[x.cid]).sort((a,b)=>(b.d+b.t).localeCompare(a.d+a.t));
+// Which class shows first: the one the card was opened from, today's, the next one, the latest one
+const courseKind=t=>/instructor/i.test(t)?'instructor':/red\s*cross/i.test(t)?'red-cross':/heartsaver/i.test(t)?'heartsaver':/\bbls\b/i.test(t)?'bls':'';
+function lineFirst(a,want){
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()), at=f=>a.findIndex(f);
+  const w=want||{}, words=t=>String(t||'').toLowerCase().match(/[a-z]{3,}/g)||[], city=words(w.l), kind=courseKind(w.c||''), near=x=>words(x.loc).filter(y=>city.includes(y)).length;
+  const hit=w.id?a.filter(x=>x.id===w.id):w.d?a.filter(x=>x.d===w.d&&(!w.t||x.t===w.t)&&(!kind||x.cid===kind)).sort((p,q)=>near(q)-near(p)):[];   // two classes at the same time: the course, then the city from the calendar
+  let i=hit.length?a.indexOf(hit[0]):-1; const miss=(w.id||w.d)&&i<0;
+  if(i<0) i=at(x=>x.d===day);
+  if(i<0) i=a.filter(x=>x.d>day).length-1;
+  return {i:Math.max(0,i),note:miss?'The class you clicked has no steps here. This is another class.':''};
+}
+async function lineCall(method,data,quiet){
+  const h={authorization:'Bearer '+pass(),'content-type':'application/json'}, get=method==='GET';
+  let r; try{ r=await fetch(`${API}/api/student${get?'?'+new URLSearchParams(data):''}`,get?{headers:h}:{method,headers:h,body:JSON.stringify(data)}); }
+  catch(e){ throw new Error('No answer. Check the internet.'); }
+  if(r.status===401){ if(window.SYN_ON_VERCEL&&!quiet) synSignedOut(); throw new Error('Please sign in again.'); }   // quiet = the card looks by itself once a minute: never throw someone out of what they type
+  return r.json().catch(()=>{ throw new Error('No clear answer from the server.'); });
+}
+// when a message went out, in your own time
+const sentAt=ms=>{ const k=x=>new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(x), d=k(ms), n=Math.round((Date.parse(k(Date.now()))-Date.parse(d))/864e5); return `${n===0?'Today':n===1?'Yesterday':fmtDate(d)}, ${new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`; };
+const sendLog=list=>list.map(x=>`<div class="ev${x.ok===false?'':' paid'}"><div class="t">${esc(x.t)}${x.copied?'':x.ok===false?', not sure it went out':' sent'}</div><div class="s">${esc(sentAt(x.at))}, by ${esc(x.by)}, ${esc(x.how)}</div></div>`).join('');
+let CARD_FROM=null;   // where the keyboard was before the card opened
+function openCard(c,want){
+  const lines=lineClasses(c);
   const paid=(c.b||[]).filter(x=>x.s==='paid');
   const phone=c.p?String(c.p):'';
   const tel=phone.replace(/[^\d+]/g,'');
   const dup=c.dup?`<div class="flag"><b>Shared phone number</b>${esc(phone)} is also on ${c.dup.length===1?'another card':c.dup.length+' other cards'}. Family members often share a phone, so cards are never merged on their own.
-    ${c.dup.map((d,i)=>`<div class="who">${esc(d.n||'No name')} (${esc(d.e)})<div class="btns"><button class="btn pri" data-dup="merge" data-i="${i}">Same person, merge cards</button><button class="btn" data-dup="different" data-i="${i}">Different people</button></div></div>`).join('')}</div>`:'';
+    ${c.dup.map((d,i)=>`<div class="who">${esc(d.n||'No name')} (${esc(d.e)})<div class="btns"><button class="btn${lines.length?'':' pri'}" data-dup="merge" data-i="${i}">Same person, merge cards</button><button class="btn" data-dup="different" data-i="${i}">Different people</button></div></div>`).join('')}</div>`:'';
   const ab=(!c.np && (c.b||[]).length)?`<div class="flag red"><b>Never finished checkout</b>Started booking ${c.b.length===1?'a class':c.b.length+' times'} and never paid.${c.lead&&c.lead.last?` The ${LEAD_TOUCH(c.lead.last)} follow-up email went out.`:''}</div>`:'';
   const older=isOlderOnly(c)?`<div class="flag grey"><b>Older student list</b>Imported from past Square customer exports. No booking details on file${c.old&&c.old.cert?`, course listed as ${esc(c.old.cert)}`:''}.</div>`:'';
   const nx=c.next?(c.b||[]).findIndex(x=>x.lid&&x.s==='paid'&&x.d===c.next.d&&(x.t||'')===(c.next.t||'')):-1;   // the next class carries its cancel button up in Right now
@@ -524,9 +570,10 @@ function openCard(c){
     return `<div class="ev ${up?'next':esc(x.s)}"><div class="t">${title}</div><div class="s">${sub}</div>${act}</div>`;
   }).join('') + (c.old?`<div class="ev"><div class="t">Older student list${c.old.cert?' · '+esc(c.old.cert):''}</div><div class="s">${c.old.exp?'Certification expires '+fmtDate(c.old.exp):'No dates on file'}</div></div>`:'');
   document.getElementById('drawer').innerHTML=`
-    <div class="dhead"><div class="kicker">Customer</div><button class="btn" id="closeCard"><i class="i i-x"></i>Close</button></div>
+    <div class="dhead"><div class="kicker">Student</div><button class="btn" id="closeCard"><i class="i i-x"></i>Close</button></div>
     <h2>${esc(c.n||c.e)}</h2>
     <div class="taglist">${tags(c)}${c.loc?`<span class="tag t-imp">${esc(c.loc)}</span>`:''}</div>
+    ${lines.length?'<div id="lineBox"></div>':''}
     ${dup}${ab}${older}
     <div class="nums">
       <div class="num"><div class="v">${c.np||0}</div><div class="k">Classes paid</div></div>
@@ -546,18 +593,24 @@ function openCard(c){
       <div class="row"><span>Renewal emails</span><span>${renewalLine(c)}</span></div>
     </div>
     <div class="sec"><h4>Actions</h4><div class="acts">
-      <button class="btn pri" id="remindBtn">${isExpired(c)?'Send expired email':'Send renewal reminder'}</button>
+      <button class="btn${lines.length?'':' pri'}" id="remindBtn">${isExpired(c)?'Send expired email':'Send renewal reminder'}</button>
       <button class="btn" id="bookBtn">${(c.np||c.old)?'Book renewal':'Book a class'}</button>
-      ${c.next&&c.next.loc!=='Rancho Cucamonga'?'<button class="btn" id="confirmBtn">Resend confirmation</button>':''}
+      ${c.next&&c.next.loc!=='Rancho Cucamonga'?`<button class="btn" id="confirmBtn"${lines.some(x=>x.d===c.next.d&&(x.t||'')===(c.next.t||''))?' data-line hidden':''}>Resend confirmation</button>`:''}
       ${(c.b||[]).some(x=>x.lid)?'<button class="btn" id="disputeBtn">Build dispute record</button>':''}
       ${(c.src||[]).some(x=>x==='booking'||x==='older')?'<button class="btn" id="editBtn">Edit details</button>':''}
       <a class="btn" href="mailto:${esc(c.e)}">Email</a>${tel?`<a class="btn" href="tel:${esc(tel)}">Call</a><a class="btn" href="sms:${esc(tel)}">Text</a>`:''}
     </div><div id="remindBox"></div></div>
-    <div class="sec"><h4>History</h4><div class="tl">${ev||'<div class="ev"><div class="s">Nothing on file</div></div>'}</div></div>`;
-  document.getElementById('cardwrap').classList.add('open');
-  document.getElementById('drawer').scrollTop=0;   // the next student starts at the top
+    <div class="sec"><h4>History</h4><div class="tl"><div id="sendLog"></div>${ev||'<div class="ev"><div class="s">Nothing on file</div></div>'}</div></div>`;
+  { const w=document.getElementById('cardwrap'), d=document.getElementById('drawer'); if(!w.classList.contains('open')) CARD_FROM=document.activeElement; w.classList.add('open'); d.scrollTop=0; d.focus({preventScroll:true}); }   // the next student starts at the top, and the keyboard is in the card
   { const rb=document.getElementById('remindBox'); new MutationObserver(()=>{ if(rb.firstElementChild) rb.scrollIntoView({block:'nearest'}); }).observe(rb,{childList:true}); }   // the answer under the buttons comes into view
   document.getElementById('closeCard').onclick=closeCard;
+  const spare=on=>{ const b=document.querySelector('#confirmBtn[data-line]'); if(b) b.hidden=!on; };   // the steps have their own button; without them the old one is back
+  if(!window.SynLine){ const lb=document.getElementById('lineBox'); if(lb&&lines.length){ lb.textContent='The steps did not load. Reload the page.'; spare(true); } }
+  else if(lines.length) SynLine.open(document.getElementById('lineBox'),{...lineFirst(lines,want),name:c.n||'',list:lines.map(x=>{ const when=`${fmtDate(x.d)}${x.t?', '+fmtTime(x.t):''}`; const who=x.n&&x.n!==c.n?x.n+': ':''; return {id:x.id,d:x.d,t:x.t||'',who,course:x.c,place:x.loc,when,label:`${who}${x.c}, ${x.loc}, ${when}`}; })},lineCall,(list,g)=>{
+    const h=document.getElementById('sendLog'); if(h) h.innerHTML=sendLog(list); spare(!g);
+    const up=document.querySelector('#drawer .t-up'); if(up) up.hidden=!!(g&&g.cls.over)&&!(c.b||[]).some(x=>x.s==='paid'&&x.d&&x.d>g.cls.day);   // today's class is over: it is not upcoming any more
+  });
+  else SynLine.close();
   document.getElementById('remindBtn').onclick=()=>remindCheck(c);
   document.getElementById('bookBtn').onclick=()=>bookPanel(c);
   const cb=document.getElementById('confirmBtn'); if(cb) cb.onclick=()=>confirmCheck(c);
@@ -606,8 +659,9 @@ async function crmCall(payload){
 }
 async function refreshAndOpen(email){
   await load(true);
-  const c=ALL.find(x=>x.e===email||(x.alt||[]).includes(email));
-  if(c) openCard(c);
+  const c=ALL.find(x=>x.e===email||(x.alt||[]).includes(email)), at=window.SynLine&&SynLine.now();
+  if(window.SynLine&&SynLine.busy()){ const m=document.getElementById('edMsg'); if(m) m.textContent='Saved. You see it when you open the card again.'; return; }   // never redraw under someone who types or sends
+  if(c) openCard(c,at&&(c.b||[]).some(x=>x.id===at.id)?{id:at.id}:undefined);
 }
 async function crmDecide(c,action,other,el){
   const words={merge:`Show ${other} inside this card? Bookings are not changed, and you can unmerge later.`,different:`Mark ${other} as a different person? The shared-phone flag goes away for this pair.`,unmerge:`Split ${other} back into its own card?`};
@@ -707,7 +761,8 @@ function bookPanel(c){
   document.getElementById('bkCopy').onclick=async()=>{ const u=pick(); if(!u) return; try{ await navigator.clipboard.writeText(u); document.getElementById('bkMsg').textContent='Link copied. Paste it into a text or email to the student.'; }catch{ prompt('Copy this link:',u); } };
   document.getElementById('bkCancel').onclick=()=>{ box.innerHTML=''; };
 }
-function closeCard(){ document.getElementById('cardwrap').classList.remove('open'); }
+function closeCard(){ if(window.SynLine&&SynLine.unsaved()&&!confirm('The new way in is not saved. Close anyway?')) return; dropCard(); }
+function dropCard(){ if(window.SynLine) SynLine.close(); document.getElementById('cardwrap').classList.remove('open'); const a=CARD_FROM; CARD_FROM=null; if(a&&a!==document.body&&a.isConnected&&!a.matches('input,textarea,select')) a.focus({preventScroll:true}); }   // never into a field: a phone would open its keyboard
 document.getElementById('scrim').onclick=closeCard;
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeCard(); });
 
@@ -887,7 +942,7 @@ function renderToday(){
       <div class="stat"><div class="l">Started, not paid today</div><div class="v">${unpaidToday.length}</div><div class="d">abandoned checkout emails follow up</div></div>
     </div>
     <div class="tgrid">
-    <div class="daylist"><h3>Today's classes</h3>${classes.length?classes.map(([k,list])=>{const [l,t,crs]=k.split('|');return `<div class="cls"><span class="tm">${esc(fmtTime(t))}</span><div><b>${esc(l)}</b> <span class="crs">· ${esc(crs)}</span><div class="names">${list.map(o=>`<a href="#" data-open="${esc(o.c.e)}">${esc(o.c.n||o.c.e)}</a>`).join(', ')}</div></div><span class="ct">${list.length} student${list.length===1?'':'s'}</span></div>`;}).join(''):'<div class="none">No classes today.</div>'}</div>
+    <div class="daylist"><h3>Today's classes</h3>${classes.length?classes.map(([k,list])=>{const [l,t,crs]=k.split('|');return `<div class="cls"><span class="tm">${esc(fmtTime(t))}</span><div><b>${esc(l)}</b> <span class="crs">· ${esc(crs)}</span><div class="names">${list.map(o=>`<a href="#" data-open="${esc(o.c.e)}" data-d="${esc(o.x.d)}" data-t="${esc(o.x.t)}">${esc(o.c.n||o.c.e)}</a>`).join(', ')}</div></div><span class="ct">${list.length} student${list.length===1?'':'s'}</span></div>`;}).join(''):'<div class="none">No classes today.</div>'}</div>
     <div class="tcol">
     <div class="daylist"><h3>Needs attention</h3>
       <div class="attn"><span>Shared phone numbers to review</span><b>${(COUNTS.sharedPhone||0).toLocaleString()}</b></div>
@@ -895,9 +950,9 @@ function renderToday(){
       <div class="attn"><span>Expired students still queued for their expired email (25 a day)</span><b>${queued.toLocaleString()}</b></div>
       <div class="attn"><span>Unfinished checkouts today (follow-up emails send automatically)</span><b>${unpaidToday.length}</b></div>
     </div>
-    <div class="daylist"><h3>New bookings today</h3>${newToday.length?newToday.map(o=>`<div class="nb"><a href="#" data-open="${esc(o.c.e)}">${esc(o.c.n||o.c.e)}</a> · ${money(o.x.amt)}<div class="sub">${esc(o.x.c)} · ${esc(o.x.loc)} · ${esc(fmtDate(o.x.d))} ${esc(fmtTime(o.x.t))}</div></div>`).join(''):'<div class="none">None yet today.</div>'}</div>
+    <div class="daylist"><h3>New bookings today</h3>${newToday.length?newToday.map(o=>`<div class="nb"><a href="#" data-open="${esc(o.c.e)}" data-d="${esc(o.x.d)}" data-t="${esc(o.x.t)}">${esc(o.c.n||o.c.e)}</a> · ${money(o.x.amt)}<div class="sub">${esc(o.x.c)} · ${esc(o.x.loc)} · ${esc(fmtDate(o.x.d))} ${esc(fmtTime(o.x.t))}</div></div>`).join(''):'<div class="none">None yet today.</div>'}</div>
     </div></div>`;
-  document.querySelectorAll('#content [data-open]').forEach(el=>el.onclick=(e)=>{e.preventDefault();const c=ALL.find(x=>x.e===el.dataset.open);if(c)openCard(c);});
+  document.querySelectorAll('#content [data-open]').forEach(el=>el.onclick=(e)=>{e.preventDefault();const c=ALL.find(x=>x.e===el.dataset.open);if(c)openCard(c,{d:el.dataset.d,t:el.dataset.t});});
   wireGroupNotice();
 }
 
@@ -1016,6 +1071,7 @@ async function bookingStatus(c,x,action,btn){
     const n8=r.side&&r.side.n8n;
     box.innerHTML=`<div class="remind ok"><b>${action==='paid'?'Marked paid and confirmed.':'Marked cancelled.'}</b> ${esc(d.classLabel)}.${n8&&n8!=='ok'?` <br>Calendar/GoHighLevel step: ${esc(n8)} (tell Claude).`:''} Refresh to see it in the list.</div>`;
     btn.innerHTML='<i class="i i-check"></i>'+(action==='paid'?'Paid':'Cancelled');
+    if(window.SynLine) SynLine.look();   // the steps of a cancelled class go away at once
   }catch(e){ box.innerHTML=`<div class="remind no"><b>Not changed.</b> ${esc(e.message)}</div>`; btn.disabled=false; }
 }
 let qt; document.getElementById('search').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value;page=0;if(ALL.length)render();},150);});

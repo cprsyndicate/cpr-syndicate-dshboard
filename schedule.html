@@ -535,25 +535,25 @@ async function fetchEvents(dayStart, dayEnd){
   } catch(err){ return {ok:false, reason:err.message}; }
 }
 
-/* demo events transcribed from the screenshot (times shown are Eastern) */
+/* sample rows with made-up names, for a page without Google Calendar (times shown are Eastern) */
 function demoEvents(){
   const raw = [
-    ['11:30','Columbus','Hien Watkins','Red Cross First Aid'],
-    ['12:00','Manhattan','Dalilah Gonzalez','BLS Provider'],
-    ['12:00','Tempe','James Jessup','Red Cross First Aid'],
-    ['12:30','Houston','Sayuri Rodriguez','Red Cross First Aid'],
-    ['14:00','Columbus','Hien Watkins','Red Cross First Aid'],
-    ['14:30','San Francisco','Belcim Aydin','Red Cross First Aid'],
-    ['14:30','Tempe','Lucia Lucero','Red Cross First Aid'],
-    ['14:30','Tempe','Marlyn Quinones','Red Cross First Aid'],
-    ['15:00','Columbus','Yazmin Loewy','Red Cross First Aid'],
-    ['16:00','Houston','Gail Jackson','Red Cross First Aid'],
-    ['16:00','Houston','Thomas Jackson','BLS Provider'],
-    ['17:00','San Francisco','Neil Vexler','Red Cross First Aid'],
-    ['19:30','Tempe',"D'Andre Graham",'Red Cross First Aid'],
-    ['21:00','Pasadena','Arthur Yanikyan','BLS Provider'],
-    ['21:00','Pasadena','Syuzan Yanikyan','Heartsaver'],
-    ['22:00','San Francisco','Helena Gold','Red Cross First Aid'],
+    ['11:30','Columbus','Ava Stone','Red Cross First Aid'],
+    ['12:00','Manhattan','Liam Brook','BLS Provider'],
+    ['12:00','Tempe','Noah Field','Red Cross First Aid'],
+    ['12:30','Houston','Mia Rivers','Red Cross First Aid'],
+    ['14:00','Columbus','Ava Stone','Red Cross First Aid'],
+    ['14:30','San Francisco','Zoe Marsh','Red Cross First Aid'],
+    ['14:30','Tempe','Ivy Lake','Red Cross First Aid'],
+    ['14:30','Tempe','Leo Banks','Red Cross First Aid'],
+    ['15:00','Columbus','Max Hill','Red Cross First Aid'],
+    ['16:00','Houston','Ella Woods','Red Cross First Aid'],
+    ['16:00','Houston','Owen Woods','BLS Provider'],
+    ['17:00','San Francisco','Ruby Vale','Red Cross First Aid'],
+    ['19:30','Tempe','Finn Park','Red Cross First Aid'],
+    ['21:00','Pasadena','Nora West','BLS Provider'],
+    ['21:00','Pasadena','Jude West','Heartsaver'],
+    ['22:00','San Francisco','Isla Moor','Red Cross First Aid'],
   ];
   return raw.map(([hm,loc,stu,course])=>{
     const start = new Date('2026-06-04T'+hm+':00-04:00');  // treat shown time as Eastern instant
@@ -1546,9 +1546,10 @@ async function openBookingModal(pre){
 }
 
 // ---- BOOKING ACTIONS: click a student's class ----
-function openCustomerCard(email){
-  if(window.parent!==window){ window.parent.postMessage({type:'open-card',email},location.origin); closeGm(); }
-  else window.open('students.html?open='+encodeURIComponent(email),'_blank');
+function openCustomerCard(ev){   // the student card, at exactly this class (day and time in the class city)
+  const d=dayKeyInTz(ev.start,ev.tz), t=new Intl.DateTimeFormat('en-GB',{timeZone:ev.tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(ev.start);
+  if(window.parent!==window){ window.parent.postMessage({type:'open-card',email:ev.email,d,t,c:ev.course||'',l:ev.location||''},location.origin); closeGm(); }
+  else window.open('students.html?'+new URLSearchParams({open:ev.email,d,t,c:ev.course||'',l:ev.location||''}),'_blank');
 }
 function showBookingActions(ev){
   const tz=displayTz();
@@ -1558,7 +1559,7 @@ function showBookingActions(ev){
     +(ev.email||ev.phone?'<div class="contact">'+(ev.email?'<span><i class="i i-mail"></i>'+esc(ev.email)+'</span>':'')+(ev.phone?'<span><i class="i i-phone"></i>'+esc(ev.phone)+'</span>':'')+'</div>':'')
     +passRowHtml()
     +'<div class="actbtns">'
-    +(ev.email?'<button class="btn pri" id="ba_card"><i class="i i-user"></i>Open customer card</button><button class="btn" id="ba_resend"><i class="i i-mail"></i>Resend confirmation</button>':'')
+    +(ev.email?'<button class="btn pri" id="ba_card"><i class="i i-user"></i>Open student card</button>':'')
     +(ev.rlink?'<a class="btn" href="'+esc(ev.rlink)+'" target="_blank" rel="noopener"><i class="i i-move"></i>Reschedule</a>':'')
     +'<button class="btn" id="ba_book"><i class="i i-cap"></i>Book another class</button>'
     +(ev.phone?'<a class="btn" href="tel:'+esc(ev.phone.replace(/[^\d+]/g,''))+'"><i class="i i-phone"></i>Call</a>':'')
@@ -1587,21 +1588,7 @@ function showBookingActions(ev){
       setTimeout(()=>load(),4000);
     }catch(err){ msg.style.color='var(--red)'; msg.textContent='Not changed: '+err.message; b.target.disabled=false; }
   };
-  if(ev.email){
-    document.getElementById('ba_card').onclick=()=>openCustomerCard(ev.email);
-    document.getElementById('ba_resend').onclick=async b=>{
-      if(!takePass(msg)) return;
-      const call=async dry=>{ const r=await fetch(RENEWALS_API+'/api/resend-confirmation',{method:'POST',headers:{authorization:'Bearer '+gpass(),'content-type':'application/json'},body:JSON.stringify({email:ev.email,dry})});
-        if(r.status===401){ if(window.SYN_ON_VERCEL) synSignedOut(); sessionStorage.removeItem('board_pass'); throw new Error('Wrong passcode'); } return r.json(); };
-      b.target.disabled=true; msg.style.color='var(--muted)'; msg.textContent='Checking';
-      try{
-        const d=await call(true); if(!d.ok) throw new Error(d.reason||d.error||'Could not check');
-        if(!confirm('Resend the confirmation email to '+d.to+'?\n\nClass: '+d.classLabel+'\nSame email they got when they paid, with their reschedule link. Email only, no text.')){ msg.textContent=''; b.target.disabled=false; return; }
-        msg.textContent='Sending'; const s2=await call(false); if(!s2.ok) throw new Error(s2.reason||s2.error||'Not sent');
-        msg.style.color='var(--green)'; msg.textContent='Confirmation sent to '+d.to+'.';
-      }catch(err){ msg.style.color='var(--red)'; msg.textContent='Not sent: '+err.message; b.target.disabled=false; }
-    };
-  }
+  if(ev.email) document.getElementById('ba_card').onclick=()=>openCustomerCard(ev);   // texts and emails go out from the card
   openGm();
 }
 loadGroups();
