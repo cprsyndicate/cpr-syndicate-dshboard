@@ -121,3 +121,5 @@
   #say{bottom:16px}
 }
 @media(max-width:374px){.mini .s,.mini .now{width:24px}}
+/* lesson.css is loaded before this file: two of its rules must win here all the same */
+.q .txt h2{margin-top:0} .txt .r b{font-weight:600}

@@ -16,7 +16,7 @@ window.SynLesson = (() => {
   function dress(box, say, ref) {
     for (const x of box.querySelectorAll('.bub')) { const t = x.textContent; x.insertAdjacentHTML('afterend', '<button type="button" class="btn sm cp">Copy</button>'); x.nextSibling.onclick = async () => say(await copy(t) ? 'Copied' : 'Please mark the text and copy it.'); }
     const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), long = []; while (w.nextNode()) if (/https?:\/\/\S{20}/.test(w.currentNode.data)) long.push(w.currentNode);
-    for (const t of long) { const f = document.createDocumentFragment(); t.data.split(/(?<=[^:/]\/)/).forEach((x, i) => { if (i) f.append(document.createElement('wbr')); f.append(x); }); t.replaceWith(f); }   // a long address breaks after a slash
+    for (const t of long) { const f = document.createDocumentFragment(); t.data.replace(/([^:/]\/)/g, '$1\u0001').split('\u0001').forEach((x, i) => { if (i) f.append(document.createElement('wbr')); f.append(x); }); t.replaceWith(f); }   // a long address breaks after a slash
     for (const a of box.querySelectorAll('a.ref')) ref(a, a.dataset.page);
     for (const i of box.querySelectorAll('figure img')) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `Bigger: ${i.alt}`); i.replaceWith(b); b.append(i); b.onclick = () => show(i); }
     for (const t of box.querySelectorAll('table')) { const rows = [...t.rows], h = rows[0] && rows[0].querySelector('th') ? [...rows[0].cells].map((c) => c.textContent) : null; if (!h || h.length < 3) continue; t.classList.add('wide'); if (!t.tHead) rows[0].classList.add('head'); for (const r of rows.slice(1)) [...r.cells].forEach((c, i) => { c.dataset.l = h[i] || ''; }); }

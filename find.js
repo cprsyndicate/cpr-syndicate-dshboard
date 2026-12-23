@@ -5,6 +5,8 @@
 //   find.rank(text)      what the caller says -> [{ k, t }, ...]: the best cards, the best one first, never more than 3
 //                        nothing typed yet: [] (show the 8 main cards)
 //                        no card fits: the first 3 of find.nothing, and .found of the list is false
+//   find.guess(text)     the same as rank, but when no card fits it looks once more: one letter of a word may be missing, too much, swapped or (in longer words) another one.
+//                        Then .guess of the list is true: say "maybe". The red line's card always stays in such a list, because the word we do not know may be the important one
 //   find.nothing         all cards to show when no card fits, in this order
 //   find.always          the red line: { line, card, ... }. It must stand on the screen all the time, whatever is typed, also without a search
 (function (root) {
@@ -41,7 +43,7 @@
       return { line: ` ${p.join(' ')} `, long: p.length > 2, real, worth: Math.sqrt(n * n * n) };      // n ** 1.5, but the same to the last digit in Python and in every browser. Or two equal cards could change places
     }) }));
     const nothing = rules['nothing found'].map((k) => all.find((c) => c.k === k)).filter(Boolean);
-    const answer = (list, found) => Object.defineProperty(list.slice(0, 3).map(card), 'found', { value: found });
+    const answer = (list, found, guess = false) => Object.defineProperties(list.slice(0, 3).map(card), { found: { value: found }, guess: { value: guess } });
 
     function rank(text) {
       let s = typeof text === 'string' ? text : ''; if (!s.trim()) return answer([], false);
@@ -63,9 +65,23 @@
       return answer(res.length ? res.map((x) => x.c) : nothing, res.length > 0);
     }
 
+    const known = [...new Set(all.flatMap((c) => c.phrases.flatMap((p) => p.line.split(' '))))].filter((w) => w.length > 3);
+    /** one letter apart? The first letter is always right. Words of 3 letters: only a letter that is missing. Words of 4 letters: not another letter, or "fine" would be "find" */
+    function slip(a, b) {
+      if (a.length < 3 || a[0] !== b[0] || Math.abs(a.length - b.length) > 1 || (a.length < 4 && b.length < 4)) return false;
+      let i = 0, j = 0; while (i < a.length && a[i] === b[i]) i++; while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+      const x = a.slice(i, a.length - j), y = b.slice(i, b.length - j); return x.length + y.length === 1 || (x.length === 1 && y.length === 1 && a.length > 4) || (x.length === 2 && x[0] === y[1] && x[1] === y[0]);
+    }
+    function guess(text) {
+      const r = rank(text); if (r.found || typeof text !== 'string' || text.length > LONG) return r;
+      const said = norm(text), other = said.map((w) => (known.includes(w) ? [] : known.filter((x) => slip(w, x)).slice(0, 5))); let best = null, inDanger = false;
+      for (let i = 0; i < said.length; i++) for (const x of other[i]) { const a = rank(said.map((w, n) => (n === i ? x : other[n][0] || w)).join(' ')); if (a.found) { best = best || a; inDanger = inDanger || a[0].k === red; } }      // every word it may be, one after the other
+      if (!best) return r; const rest = best.filter((x) => x.k !== red).slice(0, 2), one = all.find((c) => c.k === red); return answer(one ? (inDanger ? [one, ...rest] : [...rest, one]) : rest, true, true);
+    }
+
     // A browser makes a pattern when it is used first. That would cost 80 ms while the first words are typed. Here it costs 20 ms, before anybody types
     const warm = all.flatMap((c) => c.phrases.map((p) => p.line)).join('').slice(0, LONG); for (let n = 0; n < 2; n++) for (const x of [anyTyping, ...harmless, later, ...hurt, ...danger]) warm.search(x);
-    return { rank, nothing: nothing.map(card), always: rules.always };
+    return { rank, guess, nothing: nothing.map(card), always: rules.always };
   }
   root.SynFind = { make };
 })(typeof window === 'undefined' ? globalThis : window);
