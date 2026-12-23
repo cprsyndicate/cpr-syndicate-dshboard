@@ -252,7 +252,7 @@ window.SynLine = (() => {
     const k = S.open; shut(); draw(`[data-msg="${k}"],[data-room]`);
   }, true);
 
-  const fresh = () => { if (S && S.g && !document.hidden && !S.open && !S.busy && S.el.isConnected) load(true); };   // a card that stays open keeps up with the clock
+  const fresh = () => { if (S && S.g && !document.hidden && !S.open && !S.busy && S.el.getClientRects().length) load(true); };   // a card that stays open keeps up with the clock, but not while another tab of the dashboard is in front
   setInterval(fresh, 60000); document.addEventListener('visibilitychange', fresh);
   return {
     toast, calm, now: () => (S ? S.list[S.i] : null), busy: () => !!(S && (S.open || S.busy)), unsaved: () => dirty(), look: () => { if (S && S.g) load(true); },   // for students.html: the class on the card, is someone at work in it, a new look now
