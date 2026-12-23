@@ -1,0 +1,141 @@
+/* Onboarding tab, look 1 "The line" (Dec 2026). One line runs down the page. Green = done, gold = now, grey = later. The open module is the white card on the line.
+   Three text sizes: L the one big thing, M what matters now, S everything else. Colors and buttons: ui.css. */
+#app{--L:30px;--M:18px;--S:15px;--pad:12px;--tx:60px;--end:20px;--x:30px;
+  --ck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7 10 17l-5-5'/%3E%3C/svg%3E");
+  font-size:var(--S);line-height:22px}
+#app *::before,#app *::after{box-sizing:border-box}
+#app h2{font-size:var(--L);line-height:38px;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere} #app h2:focus{outline:none}
+#app h3{font-size:var(--M);line-height:24px}
+#app .btn{font-size:var(--S)}
+.line,.line ol,.opts,.plain{list-style:none}
+.mut{color:var(--muted)}
+.lead{margin-top:4px;color:var(--ink-2);text-wrap:pretty} .nw{white-space:nowrap}
+.note{margin:0 0 14px;padding:10px 14px;border:1px solid var(--gold-line);border-radius:12px;background:var(--gold-soft);color:var(--gold-ink);font-weight:500}
+.err{color:var(--red);font-weight:500} .err:empty{display:none}
+#say{position:fixed;left:50%;bottom:24px;z-index:50;transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:var(--ink);color:#fff;font-size:15px;font-weight:600} #say:empty{display:none}
+
+/* one row: the dot sits on the line. The line has two halves, above and below the dot, so its color can change at a dot */
+.line{max-width:780px;margin-top:14px}
+.r{--c:calc(var(--pad) + 11px);position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;padding:var(--pad) var(--end) var(--pad) var(--tx);text-wrap:balance}
+.r::before,.r::after,.box::before,.box::after{content:"";position:absolute;left:calc(var(--x) - 2px);width:4px;background:#D9D9E4}
+.r::before{top:-1px;height:calc(var(--c) + 1px)} .r::after{top:var(--c);bottom:-1px}
+.r.done::before,.r.done::after,.r.now::before,.top.on::before,.top.on::after{background:var(--green)}
+.line>.r:first-child::before,.line>.r:last-child::after,.line>.box:first-child::before,.line>.box:first-child .top::before,.line>.box:last-child::after,.line>.box:last-child .r:last-child::after{content:none}
+.r b{font-weight:500;color:var(--ink-2)} .r.done b{color:var(--ink)}
+.st{color:var(--muted);text-align:right} .st .i{margin-left:6px;vertical-align:-.17em}
+/* a row that can be tapped: the button lies over the whole row, so the finger has room */
+.tap{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer} .tap::after{content:"";position:absolute;inset:0;border-radius:12px} .tap:focus-visible{outline:none} .tap:focus-visible::after{outline:3px solid var(--purple);outline-offset:-3px}
+.r:has(.tap:hover){background:rgba(109,59,245,.045);border-radius:12px} .r .btn{position:relative;z-index:2}
+.r .chev{margin-left:6px;transition:transform .12s} .tap[aria-expanded=true]~.st .chev,.top .chev.up{transform:rotate(180deg)}
+
+.d{position:absolute;z-index:1;left:calc(var(--x) - 14px);top:calc(var(--c) - 14px);display:flex;align-items:center;justify-content:center;width:28px;height:28px;border:2px solid #A9A9BC;border-radius:50%;background:#fff;color:var(--muted);font-size:var(--S);font-style:normal;font-weight:600;line-height:1}
+.s .d{left:calc(var(--x) - 9px);top:calc(var(--c) - 9px);width:18px;height:18px}
+.done .d{border-color:var(--green);background:var(--green) var(--ck) center/16px no-repeat} .s.done .d{background-size:11px}
+.done .d>*{visibility:hidden} .top.hit .d,.now .d{border-color:var(--ink);background:var(--gold);color:var(--ink)} .now .d{box-shadow:0 0 0 3px #FFE9A8}
+
+/* the open module: the same line runs through a white card */
+.box{position:relative;margin:7px 0;padding-bottom:10px;border:1px solid var(--border);border-radius:var(--r);background:#fff}
+.box::before,.box::after{left:calc(var(--x) - 3px)}
+.box::before{top:-10px;height:12px} .box::after{bottom:-10px;height:22px} .box.up::before,.box.ok::before,.box.ok::after{background:var(--green)}
+.box .r{margin:0 -1px}
+.box .top{--c:30px;display:block;padding:18px var(--end) 12px var(--tx)} .box .top .tap{display:block;width:100%} .box .top h3{padding-right:28px}
+.box .top .chev{position:absolute;right:20px;top:20px}
+.box .s{--pad:9px;grid-template-columns:96px minmax(0,1fr) auto}
+.box .s b{font-weight:600;color:var(--ink)} .box .s:not(.done,.now) :is(b,.t){font-weight:400;color:var(--ink-2)} .box .s:not(.done,.now) b{font-weight:500}   /* what comes later is quieter */
+.box .now{--c:30px;align-items:center;padding:8px var(--end) 8px var(--tx)}
+.box .now .st{display:flex;align-items:center;gap:16px} .box .now .btn{min-height:44px} .box .now .t{font-weight:600}
+.box .top .note{margin:10px 0 2px}
+.box .do{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:18px}
+
+/* a page, a question, a video: left the small line of the module, right one white card */
+.two{display:grid;grid-template-columns:252px minmax(0,1fr);gap:32px;align-items:start;max-width:1120px}
+.side{position:sticky;top:24px}
+.mini{margin-top:14px}
+.mini .r{--pad:7px;--end:0px;display:block;padding-left:56px} .mini .top,.mini .last{--pad:12px}
+.mini .r b,.mini .st{display:block;text-align:left}
+.mini .top b,.mini .now b{font-weight:600;color:var(--ink)}
+.q{padding:32px;min-width:0}
+.q h2{margin-top:6px}
+.q .what{margin:14px 0;font-size:var(--M);line-height:27px;color:var(--ink-2)}
+.opts{margin-top:18px} .opts li+li{margin-top:8px}
+.opt{display:flex;gap:12px;width:100%;padding:14px 16px;border:1px solid var(--ctl-line);border-radius:12px;background:#fff;color:var(--ink);font-size:var(--M);line-height:26px;text-align:left;text-wrap:pretty;cursor:pointer} .opt:disabled{cursor:default}
+.opt::before{content:"";flex:none;width:20px;height:20px;margin-top:3px;border:2px solid #A9A9BC;border-radius:50%}
+.opt:hover:enabled{border-color:#A9A9BE;background:#FAFAFD} .opt.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)} .opt.on::before{border:6px solid var(--ink)}
+.bad .opt.opt{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)} .good .opt.opt{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:var(--green-bg)} .bad .opt::before,.good .opt::before{content:none} .opt .i{flex:none;width:20px;height:20px;margin-top:3px} .bad .i{color:var(--red)} .good .i{color:var(--green)}
+.over li:not(.bad,.good) .opt{color:var(--muted)}
+.why{display:block;margin-top:6px} .bad .why b{color:var(--red)} .good .why b{color:var(--green)}
+.again:has(>.err:only-child:empty){display:none}
+.again{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-top:22px} .again .btn{min-height:44px}
+.ph{display:none}
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;border:0;background:none;padding:0;color:var(--purple);font:inherit;font-weight:600;cursor:pointer;text-align:left} .lnk:hover{text-decoration:underline;text-underline-offset:3px} .up.lnk{margin:-10px 0 4px}
+
+/* ---- the text of a lesson ---- */
+.txt{margin-top:20px;font-size:17px;line-height:27px;max-width:700px;overflow-wrap:break-word}
+.txt>.card{border:0;border-radius:0;background:none;padding:0} .txt>.card+.card{margin-top:28px;padding-top:26px;border-top:1px solid var(--line)}
+.txt h2{font-size:21px!important;line-height:28px!important;margin:0 0 10px} .txt h3{margin:22px 0 8px}
+.txt p{margin:0 0 14px} .txt p:last-child{margin-bottom:0} .txt b{font-weight:600}
+.txt ol,.txt ul{margin:0 0 16px;padding-left:26px} .txt li{margin:0 0 9px;padding-left:4px} .txt ol>li::marker{font-weight:600;color:var(--ink)} .txt ul>li::marker{color:#A9A9BC}
+.txt .no ul{list-style:none;padding-left:0} .txt .no li{position:relative;padding-left:32px} .txt .no li::before{content:"";position:absolute;left:0;top:4px;width:20px;height:20px;background:var(--red);-webkit-mask:var(--i-no) center/contain no-repeat;mask:var(--i-no) center/contain no-repeat}
+.txt{--i-no:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")}
+.txt .say{margin:0 0 12px;padding:12px 16px;border-left:4px solid var(--gold);border-radius:0 12px 12px 0;background:#FFFBEC;font-size:18px;line-height:28px;font-weight:500}
+.txt .bub{position:relative;width:fit-content;max-width:100%;margin:0 0 6px;padding:14px 18px;border-radius:18px 18px 18px 5px;background:#EFEFF5;white-space:pre-line;line-height:24px}
+.txt .cp{margin:0 0 20px}
+.txt a.ref{color:var(--purple);font-weight:600;text-decoration:none} .txt a.ref:hover{text-decoration:underline;text-underline-offset:3px}
+.txt .nw{white-space:nowrap}
+.txt table{margin:0 0 18px;border:1px solid var(--border);font-size:16px;line-height:24px} .txt th,.txt td{padding:10px 14px;vertical-align:top;white-space:normal} .txt th{font-size:14px} .txt tr:last-child td{border-bottom:0} .txt td:first-child{font-weight:500}
+.txt .rows{margin:0 0 18px} .txt .rows .r{display:grid;grid-template-columns:190px minmax(0,1fr);gap:4px 20px;padding:14px 0;border-top:1px solid var(--line);text-wrap:wrap} .txt .rows .r::before,.txt .rows .r::after{content:none} .txt .rows .r>span{grid-column:2} .txt .rows .k{grid-row:1/9;font-weight:500;color:var(--ink)} .txt .rows .r b{color:var(--ink)} .txt .rows b b{font-weight:600} .txt i{font-style:normal;color:var(--muted)}
+.txt figure{margin:4px 0 20px} .txt figure button{display:block;max-width:100%;padding:0;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#fff;cursor:zoom-in} .txt img{display:block;max-width:100%;max-height:560px;height:auto} .txt figcaption{margin-top:6px;font-size:15px;color:var(--muted)}
+#big{width:min(96vw,1100px);max-height:96vh;margin:auto;padding:16px;border:0;border-radius:16px;background:#fff;overflow:auto} #big::backdrop{background:rgba(27,27,46,.6)} #big img{display:block;width:100%;height:auto} #big .btn{position:sticky;top:0;float:right;margin:0 0 8px;background:#fff}
+
+/* ---- a video ---- */
+.film{position:relative;margin-top:18px;border-radius:14px;overflow:hidden;background:#1B1B2E} .film video{display:block;width:100%;aspect-ratio:16/9}
+.ctl{display:flex;align-items:center;gap:8px;padding:8px;background:#fff;border:1px solid var(--border);border-top:0;border-radius:0 0 14px 14px} .film.own{border-radius:14px 14px 0 0} .ctl .left{margin-left:auto;padding-right:8px;font-variant-numeric:tabular-nums;color:var(--muted)} .bar{flex:1;height:6px;border-radius:3px;background:#E4E4EE;overflow:hidden} .bar i{display:block;height:100%;width:0;background:var(--green)}
+
+/* ---- the final test ---- */
+.nums{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:6px;margin:0 0 22px}
+.nums button{height:32px;border:1px solid var(--ctl-line);border-radius:8px;background:#fff;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;padding:0} .nums .a{border-color:var(--green);background:var(--green-bg);color:var(--green)} .nums .n{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)} .nums .w{border-color:var(--gold-line);background:var(--gold-soft);color:var(--gold-ink)}
+.plain{margin:14px 0 0;font-size:17px;line-height:26px} .plain li{padding:10px 0;border-top:1px solid var(--line)} .plain li:first-child{border-top:0} .plain li:has(.lnk){padding:2px 0} .plain small{display:block;font-size:var(--S);line-height:22px;color:var(--ink-2)}
+.q h3{margin-top:24px}
+
+/* ---- the team, for Admins ---- */
+.team{max-width:980px;margin-top:14px;overflow:hidden}
+.rep{display:grid;grid-template-columns:minmax(0,1fr) 154px minmax(0,2fr) auto;gap:4px 20px;align-items:center;width:100%;padding:16px 20px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer} .team>div:first-child .rep{border-top:0} .rep:hover{background:#FAFAFD}
+.rep b{overflow-wrap:anywhere} .rep .i{color:var(--muted)} .rep[aria-expanded=true] .i{transform:rotate(180deg)}
+.dots{display:flex;gap:6px} .dots i{width:14px;height:14px;border:2px solid #A9A9BC;border-radius:50%} .dots .y{border-color:var(--green);background:var(--green)} .dots .h{border-color:var(--ink);background:var(--gold)}
+.more{padding:0 20px 20px} .more h4{margin:14px 0 4px;font-size:var(--S);font-weight:600} .more .plain{margin:0;font-size:var(--S);line-height:22px}
+
+@media(max-width:914px){   /* the menu beside this page takes 236px: this is a window of 1150 */
+  #app{--L:26px;--S:16px;--pad:9px;--tx:52px;--end:14px;--x:26px} #app h2{line-height:32px}
+  .line>.r{grid-template-columns:minmax(0,1fr)} .line>.r:has(.chev){padding-right:42px} .line>.r .st{text-align:left} .line>.r .chev{position:absolute;right:14px;top:12px}
+  .box .top{--c:28px;padding:16px var(--end) 9px var(--tx)} .box .top .chev{right:14px;top:18px}
+  .box .s{--c:20px;grid-template-columns:minmax(0,1fr) auto;padding:9px var(--end) 9px var(--tx)}
+  .box .s .t{grid-row:2;grid-column:1/-1;color:var(--ink-2)} .box .now .t{color:var(--ink)}
+  .box .s .t:empty{display:none} .box .s .t:empty + .st{grid-area:2/1/3/3;text-align:left}
+  .box .now .st{display:contents} .box .now .st span{grid-area:1/2} .box .now .t:empty + .st span{grid-area:2/1/3/3} .box .now .btn{grid-row:3;grid-column:1/-1;min-height:48px;margin:10px 0 4px}
+  /* the small line lies flat next to the back arrow: the module, one dot for every step */
+  .ph{display:inline} .pc{display:none}
+  .two{grid-template-columns:minmax(0,1fr);gap:14px}
+  .side{position:static;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center}
+  .side .btn{width:44px;padding:0} .side .btn span,.mini .s b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .mini .now b{position:static;width:auto;height:auto;clip-path:none}
+  .mini{display:flex;flex-wrap:wrap;align-items:center;margin:0}
+  .mini .r{padding:0;height:22px} .mini .top{width:100%;height:auto;min-height:25px} .mini .top .d,.mini .last,.mini .top::before,.mini .top::after,.mini .s::before,.mini .s::after{display:none}
+  .mini .s{width:26px} .mini .s .d{left:0;top:2px} .mini .now{width:auto;padding:0 10px 0 28px} .mini .tap::after{display:none}
+  .q{padding:20px 18px} .q .what{margin:10px 0 12px}
+  .opts{margin-top:14px} .opt{padding:12px 14px;gap:10px}
+  .nums{grid-template-columns:repeat(10,minmax(0,1fr))} .nums button{height:40px}
+}
+@media(max-width:700px){
+  .again{flex-direction:column;align-items:stretch;gap:10px} .again .btn{min-height:48px} .again .lnk{justify-content:center}
+  .again.pair{flex-direction:row} .pair .pri{flex:1} .pair .btn:not(.pri){min-width:96px} .pair .mut{flex:1 1 100%;text-align:center}
+  #app h2.ask{font-size:22px;line-height:29px} .opt{font-size:17px;line-height:24px}
+  .who{gap:10px} .segctl{width:100%}
+  .mini .now{width:26px;padding:0} .mini .now b{position:absolute;width:1px;height:1px;clip-path:inset(50%)}   /* the card right below says "Page 3 of 8" */
+  .nums{display:none;grid-template-columns:repeat(7,minmax(0,1fr))} .nums.open{display:grid} .nums button{height:44px;font-size:15px} .qno{display:flex;align-items:center;justify-content:space-between}
+  .txt .rows .r{grid-template-columns:minmax(0,1fr)} .txt .rows .r>span,.txt .rows .k{grid-area:auto}
+  /* a table with 3 or more columns: every row becomes a small block, each cell says what it is */
+  .txt table.wide,.txt .wide tbody,.txt .wide tr,.txt .wide td{display:block} .txt .wide thead,.txt .wide tr.head{display:none} .txt .wide tr{padding:12px 14px;border-bottom:1px solid var(--border)} .txt .wide tr:last-child{border-bottom:0} .txt .wide td{padding:0;border:0} .txt .wide td+td{margin-top:6px} .txt .wide td:first-child{font-weight:600} .txt .wide td+td::before{content:attr(data-l);display:block;font-size:14px;line-height:20px;color:var(--muted)}
+  .txt th,.txt td{padding:9px 10px}
+  .rep{grid-template-columns:minmax(0,1fr) auto;padding:14px 16px} .rep .dots,.rep .at{grid-column:1/-1} .rep .i{grid-area:1/2} .more{padding:0 16px 16px}
+  #say{bottom:16px}
+}
