@@ -163,6 +163,7 @@
   </div>
   <nav class="side-nav">
   <button class="nav-item active" data-view="today"><span class="icon"><img src="icons/today.png" alt=""></span> Today</button>
+  <button class="nav-item" data-view="callscreen"><span class="icon"><img src="icons/callscreen.png" alt=""></span> Call Screen</button>
   <span class="nav-label">Schedule</span>
   <button class="nav-item" data-view="schedule"><span class="icon"><img src="icons/calendar.png" alt=""></span> Calendar</button>
   <button class="nav-item" data-view="students"><span class="icon"><img src="icons/students.png" alt=""></span> Students</button>
@@ -211,6 +212,11 @@
     <!-- ============ TODAY (CPR West Covina parity: the landing tab) ============ -->
     <section class="view frame active" id="view-today">
       <iframe src="students.html?embed=1&view=today" title="Today"></iframe>
+    </section>
+
+    <!-- ============ CALL SCREEN (what a rep has open during a call; every word to say comes from the server after sign-in, nothing of it stands in this public repo) ============ -->
+    <section class="view frame" id="view-callscreen">
+      <iframe data-src="callscreen.html?embed=1" title="Call Screen" allow="fullscreen; clipboard-write"></iframe>
     </section>
 
     <!-- ============ RENEWALS (CPR West Covina parity: pipeline, tiles, filters, wins, table) ============ -->
@@ -386,6 +392,7 @@
 <script>
 const titles = {
   today:['Today','Classes, new bookings and what needs attention'],
+  callscreen:['Call Screen','Open it on every call'],
   schedule:['Calendar','Every location on one clock, plus instructor shifts'],
   students:['Students','One card per student: bookings, renewals, and actions'],
   group:['Group Training','On-site and group classes, with a renewal reminder 23 months later'],
@@ -408,7 +415,7 @@ const titles = {
 };
 const TOOL_VIEWS = ['atlas','compliance','disputes','courselinks'];
 // header tile per page (pages opened from Tools use the Tools icon)
-const PAGE_ICON = { today:'today', schedule:'calendar', students:'students', group:'group', leads:'leads', renewals:'renewals', analytics:'analytics', ads:'ads', landingpages:'landingpages', coldemail:'coldemail', tools:'tools', automations:'automations', sop:'sop', onboarding:'onboarding', team:'team' };
+const PAGE_ICON = { today:'today', callscreen:'callscreen', schedule:'calendar', students:'students', group:'group', leads:'leads', renewals:'renewals', analytics:'analytics', ads:'ads', landingpages:'landingpages', coldemail:'coldemail', tools:'tools', automations:'automations', sop:'sop', onboarding:'onboarding', team:'team' };
 function showView(v){
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
   const sec = document.getElementById('view-'+v); if(!sec) return;
@@ -442,7 +449,9 @@ document.querySelectorAll('.tool-card[data-open]').forEach(c => c.addEventListen
 document.getElementById('back-tools').addEventListener('click', () => { setNav('tools'); showView('tools'); });
 
 // Calendar's "Open student card": switch to Students and open that student's card at that class. When that page is open already it is not loaded again (students.html: openAsked)
+// The Call Screen's links to a tab ("open-tab"): the call stays as it is, the menu leads back to it
 window.addEventListener('message', e => {
+  if (e.origin === location.origin && e.data && e.data.type === 'open-tab' && ['today','schedule','students','leads'].includes(e.data.view)) { setNav(e.data.view); return showView(e.data.view); }
   if (e.origin !== location.origin || !e.data || e.data.type !== 'open-card' || !e.data.email) return;
   const fr = document.querySelector('#view-students iframe'), open = !!fr.src, a = { open: e.data.email, d: e.data.d || '', t: e.data.t || '', c: e.data.c || '', l: e.data.l || '' };
   setNav('students'); showView('students');

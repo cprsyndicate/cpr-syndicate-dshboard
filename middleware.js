@@ -8,7 +8,7 @@ export const config = {
   matcher: [
     '/', '/index.html', '/dashboard.html', '/students.html', '/schedule.html', '/board.html', '/jobs.html',
     '/atlas.html', '/disputes.html', '/sop.html', '/analytics.html', '/instructors.html', '/team.html', '/outreach.html', '/ads.html',
-    '/landingpages.html', '/onboarding.html', '/course-links.html',
+    '/landingpages.html', '/onboarding.html', '/course-links.html', '/callscreen.html',
   ],
 };
 

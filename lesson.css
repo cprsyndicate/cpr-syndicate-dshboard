@@ -1,0 +1,24 @@
+/* The text of one page of the rep manual (lesson.js). Two pages use it: the course (onboarding.css) and the guides of the Call Screen (callscreen.css). Colors and buttons: ui.css. */
+.txt{margin-top:20px;font-size:17px;line-height:27px;max-width:700px;overflow-wrap:break-word}
+.txt>.card{border:0;border-radius:0;background:none;padding:0} .txt>.card+.card{margin-top:28px;padding-top:26px;border-top:1px solid var(--line)}
+.txt h2{font-size:21px!important;line-height:28px!important;margin:0 0 10px} .txt h3{margin:22px 0 8px}
+.txt p{margin:0 0 14px} .txt p:last-child{margin-bottom:0} .txt b{font-weight:600}
+.txt ol,.txt ul{margin:0 0 16px;padding-left:26px} .txt li{margin:0 0 9px;padding-left:4px} .txt ol>li::marker{font-weight:600;color:var(--ink)} .txt ul>li::marker{color:#A9A9BC}
+.txt .no ul{list-style:none;padding-left:0} .txt .no li{position:relative;padding-left:32px} .txt .no li::before{content:"";position:absolute;left:0;top:4px;width:20px;height:20px;background:var(--red);-webkit-mask:var(--i-no) center/contain no-repeat;mask:var(--i-no) center/contain no-repeat}
+.txt{--i-no:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")}
+.txt .say{margin:0 0 12px;padding:12px 16px;border-left:4px solid var(--gold);border-radius:0 12px 12px 0;background:#FFFBEC;font-size:18px;line-height:28px;font-weight:500}
+.txt .bub{position:relative;width:fit-content;max-width:100%;margin:0 0 6px;padding:14px 18px;border-radius:18px 18px 18px 5px;background:#EFEFF5;white-space:pre-line;line-height:24px}
+.txt .cp{margin:0 0 20px}
+.txt a.ref{color:var(--purple);font-weight:600;text-decoration:none} .txt a.ref:hover{text-decoration:underline;text-underline-offset:3px}
+.txt .nw{white-space:nowrap}
+.txt table{margin:0 0 18px;border:1px solid var(--border);font-size:16px;line-height:24px} .txt th,.txt td{padding:10px 14px;vertical-align:top;white-space:normal} .txt th{font-size:14px} .txt tr:last-child td{border-bottom:0} .txt td:first-child{font-weight:500}
+.txt .rows{margin:0 0 18px} .txt .rows .r{display:grid;grid-template-columns:190px minmax(0,1fr);gap:4px 20px;padding:14px 0;border-top:1px solid var(--line);text-wrap:wrap} .txt .rows .r::before,.txt .rows .r::after{content:none} .txt .rows .r>span{grid-column:2} .txt .rows .k{grid-row:1/9;font-weight:500;color:var(--ink)} .txt .rows .r b{color:var(--ink)} .txt .rows b b{font-weight:600} .txt i{font-style:normal;color:var(--muted)}
+.txt figure{margin:4px 0 20px} .txt figure button{display:block;max-width:100%;padding:0;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#fff;cursor:zoom-in} .txt img{display:block;max-width:100%;max-height:560px;height:auto} .txt figcaption{margin-top:6px;font-size:15px;color:var(--muted)}
+#big{width:min(96vw,1100px);max-height:96vh;margin:auto;padding:16px;border:0;border-radius:16px;background:#fff;overflow:auto} #big::backdrop{background:rgba(27,27,46,.6)} #big img{display:block;width:100%;height:auto} #big .btn{position:sticky;top:0;float:right;margin:0 0 8px;background:#fff}
+
+@media(max-width:700px){
+  .txt .rows .r{grid-template-columns:minmax(0,1fr)} .txt .rows .r>span,.txt .rows .k{grid-area:auto}
+  /* a table with 3 or more columns: every row becomes a small block, each cell says what it is */
+  .txt table.wide,.txt .wide tbody,.txt .wide tr,.txt .wide td{display:block} .txt .wide thead,.txt .wide tr.head{display:none} .txt .wide tr{padding:12px 14px;border-bottom:1px solid var(--border)} .txt .wide tr:last-child{border-bottom:0} .txt .wide td{padding:0;border:0} .txt .wide td+td{margin-top:6px} .txt .wide td:first-child{font-weight:600} .txt .wide td+td::before{content:attr(data-l);display:block;font-size:14px;line-height:20px;color:var(--muted)}
+  .txt th,.txt td{padding:9px 10px}
+}
