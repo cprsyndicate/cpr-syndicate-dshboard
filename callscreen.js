@@ -13,7 +13,7 @@ const GROUPS = { now: 'They are at the class now', booked: 'Before their class',
 const LINE = { bls: 60, heartsaver: 60, 'red-cross': 120 };                          // the courses with the 7 steps, and how many minutes a class takes
 const MSG = { 'how to get in': 'entry', 'Zoom link': 'zoom', 'class details': 'details', 'online course': 'course', waiver: 'waiver', 'e-card': 'card' }, NAME = Object.fromEntries(Object.entries(MSG).map(([a, b]) => [b, a]));   // the buttons of the student card, as the cards name them
 const ZONE = { atlanta: NY, 'broad-ripple': NY, columbus: NY, indianapolis: NY, manhattan: NY, 'north-philly': NY, philadelphia: NY, 'virginia-beach': NY, houston: CT, tempe: 'America/Phoenix', dtla: LA, 'long-beach': LA, pasadena: LA, 'san-francisco': LA, 'west-covina': LA };   // only until the server has told the time zone of a class. A city that is missing here gets no "Class starts in ..."
-const zone = (b) => ZONE[b.lid] || (/^Rancho/.test(b.loc || '') ? LA : '');            // Rancho Cucamonga has its own booking system: its classes have no id of a place
+const zone = (b) => ZONE[b.lid] || (/^Rancho/.test(b.loc || '') ? LA : '');            // classes in Rancho come from other software and have no id of a place
 const TABS = { Today: 'today', Calendar: 'schedule', Students: 'students', Leads: 'leads' };
 
 // one call. t0 = its first tap, who = the student, b = the class, g = what the server says about this class, asked = when it was asked, card = the last topic, since = when a topic was opened, helped = a topic was opened for this student, away = the caller is in another city than the class
@@ -32,7 +32,7 @@ async function get(path, first) {                                               
 /** the calls of the student card */
 async function lineCall(method, data) {
   const h = { authorization: 'Bearer session', 'content-type': 'application/json' }, read = method === 'GET'; let r;
-  try { r = await fetch(`${API}/api/student${read ? `?${new URLSearchParams(data)}` : ''}`, read ? { headers: h, credentials: 'same-origin' } : { method, headers: h, credentials: 'same-origin', body: JSON.stringify(data) }); } catch { throw new Error('No answer. Check the internet.'); }
+  try { r = await fetch(`${API}/api/student${read ? `?${new URLSearchParams(data)}` : ''}`, read ? { headers: h, credentials: 'same-origin' } : { method, headers: h, credentials: 'same-origin', body: JSON.stringify(data) }); } catch { const old = $('#sent', box); if (!read && old) old.innerHTML = ''; throw new Error('No answer. Check the internet.'); }
   if (r.status === 401) throw new Error('Please sign in again.'); const d = await r.json().catch(() => { throw new Error('No clear answer from the server.'); }); if (!read && box.hidden) state(); return d;      // the card was closed while the message went out: the step must know it too
 }
 /** all students, the same list as in the tab Students. It stays in the memory of this page, never in the storage of the browser */
@@ -43,7 +43,7 @@ function people(fresh) {
     for (const c of ALL) { c._q = [c.n, c.e, c.p, c.loc, ...(c.b || []).map((x) => `${x.c} ${x.loc} ${x.n || ''}`)].join(' ').toLowerCase(); for (const x of c.b || []) if (x.id) { byId.set(x.id, c); x.s = GONE.get(x.id) || x.s; } }
     if (C.who && C.b) { const c = byId.get(C.b.id) || ALL.find((x) => x.e === C.who.e); if (c) { C.who = c; C.b = c.b.find((x) => x.id === C.b.id) || C.b; if (C.g && C.g.cls.id === C.b.id) right(C.b, C.g.cls); } }   // the student on the screen: from now on with everything we know
   }).catch((e) => { allErr = e.message; if (e.out && !C.who && !C.card) synSignedOut(); }).finally(() => { if (loading === run) loading = null; list(); fill(); });
-  loading = run; list(); return run;
+  loading = run; fill(); return run;
 }
 /** the list of the new Today page. While that page is not there, the times come from the students' list */
 async function rows() {
@@ -217,7 +217,7 @@ function likely() {
 /** the same rules as the search in the tab Students: any part of name, email, phone, city or course. Who has class soon stands first */
 function search(q) {
   const t = q.toLowerCase().trim(), w = t.split(/\s+/), num = t.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''), tel = num.length >= 4 && !/[a-z@]/.test(t), today = day(now(), NY);
-  const hit = ALL.filter((c) => (tel ? String(c.p || '').replace(/\D/g, '').includes(num) : w.every((x) => c._q.includes(x)))).map((c) => { const own = tel ? [] : (c.b || []).filter((x) => { const h = `${x.n || c.n || ''} ${x.c} ${x.loc || ''}`.toLowerCase(); return w.every((y) => h.includes(y)); }), b = near(own.length ? { b: own } : c), n = b && b.d ? apart(b.d, today) : 9999; return { c, b, v: (n < 0 ? .5 - n : n) + (tel || w.every((x) => ` ${(c.n || '').toLowerCase()}`.includes(` ${x}`)) ? 0 : 2000) }; });
+  const hit = ALL.filter((c) => (tel ? String(c.p || '').replace(/\D/g, '').includes(num) : w.every((x) => c._q.includes(x)))).flatMap((c) => { const own = tel ? [] : (c.b || []).filter((x) => { const h = `${x.n || c.n || ''} ${x.c} ${x.loc || ''}`.toLowerCase(); return w.every((y) => h.includes(y)); }), a = near(c), m = own.length ? near({ b: own }) : a, name = (b) => (b && b.n) || c.n || ''; return (name(m) === name(a) ? [m] : [m, a]).map((b) => { const n = b && b.d ? apart(b.d, today) : 9999; return { c, b, v: (n < 0 ? .5 - n : n) + (tel || w.every((x) => ` ${name(b).toLowerCase()}`.includes(` ${x}`)) ? 0 : 2000) }; }); });      // two people with one email: the one who was typed, and also who has the next class (it can be the same person, written in another way)
   return hit.sort((a, b) => a.v - b.v);
 }
 const busy = (t) => `<p class="quiet wait">${t}</p>`;
@@ -246,7 +246,7 @@ function student() {
   box.innerHTML = `${head('Student card')}<h2>${esc(c.n || c.e)}</h2>${l.length ? '<div id="lineBox"></div>' : ''}<dl class="facts">${row('Email', esc(c.e) || 'Not on file')}${row('Phone', c.p ? `<a href="tel:${esc(String(c.p).replace(/[^\d+]/g, ''))}">${esc(c.p)}</a>` : 'Not on file')}${rest.map((b) => row(when(b), `${esc([b.c, b.loc].filter(Boolean).join(', '))} ${b.s === 'paid' ? '<span class="tag g">Paid</span>' : tagHtml(b)}`)).join('') || (l.length ? '' : row('Classes', 'None with us yet'))}</dl><div id="sent"></div>${framed && c.e ? '<button type="button" class="btn" data-full>Open in Students</button>' : ''}`;
   if (!l.length) SynLine.close(); else SynLine.open($('#lineBox', box), { list: l.map((x) => { const w = when(x).replace(/&nbsp;|\u00a0/g, ' '), who = x.n && x.n !== c.n ? `${x.n}: ` : ''; return { id: x.id, d: x.d, t: x.t || '', who, course: x.c, place: x.loc, when: w, label: who + [x.c, x.loc, w].filter(Boolean).join(', ') }; }), i: at, name: c.n || '', send }, lineCall, (sent, g) => {
     const at = SynLine.now(), b = at && l.find((x) => x.id === at.id); if (b && b.id !== C.b.id) Object.assign(C, { b, g: null, err: '', away: false }); if (g) { asks++; C.g = g; fill(); }      // another class picked in the card: the call is about that one now
-    const h = $('#sent', box); if (h) h.innerHTML = !sent ? '' : !sent.length ? '<h3>History</h3><p class="quiet">Nothing sent yet.</p>' : `<h3>History</h3><ul>${sent.map((x) => `<li>${esc(x.t)}${x.copied || x.ok !== false ? '' : ', not sure it went out'}<small>${esc(`${{ 0: 'Today', '-1': 'Yesterday' }[apart(day(x.at, ''), day(Date.now(), ''))] || fmt(x.at, '', MD)}, ${fmt(x.at, '', HM)}`)}, by ${esc(x.by)}, ${esc(x.how)}</small></li>`).join('')}</ul>`;
+    const h = $('#sent', box); if (h) h.innerHTML = !g || !sent ? '' : !sent.length ? '<h3>History</h3><p class="quiet">Nothing sent by hand yet.</p>' : `<h3>History</h3><ul>${sent.map((x) => `<li>${esc(x.t)}${x.copied || x.ok !== false ? '' : ', not sure it went out'}<small>${esc(`${{ 0: 'Today', '-1': 'Yesterday' }[apart(day(x.at, ''), day(Date.now(), ''))] || fmt(x.at, '', MD)}, ${fmt(x.at, '', HM)}`)}, by ${esc(x.by)}, ${esc(x.how)}</small></li>`).join('')}</ul>`;
   });
 }
 const pages = new Map();
@@ -319,7 +319,7 @@ app.addEventListener('input', (e) => {
   if (t.dataset.tick !== undefined) C.ticks[t.dataset.tick] = t.checked;
 });
 app.addEventListener('change', async (e) => {
-  if (e.target.id !== 'city') return; const c = C, n = c.city = e.target.value, b = cities().find((x) => x[0] === n)?.[1]; c.room = null; c.roomErr = ''; if (!b) return;
+  if (e.target.id !== 'city') return; const c = C, n = c.city = e.target.value, b = cities().find((x) => x[0] === n)?.[1]; Object.assign(c, { room: null, roomErr: '', away: true }); if (!b) return;
   try { const g = await get(`/api/student?booking=${encodeURIComponent(b.id)}`); if (C === c && c.city === n) c.room = g.room; } catch { if (C === c && c.city === n) c.roomErr = 'The address did not load. It stands in the guide:'; } if (C !== c || c.city !== n) return; fill(); $('.addr>p', app)?.focus();
 });
 box.addEventListener('click', (e) => {
@@ -349,7 +349,7 @@ const seen = () => !document.hidden && app.getClientRects().length > 0; let beat
 setInterval(() => {
   const s = C.t0 ? Math.max(0, Math.floor((Date.now() - C.t0) / 1000)) : 0, el = $('#clock'); el.hidden = !C.t0; if (C.t0) el.innerHTML = `${ic('clock')}<span class="vh">This call: </span>${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${String(Math.floor(s / 60) % 60).padStart(s >= 3600 ? 2 : 1, '0')}:${String(s % 60).padStart(2, '0')}`;
   const on = seen(); if (on && !was && shown) { fill(); if (box.hidden) state(); if ($('#list', app)) { rows(); if (stale()) people(); } } was = on;      // back from another tab: the class may have moved there
-  if (++beat % 15 || !shown || !on) return; fill(); if (stale() && $(beat % 60 ? '#city' : '#list,#city', app)) people(); if (beat % 60) return; if (box.hidden) state();      // the list must not get old while the page waits for a call if ($('#list', app)) rows();
+  if (++beat % 15 || !shown || !on) return; fill(); if (stale() && $(beat % 60 ? '#city' : '#list,#city', app)) people(); if (beat % 60) return; if (box.hidden) state(); if ($('#list', app)) rows();      // the list must not get old while the page waits for a call
 }, 1000);
 
 async function start() {
