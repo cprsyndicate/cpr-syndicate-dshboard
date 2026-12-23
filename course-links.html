@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script src="auth.js"></script>
+<script src="studentline.js"></script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CPR Syndicate · Course links</title>
@@ -9,8 +10,12 @@
      offer (owner 2026-12-14). Each paid Manhattan $125 student is handed one
      automatically from this pool when they click "Start your online course" in
      their confirmation email (cpr-booking lib/courseLinks.ts). Data:
-     /api/course-links (cpr-syndicate-renewals). -->
+     /api/course-links (cpr-syndicate-renewals).
+     Every student row shows the link that student got (owner 2026-12-23): booking.cprsyndicate.com/course/<booking number>.
+     It hands out their American Heart link, the same one on every visit, as long as the booking is paid. Copy takes the whole
+     address. Resend opens the yellow box of the student card (studentline.js, /api/student): same words, same rules. -->
 <link rel="stylesheet" href="ui.css?v=1">
+<link rel="stylesheet" href="studentline.css">
 <style>
   /* Course links: how many HeartCode links are left, who got one, and a box to add more. Colors, buttons, tables: ui.css. */
   .topbar .r{margin-left:4px;font-size:var(--fs-sm);color:var(--muted)}
@@ -34,9 +39,27 @@
   .num{width:56px;color:var(--muted)} .m{color:var(--muted)} .nw{white-space:nowrap}
   .u{font:var(--fs-sm) ui-monospace,Menlo,monospace;color:var(--ink-2)}
   .lnk .u{margin-right:12px} .cp{min-width:76px;margin:3px 0} .cp.done,.cp.done:hover{border-color:#A9DDBB;background:var(--green-bg);color:var(--green)}
-  .more{display:block;width:100%;min-height:48px;border:0;border-top:1px solid var(--border);background:#FAFAFD;color:var(--purple);font-size:var(--fs);font-weight:600;cursor:pointer} .more:hover{background:var(--purple-dim-2)}
+  #more{display:block;width:100%;min-height:48px;border:0;border-top:1px solid var(--border);background:#FAFAFD;color:var(--purple);font-size:var(--fs);font-weight:600;cursor:pointer} #more:hover{background:var(--purple-dim-2)}
+
+  /* second line of a student: the link they got, Copy, Resend */
+  tr.has td{padding-bottom:4px;border-bottom:0} .own td{padding-top:4px} .own.open td{border-bottom:0}
+  .mine{display:grid;grid-template-columns:auto minmax(0,auto) auto;justify-content:start;align-items:center;gap:4px 8px}
+  .mine .l{margin-right:4px;font-size:var(--fs-sm);font-weight:600;color:var(--ink-2)}
+  .mine .u{padding:7px 10px;border-radius:8px;background:var(--bg);font-size:var(--fs-xs);line-height:20px;color:var(--ink);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}   /* one click marks the whole address */
+  .mine .u.dead{padding:7px 0;background:none;font-family:inherit;font-size:var(--fs-sm);color:var(--red);user-select:text;-webkit-user-select:text}
+  .mine .acts{display:flex;gap:8px} #list .mine .cp{margin:0}
+  .mine .n{grid-column:2/-1;padding-left:10px;font-size:var(--fs-sm);line-height:18px;color:var(--muted)} .mine .n.ok{color:var(--green);font-weight:600} .mine .n.bad{color:var(--amber);font-weight:600} .mine .u.dead ~ .n{padding-left:0}
+  .rs{min-width:92px} .rs .i{display:none;width:13px;height:13px} .rs.off .i{display:inline-block} .rs.off,.rs.off:hover{gap:6px;border-color:var(--border);background:#FAFAFD;color:var(--muted);font-weight:500;cursor:help}
+
+  /* the yellow box of the student card (studentline.css), only the message "Online course": the steps around it stay away */
+  .ask td{padding:0 16px 16px} .one,.wait{max-width:620px;margin-left:56px}
+  .one .cw,.one .say,.one .sl-hint,.one .sl > :not([data-step="course"]),.one [data-step="course"] > :not(.sl-ask){display:none}
+  .one .sl,.one .sl-ask,.one .sl-err{margin:0} .one .sl li{display:block;min-height:0;padding:0} .one .sl li::after{display:none}
+  .wait{display:none;padding:14px;border:1px solid var(--gold-line);border-radius:var(--r);background:var(--gold-soft)} .one[aria-busy="true"]{display:none} .one[aria-busy="true"] + .wait{display:block}
   .toast{position:fixed;left:50%;bottom:24px;z-index:50;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:12px 16px;border-radius:12px;background:var(--ink);color:#fff;font-weight:500;box-shadow:0 14px 34px -12px rgba(27,27,46,.5)}
-  @media(min-width:701px){#list td:nth-child(2){min-width:206px}} @media(min-width:701px) and (max-width:900px){#list th,#list td{padding-left:8px;padding-right:8px} #list th:first-child,#list td:first-child{padding-left:16px} #list .cp{display:flex;margin:6px 0 0}}
+  @media(min-width:701px){#list td:nth-child(2){min-width:206px}} @media(min-width:701px) and (max-width:900px){#list th{white-space:normal} #list th,#list td{padding-left:8px;padding-right:8px} #list th:first-child,#list td:first-child{padding-left:16px} #list .cp{display:flex;margin:6px 0 0}}
+  body:has(.sl-toast.on) .toast{bottom:88px}   /* two notes at once: one above the other */
+  @media(min-width:701px){.sl-toast{left:50%}} @media(min-width:701px) and (max-width:980px){.mine{grid-template-columns:minmax(0,auto) auto} .mine .l{grid-column:1/-1} .mine .n{grid-column:1/-1}}
   @media(max-width:700px){
     .topbar .chips{width:100%} .topbar .chips .chip{flex:1 1 40%;justify-content:center} .topbar .r{width:100%;margin:0} .topbar .right{width:100%} .topbar .right .btn{flex:1}
     .stats{gap:8px} .stat{justify-content:space-between;padding:12px} .stat span{font-size:var(--fs-xs)}
@@ -47,8 +70,12 @@
     td.num,td.none{display:none!important}
     td.who{grid-column:1/-1;grid-row:1} td.who b{display:block;padding-right:112px} td.st{grid-column:2;grid-row:1}   /* the email gets the full width under name and tag */
     td.cls,td.lnk,td.opn{grid-column:1/-1} td.cls .s,td.opn .s{display:inline;margin-left:6px;font-size:inherit}
-    td.lnk{display:flex!important;align-items:center;flex-wrap:wrap} td.lnk .cp{margin-left:auto}
-    td[data-l]::before{content:attr(data-l);display:inline-block;flex:none;width:68px;font-size:var(--fs-sm);color:var(--muted)}
+    td.lnk:not(.none){display:flex!important;align-items:center;flex-wrap:wrap} td.lnk .cp{margin-left:auto}
+    td[data-l]::before{content:attr(data-l);display:inline-block;flex:none;width:108px;font-size:var(--fs-sm);color:var(--muted)}
+    td.lnk .u{margin-right:8px;font-size:13px} td.lnk .cp{min-width:64px;padding:0 10px}
+    #list tr.has{padding-bottom:12px} #list tr.own,#list tr.ask{display:block;padding-top:0;border-top:0} #list tr.own + tr.ask{margin-top:-2px}
+    .mine{grid-template-columns:minmax(0,1fr);gap:8px} .mine .u{font-size:12.5px} .mine .acts .btn{flex:1} .mine .n{grid-column:auto;padding-left:0}
+    .one,.wait{max-width:none;margin-left:0} body:has(.sl-toast.on) .toast{bottom:136px}
   }
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png" />
@@ -96,20 +123,46 @@ function classTime(t){ const [h, m] = String(t).split(':').map(Number); return (
 // The end of the link is what differs from one to the next (real ones end in "=" padding: leave that out).
 function shortLink(u){ const end = '…' + String(u).replace(/(=|%3D)+$/i, '').slice(-6); try { return new URL(u).hostname.split('.').slice(-2).join('.') + '/' + end; } catch (e) { return end; } }
 
+// ---- the link each student got, and sending it again ----
+const OWN = 'https://booking.cprsyndicate.com/course/';   // + booking number (booking app: app/course/[id])
+const SAID = new Map(), fresh = new Set();                // booking number -> what the server said last; sent from here just now
+const said = (id) => SAID.get(id) || {}, rowOf = (id) => D && D.rows.find((r) => r.booking === id), linesOf = (id) => $('list').querySelectorAll('tr.own[data-b="' + id + '"]'), lineOf = (id) => linesOf(id)[0];
+const deadOf = (r) => said(r.booking).dead || (r.cancelled ? 'This booking is cancelled.' : '');   // the link itself is off: it works only while the booking is paid
+const whyOf = (r) => { const s = said(r.booking); return deadOf(r) || (s.till > Date.now() ? s.wait : '') || s.why || ''; };   // why it can not go out now, in the words of the server
+/** "Sent again 5 minutes ago": the words of the server, and the time runs on while the page is open. */
+function lastOf(s){
+  const size = { minute: 1, hour: 60, day: 1440 }, some = (n, w) => n + ' ' + w + (n === 1 ? '' : 's') + ' ago';
+  return s.last.replace(/just now|(\d+) (minute|hour|day)s? ago/, (all, n, w) => { const m = Math.round((n ? n * size[w] : 0) + (Date.now() - s.at) / 6e4); return m < 1 ? 'just now' : m < 60 ? some(m, 'minute') : m < 2160 ? some(Math.round(m / 60), 'hour') : some(Math.round(m / 1440), 'day'); });
+}
+function ownHtml(r){
+  const who = esc(r.name || r.email);
+  return '<tr class="own" data-b="' + esc(r.booking) + '"><td class="num"></td><td colspan="5"><div class="mine"><span class="l">Sent to student</span><span class="u"></span>'
+    + '<span class="acts"><button class="btn sm cp" aria-label="Copy the link sent to ' + who + '">Copy</button><button class="btn sm rs" aria-expanded="false" aria-label="Resend the online course to ' + who + '"><i class="i i-lock"></i>Resend</button></span>'
+    + '<span class="n last" hidden></span>' + (r.status === 'waiting' ? '<span class="n">The American Heart link is assigned when they open it.</span>' : '') + '</div></td></tr>';
+}
+/** Changes only what is new, so a click, the cursor and marked text stay. */
+function paint(id){ const r = rowOf(id); if (r) linesOf(id).forEach((tr) => paintLine(tr, id, r)); }
+function paintLine(tr, id, r){
+  const q = (x) => tr.querySelector(x), s = said(id), dead = deadOf(r), open = id === openId, off = !!whyOf(r) || (!s.at && r.date < new Date().toLocaleDateString('en-CA', NY)), u = q('.u'), t = dead ? 'This link does not work any more. ' + dead : OWN + id, b = q('.rs'), n = q('.last');
+  if (u.textContent !== t) { u.textContent = t; if (!dead) u.innerHTML = u.innerHTML.replace('/course/', '/<wbr>course/<wbr>'); } u.classList.toggle('dead', !!dead); q('.cp').hidden = !!dead;
+  b.className = 'btn sm rs' + (open ? '' : off ? ' off' : r.status === 'waiting' ? ' pri' : ''); b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-disabled', String(off && !open));
+  tr.classList.toggle('open', open); n.hidden = !s.last; if (s.last) { const w = lastOf(s); if (n.textContent !== w) n.textContent = w; const bad = /did not|No clear/.test(w); n.classList.toggle('bad', bad); n.classList.toggle('ok', !bad && fresh.has(id)); }
+}
+
 const LABEL = { waiting: 'Not opened', handed: 'Handed out', free: 'Free' };
 function rowHtml(r){
   const dash = '<span class="m">&ndash;</span>';
   const who = r.status === 'free' ? '<span class="m">Nobody yet</span>'
     : '<b>' + esc(r.name || 'Booking not found') + '</b>' + (r.email ? '<span class="s">' + esc(r.email) + '</span>' : '');
   const cls = r.date ? classDay(r.date) + (r.time ? '<span class="s">' + classTime(r.time) + '</span>' : '') : dash;
-  const lnk = r.url ? '<span class="u">' + esc(shortLink(r.url)) + '</span><button class="btn sm cp" data-i="' + r.i + '" aria-label="Copy link ' + (r.i + 1) + '">Copy</button>'
-    : '<span class="m">' + (r.status === 'waiting' ? 'Assigned when they open it' : 'Link not found') + '</span>';
+  const lnk = r.url ? '<span class="u">' + esc(shortLink(r.url)) + '</span><button class="btn sm cp" data-i="' + r.i + '" aria-label="Copy American Heart link ' + (r.i + 1) + '">Copy</button>'
+    : r.booking && r.status === 'waiting' ? dash : '<span class="m">' + (r.status === 'waiting' ? 'Assigned when they open it' : 'Link not found') + '</span>';
   const opn = r.at ? nyDay(r.at) + '<span class="s">' + nyTime(r.at) + '</span>' : dash;
-  return '<tr><td class="num">' + (r.i == null ? '&ndash;' : r.i + 1) + '</td><td class="who">' + who + '</td>'
+  return '<tr' + (r.booking ? ' class="has"' : '') + '><td class="num">' + (r.i == null ? '&ndash;' : r.i + 1) + '</td><td class="who">' + who + '</td>'
     + '<td class="cls nw' + (r.date ? '' : ' none') + '" data-l="Class">' + cls + '</td>'
-    + '<td class="lnk" data-l="Link">' + lnk + '</td>'
+    + '<td class="lnk' + (r.booking && r.status === 'waiting' ? ' none' : '') + '" data-l="American Heart">' + lnk + '</td>'
     + '<td class="opn nw' + (r.at ? '' : ' none') + '" data-l="Opened">' + opn + '</td>'
-    + '<td class="st">' + (r.cancelled ? '<span class="tag r">Cancelled</span>' : '<span class="tag ' + { waiting: 'a', handed: 'p', free: 'g' }[r.status] + '">' + LABEL[r.status] + '</span>') + '</td></tr>';
+    + '<td class="st">' + (r.cancelled ? '<span class="tag r">Cancelled</span>' : '<span class="tag ' + { waiting: 'a', handed: 'p', free: 'g' }[r.status] + '">' + LABEL[r.status] + '</span>') + '</td></tr>' + (r.booking ? ownHtml(r) : '');
 }
 const EMPTY = { all: 'No links yet. Click Add links to load some.', handed: 'None handed out yet.', waiting: 'Every paid student has opened their course.', free: 'No free links. Paid NY students cannot start their online course until you add more.' };
 function draw(){
@@ -117,11 +170,13 @@ function draw(){
   $('tabs').innerHTML = [['all','All'],['handed','Handed out'],['waiting','Not opened'],['free','Free']]
     .map(([k, t]) => '<button class="chip' + (k === tab ? ' on' : '') + '" aria-pressed="' + (k === tab) + '" data-t="' + k + '">' + t + ' ' + n[k] + '</button>').join('') + '<span class="r">Times are New York time</span>';
   const rows = tab === 'all' ? D.rows : D.rows.filter((r) => r.status === tab);
-  const shown = full ? rows : rows.slice(0, PAGE);
+  const shown = full ? rows : rows.slice(0, PAGE), at = ask.contains(document.activeElement) ? document.activeElement : null;
   $('list').innerHTML = rows.length
-    ? '<table><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Course link</th><th>Opened</th><th>Status</th></tr></thead><tbody>' + shown.map(rowHtml).join('') + '</tbody></table>'
+    ? '<table><thead><tr><th>#</th><th>Student</th><th>Class</th><th>American Heart link</th><th>Opened</th><th>Status</th></tr></thead><tbody>' + shown.map(rowHtml).join('') + '</tbody></table>'
       + (shown.length < rows.length ? '<button class="more" id="more">Show all ' + rows.length + '</button>' : '')
     : '<div class="empty">' + EMPTY[tab] + '</div>';
+  seen.disconnect(); inView.clear(); $('list').querySelectorAll('tr.own').forEach((tr) => { paint(tr.dataset.b); seen.observe(tr); });
+  if (openId) { const tr = lineOf(openId); if (!tr) shut(false, true); else { tr.after(ask); if (at) at.focus({ preventScroll: true }); } }   // the open box stays where it is, also after Add links
 }
 function show(d){
   D = d;
@@ -139,20 +194,85 @@ async function load(){
   } catch (e) { if (!D) $('list').innerHTML = '<div class="empty bad">Could not load the links. Refresh to try again.</div>'; else toast('Could not refresh the list. Reload the page.'); }
 }
 let toastT;
+const hush = () => { $('toast').hidden = true; const e = $('slToast'); if (e) e.classList.remove('on'); };
 function toast(t){ const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 4500); }
 async function copyText(t){
   try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
-  const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select();
-  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok;
+  const was = document.activeElement, a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); if (was) was.focus({ preventScroll: true }); return ok;
 }
+/** The browser does not let us copy: show the whole address and mark it, so it can be copied by hand. */
+function mark(el, t){ if (el.textContent !== t) el.textContent = t; el.style.overflowWrap = 'anywhere'; const g = document.createRange(), s = getSelection(); g.selectNodeContents(el); s.removeAllRanges(); s.addRange(g); }
+
+// ---- Resend: the yellow box of the student card, right under the row ----
+const ask = document.createElement('tr'); ask.className = 'ask'; ask.innerHTML = '<td colspan="6"><div class="one"></div><p class="wait" role="status">Loading the message</p></td>';
+const one = ask.querySelector('.one'); let openId = '', up = false, sending = '', calls = 0;   // up = the yellow box is on the screen
+/** The door of the student card (students.html: lineCall). Every answer also tells the row what is possible now. */
+async function call(method, data, quiet){
+  const get = method === 'GET', id = data.booking, send = data.action === 'send', no = ++calls; let r, d;
+  if (send) sending = id;
+  try {
+    try { r = await fetch(API + '/api/student' + (get ? '?' + new URLSearchParams(data) : ''), get ? { headers: H, cache: 'no-store' } : { method, headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify(data) }); }
+    catch (e) { throw new Error('No answer. Check the internet.'); }
+    if (r.status === 401) { if (!quiet && window.synSignedOut) synSignedOut(); throw new Error('Please sign in again.'); }   // quiet = the page looks by itself: never throw someone out of what they type
+    d = await r.json().catch(() => { throw new Error('No clear answer from the server.'); });
+  } finally { if (send) sending = ''; if (send && !d) setTimeout(look, 5e3, id, true); }   // no answer: a moment later the row shows if it went out
+  if (data.mail) return d;
+  const now = d.ok ? d : d.state, m = now && now.msgs && now.msgs.course, s = { ...said(id) }; let dead = '';
+  if (m && m.ready && !m.text.includes(OWN + id)) {                                // never send the page where people buy the course
+    m.ready = false; m.why = 'This class is not an AHA BLS class any more. Copy the link and send it by hand.';
+    if (now.cls.course === 'AHA BLS') m.why = dead = 'The paid course of this student was not found.';
+    if (!d.ok) d.reason = m.why;
+  }
+  if (get && no < s.no) return d;                                                  // an older look that comes in late: the row knows more by now
+  if (m) {
+    Object.assign(s, { dead, why: m.ready ? '' : m.why, last: /^Sent with/.test(m.last) ? '' : m.last, at: Date.now() }); if (m.at > s.till - 24e4) s.till = 0;
+  } else if (d.gone || r.status === 404) Object.assign(s, { dead: d.reason, at: Date.now() });
+  else if (get && r.status === 409) Object.assign(s, { why: d.reason, at: Date.now() });
+  else if (send && r.status === 409 && !d.ask) { Object.assign(s, { wait: d.reason, till: Date.now() + 12e4 }); setTimeout(look, 1e4, id, true); setTimeout(paint, 121e3, id); }   // a colleague pressed Send a moment ago: two minutes, or until we see how it ended
+  if (send && d.ok) fresh.add(id);
+  s.no = get ? no : ++calls; SAID.set(id, s); paint(id); return d;
+}
+function shut(back, cut){   // cut = closed from outside while something may be on its way: the small note says how it ends
+  const id = openId; openId = ''; up = false; if (cut) SynLine.close(); ask.remove(); paint(id);
+  const tr = back && lineOf(id); if (tr) tr.querySelector('.rs').focus({ preventScroll: true });
+}
+function resend(id){
+  const r = rowOf(id), why = whyOf(r);
+  if (openId === id) return sending === id ? toast('One moment.') : shut(true, true);
+  if (why) { toast(why); if (!r.cancelled) look(id, true); return; }
+  if (!window.SynLine) return toast('The message did not load. Reload the page.');
+  if (openId) shut(false, true); hush(); openId = id; paint(id); lineOf(id).after(ask);
+  SynLine.open(one, { list: [{ id, d: r.date, t: r.time, course: 'AHA BLS', place: '', when: '', label: '' }], name: r.name }, call);
+}
+// studentline.js draws the whole line of steps, we show only its box: open it when the line is there, close the row when the box is gone
+new MutationObserver(() => {
+  if (!openId || one.getAttribute('aria-busy') === 'true') return;
+  if (one.querySelector('.sl-ask')) { up = true; return; }
+  if (up && !one.querySelector('.sl-err')) return shut(true);                      // sent, Cancel or Escape
+  up = false; const why = whyOf(rowOf(openId) || { booking: openId }), go = one.querySelector('[data-msg="course"]');
+  if (go) { const was = document.activeElement, typing = was && was.matches('input,textarea,select'); go.click(); const x = one.querySelector('.sl-ask'); if (typing) was.focus({ preventScroll: true }); else if (x) { x.tabIndex = -1; x.focus({ preventScroll: true }); } return; }   // the keyboard stands on the box, not on Send now: one more Enter must not send words nobody read
+  if (why) { shut(true); toast(why); }                                             // it changed a moment ago, or was cancelled. Without a reason: no answer, the box says so and has Try again
+}).observe(one, { childList: true });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openId && !up) shut(true, true); });
+// What is possible now, and when it went out last: asked for the rows on the screen, four at a time
+const line = []; let busy = 0;
+function look(id, now){ const s = said(id); if (!now && Date.now() - (s.asked || 0) < 6e4) return; SAID.set(id, { ...s, asked: Date.now() }); if (!line.includes(id)) line.push(id); next(); }
+function next(){ while (busy < 4 && line.length) { busy++; call('GET', { booking: line.shift() }, true).catch(() => {}).then(() => { busy--; next(); }); } }
+const inView = new Set(), seen = new IntersectionObserver((list) => { for (const x of list) { const id = x.target.dataset.b, r = rowOf(id); if (!x.isIntersecting) inView.delete(id); else { inView.add(id); if (r && !r.cancelled) look(id); } } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) inView.forEach((id) => { const r = rowOf(id); if (r && !r.cancelled) look(id); }); });
+setInterval(() => { if (!document.hidden) SAID.forEach((s, id) => paint(id)); }, 6e4);
+
 $('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; full = false; draw(); } });
 $('list').addEventListener('click', async (e) => {
   if (e.target.closest('#more')) { full = true; return draw(); }
+  const s = e.target.closest('.rs'); if (s) return e.detail > 1 ? 0 : resend(s.closest('tr').dataset.b);
   const b = e.target.closest('.cp'); if (!b) return;
-  const r = D.rows.find((x) => x.i === Number(b.dataset.i) && x.url); if (!r) return;
-  if (!(await copyText(r.url))) return toast('Could not copy. Try again.');
-  b.textContent = 'Copied'; b.classList.add('done');
-  setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1800);
+  const id = b.closest('tr').dataset.b, r = id ? rowOf(id) : D.rows.find((x) => x.i === Number(b.dataset.i) && x.url); if (!r) return;
+  const url = id ? OWN + id : r.url;                                               // always the whole address
+  if (!(await copyText(url))) { mark(b.closest('tr').querySelector('.u'), url); return toast('Your browser did not let us copy. The link is marked: copy it by hand.'); }
+  const name = b.dataset.name = b.dataset.name || b.getAttribute('aria-label'); b.textContent = 'Copied'; b.setAttribute('aria-label', 'Copied'); b.classList.add('done');
+  setTimeout(() => { b.textContent = 'Copy'; b.setAttribute('aria-label', name); b.classList.remove('done'); }, 1800);
   if (r.status === 'free') toast('Copied. This link is still free, so the next student will get it too.');
 });
 $('openAdd').addEventListener('click', () => { const box = $('addBox'); box.hidden = !box.hidden; $('openAdd').classList.toggle('pri', box.hidden); $('openAdd').innerHTML = box.hidden ? '<i class="i i-plus"></i>Add links' : 'Close'; $('openAdd').setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) $('links').focus(); });
