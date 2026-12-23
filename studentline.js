@@ -1,8 +1,9 @@
 /* The 7-step line on a student card: where one paid class stands, and the six messages the team can send again.
    Design 1 "On the line" (2026-12-23). The server decides everything (cpr-syndicate-renewals: api/student.js, lib/student.js);
    this file draws it and sends the taps.
-     SynLine.open(el, { list: [{ id, d, t, course, place, when, label }], i, name }, call, onLog)   call(method, data) -> the answer as an object. name = the name on the card
+     SynLine.open(el, { list: [{ id, d, t, course, place, when, label }], i, name, send }, call, onLog)   call(method, data) -> the answer as an object. name = the name on the card. send = open the box of this message right away ('entry')
      SynLine.close()
+     SynLine.toast(text, undo, long)   the small note at the bottom, also for the list of today (todaylist.js)      SynLine.calm()   takes the note away, but bad news (long) stays
    Gold button = helps most right now. White = can go out too. Grey words with a lock = not now, a tap says why. A tap on a circle = step done. */
 window.SynLine = (() => {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,7 +13,7 @@ window.SynLine = (() => {
   const phone = (p) => { const s = String(p || ''), d = s.replace(/\D/g, '').replace(/^1{1,2}(?=\d{10}$)/, ''); return d.length === 10 && !/\+\D*[02-9]/.test(s) ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : s; };
   const plain = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
   const verb = (m) => (m.first ? 'Send' : 'Resend'), NEW = '+';
-  let S = null, tt, runs = 0;
+  let S = null, tt, runs = 0, bad = false;                                         // bad = the last small note was bad news
 
   // ---- time: the class city first, then the time where you are ----
   const day = (ms, tz) => new Intl.DateTimeFormat('en-CA', { ...(tz ? { timeZone: tz } : {}), year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms);
@@ -27,7 +28,9 @@ window.SynLine = (() => {
   // ---- the small note at the bottom ----
   const away = () => { try { return document.hidden || (!!window.frameElement && !window.frameElement.getClientRects().length); } catch { return document.hidden; } };   // another tab of the dashboard is open
   const hush = () => { const e = document.getElementById('slToast'); if (e) e.classList.remove('on'); };
+  const calm = () => { if (!bad) hush(); };                                         // a box that opened by itself does not wipe away "the text did not go out"
   function toast(text, undo, long) {
+    bad = !!long;
     let e = document.getElementById('slToast'); if (!e) { e = document.createElement('div'); e.id = 'slToast'; e.className = 'sl-toast'; e.setAttribute('role', 'status'); e.onclick = hush; document.body.appendChild(e); }
     e.textContent = text; if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { e.classList.remove('on'); undo(); }; e.appendChild(b); }
     const wait = () => { tt = long && away() ? setTimeout(wait, 1000) : setTimeout(() => (long && away() ? wait() : e.classList.remove('on')), long ? 12000 : undo ? 7000 : 4500); };   // long = bad news: it stays until she is back
@@ -112,8 +115,10 @@ window.SynLine = (() => {
     if (S !== s || s.run !== run) return;                                           // another class or student is open by now
     const gone = !!(g && g.gone); if (quiet && !gone && (s.open || s.busy || s.g !== was || !g || !g.ok)) return;   // someone is typing, or a tap was faster: look again in a minute
     if (!g || !g.ok) { if (gone) shut(); s.err = (g && g.reason) || 'This could not be loaded. Try again in a minute.'; s.gone = gone; if (!s.g && !gone && s.onLog) s.onLog([], null); return draw(); }   // null: no steps here, the page shows its own button again
-    s.err = ''; take(g);
+    s.err = ''; take(g); if (s.send) wish(s.send);
   }
+  /** The list of today asked for the box of one message. Only when it can still go out, and only while nobody does something else on the card. */
+  function wish(k) { const m = S.g.msgs[k], a = document.activeElement; S.send = ''; if (!m || !m.ready || S.open || (a && !a.contains(S.el))) return; unfold(k); see(calm); const x = S.el.querySelector('.sl-ask'); x.tabIndex = -1; x.focus({ preventScroll: true }); }   // the keyboard stands on the box, not on Send now: one more Enter, or the space bar, must not send words that nobody read
   function take(g, focus) {
     const x = S.list[S.i], c = g.cls, f = (o) => fmt(c.start, c.tz, o), when = `${f({ month: 'short', day: 'numeric', year: 'numeric' })}, ${f({ hour: 'numeric', minute: '2-digit' })}`; Object.assign(x, { d: c.day, t: f({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), place: c.place, when, label: `${x.who || ''}${x.course}, ${c.place}, ${when}` });   // moved meanwhile: the list at the top says the new day too
     S.g = g; if (S.onLog) S.onLog(g.sent, g); draw(focus);
@@ -125,7 +130,8 @@ window.SynLine = (() => {
     const r = S && S.room, n = r && S.g.room, codes = (x) => x.filter((c) => c.l.trim() || c.c.trim()).map((c) => `${c.l.trim()}=${c.c.trim()}`).join('|');
     return !!r && (!!r.touched || r.video.trim() !== n.video || r.note.trim() !== (n.note || '') || r.place.trim() !== (n.moved ? '' : n.place || '') || r.steps.trim() !== n.steps.join('\n') || codes(r.codes) !== codes(n.codes));
   };
-  function show(i, keep) { if (!keep) S.note = ''; S.i = i; S.run = ++runs; S.g = null; S.err = ''; S.fresh = {}; S.busy = false; shut(); draw(); load(); }
+  const unfold = (k) => { S.open = k; S.how = { text: true, email: true }; S.to = S.g.student.email; draw('[data-send]'); };
+  function show(i, keep) { if (!keep) S.note = S.send = ''; S.i = i; S.run = ++runs; S.g = null; S.err = ''; S.fresh = {}; S.busy = false; shut(); draw(); load(); }
 
   async function tap(k, on, undo) {
     if (S.busy) return; const s = S, was = s.g.steps.find((x) => x.tap === k), run = s.run, first = s.g.student.first, here = k === 'passed' && on && !s.g.steps.find((x) => x.tap === 'here').on; s.busy = true;   // Skills check also marks In class: Undo takes both back
@@ -211,7 +217,7 @@ window.SynLine = (() => {
     if (e.detail > 1 && ['msg', 'send', 'edit', 'cancel', 'room', 'mail', 'save'].some(has)) return;
     if (S.busy) return toast('One moment.');
     if (has('tap')) return tap(d.tap, d.on === '1');
-    if (has('msg')) { const same = S.open === d.msg; shut(); if (!same) { S.open = d.msg; S.how = { text: true, email: true }; S.to = S.g.student.email; } draw(same ? `[data-msg="${d.msg}"]` : '[data-send]'); return same ? 0 : see(); }
+    if (has('msg')) { const same = S.open === d.msg; shut(); if (same) return draw(`[data-msg="${d.msg}"]`); unfold(d.msg); return see(); }
     if (has('send')) { if (d.send === 'mail') S.how.text = false; return send(d.send === 'yes' || d.send === 'mail'); }
     if (has('cancel')) { const k = S.open; if (S.room && S.g.msgs.entry.ready) { S.room = null; S.msg = ''; return draw('[data-room]'); } shut(); return draw(`[data-msg="${k}"],[data-room]`); }
     if (has('edit')) { S.edit = true; S.how.email = true; draw('[data-f="to"]'); return S.el.querySelector('[data-f="to"]').select(); }   // typing replaces the old address
@@ -220,8 +226,8 @@ window.SynLine = (() => {
     if (has('more')) { S.room.codes.push({ l: '', c: '' }); return draw(`[data-c="${S.room.codes.length - 1}:l"]`); }
     if (has('less')) { S.room.codes.splice(+d.less, 1); oldVideo(); return draw('[data-more]'); }
   }
-  function see() {
-    hush(); const x = S.el.querySelector('.sl-ask'), li = x && x.closest('li'), p = x && x.querySelector('.q,.bad'); if (p) { (p.nextElementSibling || p).scrollIntoView({ block: 'nearest' }); return p.scrollIntoView({ block: 'nearest' }); }
+  function see(off = hush) {
+    off(); const x = S.el.querySelector('.sl-ask'), li = x && x.closest('li'), p = x && x.querySelector('.q,.bad'); if (p) { (p.nextElementSibling || p).scrollIntoView({ block: 'nearest' }); return p.scrollIntoView({ block: 'nearest' }); }
     if (li) li.scrollIntoView({ block: li.offsetHeight > innerHeight - 110 ? 'start' : 'nearest' });   // the whole box in view, or its top when it is longer than the screen
   }
   function input(e) {
@@ -249,8 +255,8 @@ window.SynLine = (() => {
   const fresh = () => { if (S && S.g && !document.hidden && !S.open && !S.busy && S.el.isConnected) load(true); };   // a card that stays open keeps up with the clock
   setInterval(fresh, 60000); document.addEventListener('visibilitychange', fresh);
   return {
-    now: () => (S ? S.list[S.i] : null), busy: () => !!(S && (S.open || S.busy)), unsaved: () => dirty(), look: () => { if (S && S.g) load(true); },   // for students.html: the class on the card, is someone at work in it, a new look now
-    open(el, { list, i = 0, name = '', note = '' }, call, onLog) { S = { el, list, name, note, at: 0, call, onLog, i, run: 0, g: null, open: '', how: { text: true, email: true }, to: '', edit: false, zoom: { pick: '', name: '', zid: '', zpass: '' }, msg: '', info: '', ask: null, yes: [], fresh: {}, busy: false, half: false, paste: false, room: null, err: '' }; el.onclick = click; el.oninput = input; el.onchange = input; el.onkeydown = key; show(i, true); },
+    toast, calm, now: () => (S ? S.list[S.i] : null), busy: () => !!(S && (S.open || S.busy)), unsaved: () => dirty(), look: () => { if (S && S.g) load(true); },   // for students.html: the class on the card, is someone at work in it, a new look now
+    open(el, { list, i = 0, name = '', note = '', send = '' }, call, onLog) { S = { el, list, name, note, send, at: 0, call, onLog, i, run: 0, g: null, open: '', how: { text: true, email: true }, to: '', edit: false, zoom: { pick: '', name: '', zid: '', zpass: '' }, msg: '', info: '', ask: null, yes: [], fresh: {}, busy: false, half: false, paste: false, room: null, err: '' }; el.onclick = click; el.oninput = input; el.onchange = input; el.onkeydown = key; show(i, true); },
     close() { S = null; const t = document.getElementById('slToast'); if (t) t.classList.remove('on'); const d = document.getElementById('slMail'); if (d && d.open) d.close(); },
   };
 })();

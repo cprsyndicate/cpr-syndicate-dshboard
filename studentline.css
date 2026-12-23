@@ -15,7 +15,7 @@
 
 /* the circle is the button "this step is done": 44px for a finger, 22px to look at */
 .dot{position:absolute;z-index:1;left:-11px;top:-11px;width:44px;height:44px;padding:0;border:0;background:none} button.dot{cursor:pointer}
-.dot::before{content:"";position:absolute;left:11px;top:11px;width:22px;height:22px;border:2px solid #A9A9BC;border-radius:50%;background:#fff;transition:border-color .12s}
+.dot::before{content:"";position:absolute;box-sizing:border-box;left:10px;top:10px;width:24px;height:24px;border:2px solid #A9A9BC;border-radius:50%;background:#fff;transition:border-color .12s}
 .done .dot::before{border-color:var(--green);background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7 10 17l-5-5'/%3E%3C/svg%3E") center/14px no-repeat}
 .now .dot::before{border-color:var(--ink);background:var(--gold);box-shadow:0 0 0 3px #FFE9A8}
 li:not(.done) button.dot[data-tap]:hover::before{border-color:var(--green);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23157A3C' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7 10 17l-5-5'/%3E%3C/svg%3E") center/14px no-repeat}

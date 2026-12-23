@@ -3,12 +3,14 @@
 <head>
 <script src="auth.js"></script>
 <script src="studentline.js"></script>
+<script src="todaylist.js"></script>
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CPR Syndicate: Students</title>
 <link rel="stylesheet" href="ui.css?v=1">
 <link rel="stylesheet" href="studentline.css">
+<link rel="stylesheet" href="todaylist.css">
 <style>
   /* Students, Today, Renewals and Group Training (?view=). Colors, buttons, tiles, tables: ui.css. */
 
@@ -164,9 +166,9 @@
   .remind .msg{margin-top:8px;font-weight:600}
   .remind .msg:empty{display:none}
 
-  /* ---- Today (CPR West Covina parity) ---- */
-  .tgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:var(--gap);align-items:start}
-  .tcol{display:grid;gap:var(--gap)}
+  /* ---- Today: the number tiles and the boxes. The list of students between them: todaylist.css ---- */
+  .tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start} .tgrid .empty{grid-column:1/-1}
+  .soon{border-radius:6px;background:var(--line);color:transparent;user-select:none}   /* a number that is still on its way */
   .daylist{padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
   .daylist h3{margin-bottom:8px;font-size:17px}
   .daylist a{color:var(--purple);font-weight:500;text-decoration:none}
@@ -302,7 +304,7 @@ const API = window.SYN_API; // '' = /api via the dashboard proxy (auth.js)
 const GHL_LOCATION = 'DgUuNRdpEBVQgFzbKgH1'; // GHL sub-account the booking app writes contacts into
 const PER = 100;
 let ALL = [], COUNTS = {}, WARN = [], BOOKING = null, filter = 'all', loc = '', q = '', page = 0;
-const TODAY = new Date().toISOString().slice(0, 10);
+let TODAY = new Date().toISOString().slice(0, 10);
 
 function pass(){ return sessionStorage.getItem('board_pass') || (window.SYN_ON_VERCEL ? 'session' : ''); }
 const mailTxt=e=>esc(e).replace('@','<wbr>@');
@@ -316,7 +318,9 @@ function addDays(d,n){ const x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDa
 
 // fresh = build the data now (Refresh, or after a change); otherwise the server's saved copy,
 // rebuilt every 10 minutes (speed fix 2026-12-13, apps/cpr-syndicate-renewals/lib/cache.js)
-async function load(fresh){
+let LOADING=null, LOAD_ERR='';   // the customer list is on its way, and why the last try failed
+function load(fresh){ const p=loadNow(fresh).finally(()=>{ if(LOADING===p) LOADING=null; }); return LOADING=p; }
+async function loadNow(fresh){
   if(VIEW==='group'){ // the Group Training tab only needs its own list, not all customers
     document.getElementById('content').innerHTML='<div class="loading">Loading group trainings.</div>';
     document.getElementById('gAdd').disabled=true;
@@ -324,14 +328,15 @@ async function load(fresh){
     if(GROUP_ERR==='unauthorized'){ sessionStorage.removeItem('board_pass'); return gate('Wrong passcode'); }
     return render();
   }
-  document.getElementById('content').innerHTML='<div class="loading">'+(fresh?'Getting the latest data. This takes about 10 seconds.':'Loading customers.')+'</div>';
+  if(VIEW==='today') todayFrame();   // the list of today is asked right now, and what is on the screen stays
+  else document.getElementById('content').innerHTML='<div class="loading">'+(fresh?'Getting the latest data. This takes about 10 seconds.':'Loading customers.')+'</div>';
   const groupsP=loadGroups(fresh);   // in parallel with the students (was one after the other)
   try{
     const r=await fetch(`${API}/api/customers${fresh===true?'?fresh=1':''}`,{headers:{authorization:'Bearer '+pass()}});
     if(r.status===401){ sessionStorage.removeItem('board_pass'); return gate('Wrong passcode'); }
     if(!r.ok) throw new Error('HTTP '+r.status);
     const d=await r.json(); ALL=d.customers||[]; COUNTS=d.counts||{}; WARN=d.warnings||[]; BOOKING=d.booking||null;
-    DATA_AT=Date.parse(d.cachedAt||d.generatedAt||'')||Date.now(); updLabel();
+    DATA_AT=Date.parse(d.cachedAt||d.generatedAt||'')||Date.now(); LOAD_ERR=''; updLabel();
     await groupsP;
     ALL.forEach(c=>{ c._q=[c.n,c.e,c.p,c.loc,(c.b||[]).map(x=>x.c+' '+x.loc).join(' '),c.old&&c.old.cert].join(' ').toLowerCase(); });
     render();
@@ -339,12 +344,13 @@ async function load(fresh){
     const ask=new URLSearchParams(location.search), a=Object.fromEntries(['open','d','t','c','l'].map(k=>[k,ask.get(k)||'']));
     if(a.open.trim()){ if(!showAsked(a,fresh===true)) return load(true);
       ['open','d','t','c','l'].forEach(k=>ask.delete(k)); history.replaceState(null,'',location.pathname+(String(ask)?'?'+ask:'')); }   // the student's email does not stay in the address
-  }catch(e){ document.getElementById('content').innerHTML='<div class="empty bad">Could not load customers: '+esc(e.message)+'. Press Refresh to try again.</div>'; }
+  }catch(e){ LOAD_ERR=e.message; if(VIEW==='today') return todayError(); document.getElementById('content').innerHTML='<div class="empty bad">Could not load customers: '+esc(e.message)+'. Press Refresh to try again.</div>'; }
 }
+const byEmail=e=>{ const email=String(e||'').trim().toLowerCase(); return ALL.find(x=>String(x.e||'').toLowerCase()===email||(x.alt||[]).some(y=>String(y).toLowerCase()===email)); };
 
 // The student the Calendar asked for, at that class. false: booked or moved in the last minutes, the saved list does not have it yet. last = this is the newest list
 function showAsked(a,last){
-  const email=a.open.trim().toLowerCase(), c=ALL.find(x=>String(x.e||'').toLowerCase()===email||(x.alt||[]).some(y=>String(y).toLowerCase()===email));
+  const email=a.open.trim().toLowerCase(), c=byEmail(email);
   if(!last&&!(c&&(!a.d||(c.b||[]).some(x=>x.d===a.d&&(!a.t||x.t===a.t))))) return false;
   if(c) openCard(c,{d:a.d,t:a.t,c:a.c,l:a.l}); else { q=email; document.getElementById('search').value=email; render(); }
   return true;
@@ -541,14 +547,17 @@ function lineFirst(a,want){
   let i=hit.length?a.indexOf(hit[0]):-1; const miss=(w.id||w.d)&&i<0;
   if(i<0) i=at(x=>x.d===day);
   if(i<0) i=a.filter(x=>x.d>day).length-1;
-  return {i:Math.max(0,i),note:miss?'The class you clicked has no steps here. This is another class.':''};
+  return {i:Math.max(0,i),note:miss?'The class you clicked has no steps here. This is another class.':'',send:miss?'':w.send};   // send = the list of today wants the box of this message open
 }
 async function lineCall(method,data,quiet){
   const h={authorization:'Bearer '+pass(),'content-type':'application/json'}, get=method==='GET';
   let r; try{ r=await fetch(`${API}/api/student${get?'?'+new URLSearchParams(data):''}`,get?{headers:h}:{method,headers:h,body:JSON.stringify(data)}); }
   catch(e){ throw new Error('No answer. Check the internet.'); }
-  if(r.status===401){ if(window.SYN_ON_VERCEL&&!quiet) synSignedOut(); throw new Error('Please sign in again.'); }   // quiet = the card looks by itself once a minute: never throw someone out of what they type
-  return r.json().catch(()=>{ throw new Error('No clear answer from the server.'); });
+  if(r.status===401){ if(window.SYN_ON_VERCEL&&!quiet) synSignedOut(); throw new Error('Please sign in again.'); }   // quiet = the card looks by itself once a minute: never throw someone out of what they type. And a tap in the list of today, that list looks itself if it is true
+  const a=await r.json().catch(()=>{ throw new Error('No clear answer from the server.'); });
+  if(data.action==='room'&&a&&a.ok&&a.cls&&VIEW==='today'&&window.TodayList) TodayList.room(String(a.cls.place||'').trim());   // the way in is for every student of this room, not only for this one
+  if(!get&&a&&a.gone&&VIEW==='today'&&document.getElementById('cardwrap').classList.contains('open')) SynLine.toast(a.reason,null,true);   // cancelled meanwhile: the box is gone, and on a phone the reason on the card stands above the screen
+  return a;
 }
 // when a message went out, in your own time
 const sentAt=ms=>{ const k=x=>new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(x), d=k(ms), n=Math.round((Date.parse(k(Date.now()))-Date.parse(d))/864e5); return `${n===0?'Today':n===1?'Yesterday':fmtDate(d)}, ${new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`; };
@@ -574,7 +583,7 @@ function openCard(c,want){
     return `<div class="ev ${up?'next':esc(x.s)}"><div class="t">${title}</div><div class="s">${sub}</div>${act}</div>`;
   }).join('') + (c.old?`<div class="ev"><div class="t">Older student list${c.old.cert?' · '+esc(c.old.cert):''}</div><div class="s">${c.old.exp?'Certification expires '+fmtDate(c.old.exp):'No dates on file'}</div></div>`:'');
   document.getElementById('drawer').innerHTML=`
-    <div class="dhead"><div class="kicker">Student</div><button class="btn" id="closeCard"><i class="i i-x"></i>Close</button></div>
+    <div class="dhead"><div class="kicker">${VIEW==='today'?esc(c.n||c.e):'Student'}</div><button class="btn" id="closeCard"><i class="i i-x"></i>Close</button></div>
     <h2>${esc(c.n||c.e)}</h2>
     <div class="taglist">${tags(c)}${c.loc?`<span class="tag t-imp">${esc(c.loc)}</span>`:''}</div>
     ${lines.length?'<div id="lineBox"></div>':''}
@@ -612,6 +621,8 @@ function openCard(c,want){
   if(!window.SynLine){ const lb=document.getElementById('lineBox'); if(lb&&lines.length){ lb.textContent='The steps did not load. Reload the page.'; spare(true); } }
   else if(lines.length) SynLine.open(document.getElementById('lineBox'),{...lineFirst(lines,want),name:c.n||'',list:lines.map(x=>{ const when=`${fmtDate(x.d)}${x.t?', '+fmtTime(x.t):''}`; const who=x.n&&x.n!==c.n?x.n+': ':''; return {id:x.id,d:x.d,t:x.t||'',who,course:x.c,place:x.loc,when,label:`${who}${x.c}, ${x.loc}, ${when}`}; })},lineCall,(list,g)=>{
     const h=document.getElementById('sendLog'); if(h) h.innerHTML=sendLog(list); spare(!g);
+    if(g&&VIEW==='today') document.querySelector('.dhead .kicker').textContent=g.student.name||c.n||c.e;   // the list opens the card at the box of a message: its name is above the screen then. This is the student of this class, a parent books for two children
+    if(g&&want&&want.shy){ want.shy=false; const b=document.getElementById('lineBox'); b.style.pointerEvents='none'; setTimeout(()=>{ b.style.pointerEvents=''; },500); }   // opened from the list: a slow double tap must not hit a circle that just came under the finger
     const up=document.querySelector('#drawer .t-up'); if(up) up.hidden=!!(g&&g.cls.over)&&!(c.b||[]).some(x=>x.s==='paid'&&x.d&&x.d>g.cls.day);   // today's class is over: it is not upcoming any more
   });
   else SynLine.close();
@@ -766,7 +777,7 @@ function bookPanel(c){
   document.getElementById('bkCancel').onclick=()=>{ box.innerHTML=''; };
 }
 function closeCard(){ if(window.SynLine&&SynLine.unsaved()&&!confirm('The new way in is not saved. Close anyway?')) return; dropCard(); }
-function dropCard(){ if(window.SynLine) SynLine.close(); document.getElementById('cardwrap').classList.remove('open'); const a=CARD_FROM; CARD_FROM=null; if(a&&a!==document.body&&a.isConnected&&!a.matches('input,textarea,select')) a.focus({preventScroll:true}); }   // never into a field: a phone would open its keyboard
+function dropCard(){ const at=window.SynLine&&SynLine.now(), busy=!!at&&SynLine.busy(); if(window.SynLine) SynLine.close(); if(VIEW==='today'&&window.TodayList) TodayList.again(at?at.id:'',busy); document.getElementById('cardwrap').classList.remove('open'); const a=CARD_FROM; CARD_FROM=null; if(a&&a!==document.body&&a.isConnected&&!a.matches('input,textarea,select')) a.focus({preventScroll:true}); }   // never into a field: a phone would open its keyboard
 document.getElementById('scrim').onclick=closeCard;
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeCard(); });
 
@@ -924,40 +935,79 @@ function wireBoard(){ document.querySelectorAll('#content [data-board]').forEach
     const c=ALL.find(x=>x.e===email); if(c){ c.rnw=c.rnw||{}; c.rnw.board=st; c.rnw.renewed=false; } render(); }
   catch(err){ alert('Not saved: '+err.message); b.disabled=false; }
 });}
+// Today: the tiles and the two boxes come from the customer list, the students from the list of today (todaylist.js). Both are asked at the same moment,
+// what is here first is drawn first, and nothing moves when the rest comes. That is why the notices stand under the list.
+const TILES=[['purple','Students in class today','20 classes across locations'],['good','New paid bookings today','$0.00 (by UTC date)'],['','Next 7 days','students booked and paid'],['','Started, not paid today','abandoned checkout emails follow up']];
+let WARNED='', LIST;   // LIST: the rows of the list of today. null = there is none, then the customer list counts. undefined = not known yet
+const plural=(n,w)=>`${n} ${w}${n===1?'':w.endsWith('s')?'es':'s'}`, tile=(i,v,d)=>{ document.getElementById('tV'+i).textContent=v; document.getElementById('tD'+i).textContent=d; };
+const paidToday=()=>ALL.flatMap(c=>(c.b||[]).filter(x=>x.s==='paid'&&x.d===TODAY).map(x=>({c,x})));
+function todayFrame(){
+  if(document.getElementById('tList')) return;
+  document.getElementById('pageTitle').textContent='Today'; document.body.classList.add('v-today');
+  document.getElementById('content').innerHTML=`<div class="scoreboard">${TILES.map(([k,l,d],i)=>`<div class="stat ${k}"><div class="l">${l}</div><div class="v" id="tV${i}"><span class="soon" aria-hidden="true">00</span></div><div class="d" id="tD${i}">${i<2?`<span class="soon" aria-hidden="true">${d}</span>`:d}</div></div>`).join('')}</div>
+    <div id="tList"></div><div id="tNote"></div>
+    <div class="tgrid" id="tBoxes">${['New bookings today','Needs attention'].map(t=>`<div class="daylist"><h3>${t}</h3><div class="none">Loading</div></div>`).join('')}</div>`;
+  if(window.TodayList) TodayList.start(document.getElementById('tList'),{
+    ask:async id=>{ const r=await fetch(`${API}/api/today${id?'?booking='+encodeURIComponent(id):''}`,{headers:{authorization:'Bearer '+pass()},signal:AbortSignal.timeout?.(20000)}); return {...await r.json().catch(()=>({})),status:r.status}; },
+    save:data=>lineCall('POST',data,true), open:openRow, old:oldClasses, card:()=>document.getElementById('cardwrap').classList.contains('open'), out:()=>gate('Wrong passcode'),
+    more:d=>LOAD_ERR&&!DATA_AT?null:ALL.flatMap(c=>(c.b||[]).filter(x=>x.loc==='Rancho Cucamonga'&&x.s==='paid'&&x.d===d).map(x=>({id:x.id||`rc ${c.e} ${x.t}`,rc:true,d,t:x.t||'',place:x.loc,name:x.n||c.n||c.e,email:c.e,course:x.c}))),
+    seen:rows=>{ LIST=rows; const d=new Date().toISOString().slice(0,10); if(d!==TODAY&&DATA_AT&&!LOADING&&!document.getElementById('cardwrap').classList.contains('open')){ TODAY=d; load(); } studentsTile(); }   // the page was left open over night: the customers of the new day
+  }); else LIST=null;
+}
+// "Students in class today" = the rows of the list, with Rancho Cucamonga
+function studentsTile(){
+  if(LIST===undefined||!(DATA_AT||LOAD_ERR)) return;
+  if(!LIST&&!DATA_AT) return tile(0,'\u00a0','Not loaded');
+  const a=LIST?LIST.map(r=>[r.place,r.d,r.t,r.course].join('|')):paidToday().map(o=>[o.x.loc,o.x.t,o.x.c].join('|'));
+  tile(0,a.length,`${plural(new Set(a).size,'class')} across locations`);
+}
+// The old box, from the customer list: for when the steps can not be loaded
+function oldClasses(){
+  if(!DATA_AT) return LOAD_ERR?'':`<div class="daylist"><h3>Today's classes</h3><div class="none">Loading</div></div>`;
+  const groups={}; paidToday().forEach(o=>{const k=`${o.x.loc}|${o.x.t}|${o.x.c}`;(groups[k]=groups[k]||[]).push(o);});
+  const classes=Object.entries(groups).sort((a,b)=>a[0].split('|')[1].localeCompare(b[0].split('|')[1])||a[0].localeCompare(b[0]));
+  return `<div class="daylist"><h3>Today's classes</h3>${classes.length?classes.map(([k,list])=>{const [l,t,crs]=k.split('|');return `<div class="cls"><span class="tm">${esc(fmtTime(t))}</span><div><b>${esc(l)}</b> <span class="crs">· ${esc(crs)}</span><div class="names">${list.map(o=>`<a href="#" data-open="${esc(o.c.e)}" data-d="${esc(o.x.d)}" data-t="${esc(o.x.t)}">${esc(o.c.n||o.c.e)}</a>`).join(', ')}</div></div><span class="ct">${plural(list.length,'student')}</span></div>`;}).join(''):'<div class="none">No classes today.</div>'}</div>`;
+}
+// A row of the list asks for its student card. The customer list may still be on its way, or not know a student who booked minutes ago
+let ASKED=0;
+async function openRow(r,send){
+  const n=++ASKED, find=()=>r.id&&!r.rc?ALL.find(c=>(c.b||[]).some(x=>x.id===r.id)):byEmail(r.email);
+  if(LOADING) await LOADING;
+  if(n===ASKED&&!find()){ SynLine.toast('Getting the latest data. This takes about 10 seconds.'); await load(true); }
+  if(n!==ASKED) return;   // another student was picked meanwhile
+  const c=find()||byEmail(r.email); if(!c) return SynLine.toast(LOAD_ERR?'The student card could not be loaded. Try again in a minute.':'This student is not in the customer list yet. Try again in a minute.');
+  if(!document.getElementById('cardwrap').classList.contains('open')) SynLine.calm();   // the last small note with its Undo does not stand on the card. Bad news about the student before stays
+  openCard(c,{id:r.rc?'':r.id,d:r.d,t:r.t,send,shy:true});
+}
+function todayError(){
+  if(DATA_AT) return window.SynLine&&SynLine.toast('The latest numbers could not be loaded. You still see the numbers from before.',null,true);
+  TILES.forEach((t,i)=>tile(i,'\u00a0','Not loaded')); studentsTile(); if(window.TodayList) TodayList.fill();
+  document.getElementById('tBoxes').innerHTML=`<div class="empty bad">Could not load the customers. Press Refresh to try again.</div>`;   // that Rancho Cucamonga is missing stands on top of the list (more)
+}
 function renderToday(){
-  document.getElementById('pageTitle').textContent='Today';
-  const paidToday=[], newToday=[], unpaidToday=[], next7=[];
+  todayFrame();
+  const newToday=[], unpaidToday=[], next7=[];
   ALL.forEach(c=>(c.b||[]).forEach(x=>{
-    if(x.s==='paid'&&x.d===TODAY) paidToday.push({c,x});
     if(x.s==='paid'&&x.at===TODAY) newToday.push({c,x});
     if(x.s==='unpaid'&&x.at===TODAY) unpaidToday.push({c,x});
     if(x.s==='paid'&&x.d>TODAY&&x.d<=addDays(TODAY,7)) next7.push({c,x});
   }));
   const rev=newToday.reduce((s,o)=>s+(o.x.amt||0),0);
-  const groups={}; paidToday.forEach(o=>{const k=`${o.x.loc}|${o.x.t}|${o.x.c}`;(groups[k]=groups[k]||[]).push(o);});
-  const classes=Object.entries(groups).sort((a,b)=>a[0].split('|')[1].localeCompare(b[0].split('|')[1])||a[0].localeCompare(b[0]));
   const queued=ALL.filter(c=>c.exp&&c.exp<TODAY&&!c.pd&&['bls','hs'].includes(certKind(certOf(c)))&&!closedAs(c)).length;
   const dueSoon=ALL.filter(c=>c.exp&&c.exp>=TODAY&&c.exp<=addDays(TODAY,90)).length;
-  document.getElementById('content').innerHTML=(WARN.length?`<div class="warn">${WARN.map(esc).join('<br>')}</div>`:'')+groupNotice()+
-   `<div class="scoreboard">
-      <div class="stat purple"><div class="l">Students in class today</div><div class="v">${paidToday.length}</div><div class="d">${classes.length} class${classes.length===1?'':'es'} across locations</div></div>
-      <div class="stat good"><div class="l">New paid bookings today</div><div class="v">${newToday.length}</div><div class="d">${money(rev)} (by UTC date)</div></div>
-      <div class="stat"><div class="l">Next 7 days</div><div class="v">${next7.length}</div><div class="d">students booked and paid</div></div>
-      <div class="stat"><div class="l">Started, not paid today</div><div class="v">${unpaidToday.length}</div><div class="d">abandoned checkout emails follow up</div></div>
-    </div>
-    <div class="tgrid">
-    <div class="daylist"><h3>Today's classes</h3>${classes.length?classes.map(([k,list])=>{const [l,t,crs]=k.split('|');return `<div class="cls"><span class="tm">${esc(fmtTime(t))}</span><div><b>${esc(l)}</b> <span class="crs">· ${esc(crs)}</span><div class="names">${list.map(o=>`<a href="#" data-open="${esc(o.c.e)}" data-d="${esc(o.x.d)}" data-t="${esc(o.x.t)}">${esc(o.c.n||o.c.e)}</a>`).join(', ')}</div></div><span class="ct">${list.length} student${list.length===1?'':'s'}</span></div>`;}).join(''):'<div class="none">No classes today.</div>'}</div>
-    <div class="tcol">
+  tile(1,newToday.length,`${money(rev)} (by UTC date)`); tile(2,next7.length,TILES[2][2]); tile(3,unpaidToday.length,TILES[3][2]); studentsTile();
+  const warn=WARN.join(' '); if(warn&&warn!==WARNED&&window.SynLine) SynLine.toast(warn,null,true); WARNED=warn;   // it stands under the list, where it moves nothing. So the small note says it once too
+  document.getElementById('tNote').innerHTML=(WARN.length?`<div class="warn">${WARN.map(esc).join('<br>')}</div>`:'')+groupNotice();
+  document.getElementById('tBoxes').innerHTML=`<div class="daylist"><h3>New bookings today</h3>${newToday.length?newToday.map(o=>`<div class="nb"><a href="#" data-open="${esc(o.c.e)}" data-d="${esc(o.x.d)}" data-t="${esc(o.x.t)}">${esc(o.c.n||o.c.e)}</a> · ${money(o.x.amt)}<div class="sub">${esc(o.x.c)} · ${esc(o.x.loc)} · ${esc(fmtDate(o.x.d))} ${esc(fmtTime(o.x.t))}</div></div>`).join(''):'<div class="none">None yet today.</div>'}</div>
     <div class="daylist"><h3>Needs attention</h3>
       <div class="attn"><span>Shared phone numbers to review</span><b>${(COUNTS.sharedPhone||0).toLocaleString()}</b></div>
       <div class="attn"><span>Renewals due in the next 90 days (reminders send automatically)</span><b>${dueSoon.toLocaleString()}</b></div>
       <div class="attn"><span>Expired students still queued for their expired email (25 a day)</span><b>${queued.toLocaleString()}</b></div>
       <div class="attn"><span>Unfinished checkouts today (follow-up emails send automatically)</span><b>${unpaidToday.length}</b></div>
-    </div>
-    <div class="daylist"><h3>New bookings today</h3>${newToday.length?newToday.map(o=>`<div class="nb"><a href="#" data-open="${esc(o.c.e)}" data-d="${esc(o.x.d)}" data-t="${esc(o.x.t)}">${esc(o.c.n||o.c.e)}</a> · ${money(o.x.amt)}<div class="sub">${esc(o.x.c)} · ${esc(o.x.loc)} · ${esc(fmtDate(o.x.d))} ${esc(fmtTime(o.x.t))}</div></div>`).join(''):'<div class="none">None yet today.</div>'}</div>
-    </div></div>`;
-  document.querySelectorAll('#content [data-open]').forEach(el=>el.onclick=(e)=>{e.preventDefault();const c=ALL.find(x=>x.e===el.dataset.open);if(c)openCard(c,{d:el.dataset.d,t:el.dataset.t});});
+    </div>`;
+  document.querySelectorAll('#tBoxes [data-open]').forEach(el=>el.onclick=(e)=>{e.preventDefault();const c=ALL.find(x=>x.e===el.dataset.open);if(c)openCard(c,{d:el.dataset.d,t:el.dataset.t});});
   wireGroupNotice();
+  if(window.TodayList) TodayList.fill(); else document.getElementById('tList').innerHTML=oldClasses();
 }
 
 // ---------------------------------------------------------------------------
@@ -1079,7 +1129,11 @@ async function bookingStatus(c,x,action,btn){
   }catch(e){ box.innerHTML=`<div class="remind no"><b>Not changed.</b> ${esc(e.message)}</div>`; btn.disabled=false; }
 }
 let qt; document.getElementById('search').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value;page=0;if(ALL.length)render();},150);});
-document.getElementById('refresh').addEventListener('click',()=>load(true));
+document.getElementById('refresh').addEventListener('click',async()=>{
+  if(VIEW!=='today'||!window.TodayList||!window.SynLine) return load(true);
+  if(LOADING) return SynLine.toast('One moment.');
+  WARNED=''; SynLine.toast('Getting the latest data. This takes about 10 seconds.'); TodayList.look(); await load(true); if(!LOAD_ERR&&!WARN.length) SynLine.toast('This is the latest data.');
+});
 let DATA_AT=0;
 function updLabel(){ const el=document.getElementById('refresh'); if(!el||!DATA_AT) return; const m=Math.floor((Date.now()-DATA_AT)/60000); el.title='Data from '+(m<1?'just now':m+' min ago')+'. Click for the latest.'; }
 setInterval(updLabel,30000);
