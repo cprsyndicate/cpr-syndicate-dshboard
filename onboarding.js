@@ -22,8 +22,9 @@ async function call(q, post) {
 const keep = (s) => { S = s; at = Date.now(); }, state = async (fresh) => { if (!S || fresh) keep(await call('')); return S; };
 
 // ---- drawing ----
+const typing = () => { try { return parent !== window && !!parent.document.activeElement?.closest('input,textarea,select'); } catch { return false; } };   // somebody types in the dashboard around this page: leave the cursor there
 function show(html, still) {   // still = the same view again: the place on the page stays
-  app.innerHTML = html; keys = null; if (still) return; window.scrollTo(0, 0); const h = app.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  app.innerHTML = html; keys = null; if (still) return; window.scrollTo(0, 0); const h = app.querySelector('h2'); if (h) { h.tabIndex = -1; if (!typing()) h.focus({ preventScroll: true }); }
 }
 const say = (t) => { live.textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { live.textContent = ''; }, 2600); };
 const yellow = () => { const n = note; note = ''; return n ? `<p class="note" role="alert">${esc(n)}</p>` : ''; };
@@ -33,8 +34,8 @@ async function open(view) {
   const my = ++turn, slow = setTimeout(() => { if (my === turn) app.innerHTML = '<div class="loading">Loading</div>'; }, 350);
   try { await view(() => my === turn); } catch (e) {
     clearTimeout(slow); if (my !== turn) return; if (!e.code && !e.d) console.error(e);
-    if (e.code === 403 || e.code === 404 || e.code === 409) { note = e.message; S = null; return location.hash.length > 1 ? go('') : route(); }
-    show(`<section class="card q"><h2>This did not work</h2><p class="what">${esc(e.message)}</p><div class="again"><button class="btn pri" id="retry">Try again</button></div></section>`); app.querySelector('#retry').onclick = () => open(view);
+    if ([403, 404, 409].includes(e.code) && location.hash.length > 1) { note = e.message; S = null; return go(''); }
+    show(`<section class="card q"><h2>This did not work</h2><p class="what">${esc(e.message.replace(/^This did not work\. /, ''))}</p><div class="again"><button class="btn pri" id="retry">Try again</button></div></section>`); app.querySelector('#retry').onclick = () => open(view);
   } finally { clearTimeout(slow); }
 }
 /** A tap that saves something: the button waits, nothing is shown as done before the server said so. Not saved: the reason stands beside it and the button is back */
@@ -42,7 +43,7 @@ async function act(b, f, err = b.parentNode.querySelector('.err')) {
   if (b.disabled) return; const my = turn; b.disabled = true; if (err) err.textContent = '';
   try { await f(); } catch (e) {
     if (my !== turn) return; if (e.d?.locked) { note = e.message; S = null; return go(''); } if (e.d?.changed) { note = e.message; S = null; return route(); }
-    b.disabled = false; if (err) err.textContent = e.message; else say(e.message);
+    b.disabled = false; if (document.activeElement === document.body) b.focus({ preventScroll: true }); if (err) err.textContent = e.message; else say(e.message);
   }
 }
 /** the next thing in this module, else the line */
@@ -69,7 +70,7 @@ function moduleRow(m) {
 function testRow() {
   const T = S.test, N = S.next, cap = ic('cap'), hot = N.do === 'test', over = ['wait', 'talk', 'passed'].includes(T.state);
   if (hot || over) return `<li class="box${S.modules.every((m) => m.state === 'done') ? ' up' : ''}"><div class="r top${S.modules.every((m) => m.state === 'done') ? ' on' : ''}${T.state === 'passed' ? ' done' : ' hit'}">${dot(T.state === 'passed' ? 'done' : '', cap)}<h3>${esc(hot ? T.t : N.do === 'none' ? N.t : T.t)}</h3><p class="mut">${esc(hot || N.do === 'none' ? N.s : T.result?.s || T.s)}</p><div class="do">${hot ? `<button class="btn pri" data-go="test">${esc(N.button)}</button>` : `<button class="btn" data-go="test">See your result</button>`}</div></div></li>`;
-  return `<li class="r">${dot('', cap)}<div>${S.me.admin ? `<button class="tap" data-go="test"><b>${esc(T.t)}</b></button>` : `<b>${esc(T.t)}</b>`}<p class="mut">${esc(T.s)}</p></div><span class="st">${T.state === 'locked' ? `${esc(T.lock)}${lock}` : ''}</span></li>`;
+  return `<li class="r">${dot('', cap)}<div>${T.state === 'locked' ? `<b>${esc(T.t)}</b>` : `<button class="tap" data-go="test"><b>${esc(T.t)}</b></button>`}<p class="mut">${esc(T.s)}</p></div><span class="st">${T.state === 'locked' ? `${esc(T.lock)}${lock}` : 'Open'}</span></li>`;
 }
 const tabs = (on) => (S.me.admin ? `<div class="who"><div class="segctl" role="group" aria-label="What to see"><button class="segbtn${on ? '' : ' on'}" data-go=""${on ? '' : ' aria-current="page"'}>The course</button><button class="segbtn${on ? ' on' : ''}" data-go="team"${on ? ' aria-current="page"' : ''}>The team</button></div><span class="mut">${on ? 'Who is where in the course.' : 'You see everything. Reps get it step by step.'}</span></div>` : '');
 function lineHtml() {
@@ -119,8 +120,8 @@ const video = (id) => async (mine) => {
 
 // ---- the questions of a module: a wrong one comes back until it is right ----
 function moduleDone(n) {
-  const m = S.modules[n - 1], N = S.next, to = nextGo(), nx = S.modules[N.n - 1];
-  show(frame(n, `quiz/${n}`, `<p class="mut">All questions right</p><h2>Module ${n} is done</h2><p class="what">${esc(m.score)}.${N.do === 'test' ? ' The final test is open now.' : N.n && N.n !== n && nx ? ` Next: ${esc(nx.t)}.` : ''}</p><div class="again">${to ? `<button class="btn pri" data-go="${to}">${N.do === 'test' ? 'Go to the final test' : N.n && N.n !== n ? `Go to module ${N.n}` : 'Go on'}</button>` : ''}<button class="btn" data-go="">All modules</button></div>`));
+  const m = S.modules[n - 1], N = S.next, to = nextGo();
+  show(frame(n, `quiz/${n}`, `<p class="mut">All questions right</p><h2>Module ${n} is done</h2><p class="what">${esc(m.score)}.${N.do === 'test' ? ' The final test is open now.' : ''}</p><div class="again">${to ? `<button class="btn pri" data-go="${to}">${N.do === 'test' ? 'Go to the final test' : N.n && N.n !== n ? `Go to module ${N.n}` : 'Go on'}</button>` : ''}<button class="btn" data-go="">All modules</button></div>`));
 }
 const quiz = (n) => async (mine) => {
   const [, d] = await Promise.all([state(), call(`?quiz=${encodeURIComponent(n)}`)]); if (!mine()) return; if (d.finished) { await state(true); if (!mine()) return; } if (!d.now) return moduleDone(+n);
@@ -141,9 +142,9 @@ const quiz = (n) => async (mine) => {
 function resultHtml() {
   const R = S.test.result, T = S.test.state, hot = T === 'ready' || T === 'running'; if (!R) return '';
   const wrong = R.pass ? (R.wrong || []) : [];
-  return `<p class="mut">${esc(S.test.t)}</p><h2>${R.pass ? 'You passed the final test' : 'Not passed yet'}</h2><p class="what">${esc(R.s)}</p>${R.hard?.length ? `<h3>These must be right next time</h3><ul class="plain">${R.hard.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${!R.pass && R.read?.length ? `<h3>Read these pages again</h3><ul class="plain">${R.read.map((x) => `<li><button class="lnk" data-go="page/${esc(x.k)}">${esc(x.t)}</button></li>`).join('')}</ul>` : ''}${wrong.length ? `<h3>These were wrong</h3><ul class="plain">${wrong.map((x) => `<li>${esc(x.q)}<small><b>${esc(x.right)}</b> ${esc(x.why)}</small></li>`).join('')}</ul>` : ''}<div class="again">${hot ? '<button class="btn pri" id="start">Try the test again</button>' : ''}<button class="btn" data-go="">All modules</button><span class="mut">${T === 'wait' ? 'You can try again tomorrow.' : T === 'talk' ? 'Talk with a manager. Then you get one more try.' : ''}</span><span class="err" role="alert"></span></div>`;
+  return `<p class="mut">${esc(S.test.t)}</p><h2>${R.pass ? 'You passed the final test' : 'Not passed yet'}</h2><p class="what">${esc(R.s)}</p>${R.hard?.length ? `<h3>These must be right next time</h3><ul class="plain">${R.hard.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${!R.pass && R.read?.length ? `<h3>Read these pages again</h3><ul class="plain">${R.read.map((x) => `<li><button class="lnk" data-go="page/${esc(x.k)}">${esc(x.t)}</button></li>`).join('')}</ul>` : ''}${wrong.length ? `<h3>These were wrong</h3><ul class="plain">${wrong.map((x) => `<li>${esc(x.q)}<small>Right answer: <b>${esc(x.right)}</b> ${esc(x.why)}</small></li>`).join('')}</ul>` : ''}<div class="again">${hot ? '<button class="btn pri" id="start">Try the test again</button>' : ''}<button class="btn" data-go="">All modules</button><span class="mut">${T === 'wait' ? 'You can try again tomorrow.' : T === 'talk' ? 'Talk with a manager. Then you get one more try.' : ''}</span><span class="err" role="alert"></span></div>`;
 }
-const one = (inner) => `<div class="two"><nav class="side"><button class="btn" data-go="">${ic('left')}<span>All modules</span></button></nav><section class="card q">${yellow()}${inner}</section></div>`;
+const one = (inner) => `<div class="two"><nav class="side" aria-label="The course"><button class="btn" data-go="">${ic('left')}<span>All modules</span></button></nav><section class="card q">${yellow()}${inner}</section></div>`;
 const starts = () => { const b = app.querySelector('#start'); if (b) b.onclick = () => act(b, async () => { await call('', { do: 'test-start' }); await state(true); open(test); }); };
 const test = async (mine) => {
   await state(true); if (!mine()) return; const T = S.test;
@@ -151,7 +152,7 @@ const test = async (mine) => {
   if (T.state === 'locked') { note = `The final test: ${T.lock.charAt(0).toLowerCase()}${T.lock.slice(1)}.`; return go(''); }
   if (T.result) { show(one(resultHtml())); return starts(); }
   show(one(`<p class="mut">${esc(T.t)}</p><h2>${esc(T.s)}</h2><ul class="plain"><li>You can change an answer until you hand in the test.</li><li>You can stop and go on later. Your answers stay.</li><li>Not passed? You can try again the next day.</li></ul><div class="again"><button class="btn pri" id="start">Start the final test</button>${S.me.admin ? '<button class="btn" id="look">Only look at the questions</button>' : ''}<span class="err" role="alert"></span></div>`)); starts();
-  const l = app.querySelector('#look'); if (l) l.onclick = () => act(l, async () => { const d = await call('?test=1'); if (mine()) show(one(`<p class="mut">For Admins</p><h2>All ${d.of} questions of the test</h2><ul class="plain">${d.list.map((x) => `<li>${esc(x.q)}<small>${x.options.map((o) => esc(o.t)).join('<br>')}</small></li>`).join('')}</ul>`)); });
+  const l = app.querySelector('#look'); if (l) l.onclick = () => act(l, async () => { const d = await call('?test=1'); if (mine()) show(one(`<p class="mut">For Admins</p><h2>All ${d.of} questions of the test</h2><ul class="plain">${d.list.map((x) => `<li>${esc(x.q)}${x.options.map((o) => `<small>${esc(o.t)}</small>`).join('')}</li>`).join('')}</ul>`)); });
 };
 async function exam(mine) {
   const d = await call('?test=1'); if (!mine()) return; const L = d.list, picks = Object.fromEntries(L.map((x) => [x.id, x.pick])), bad = new Set(), wait = new Map(); let i = Math.max(0, L.findIndex((x) => !x.pick)); if (!L.some((x) => !x.pick)) i = L.length;
@@ -161,17 +162,22 @@ async function exam(mine) {
       if (!mine()) return; if (e.d?.changed || e.code === 409) { note = e.message; return route(); } bad.add(id); if (n < 6) setTimeout(() => { if (mine() && wait.get(id) === p) save(id, n + 1); }, 2000 * (n + 1)); }
     if (mine()) nums();
   };
-  const nums = () => { const box = app.querySelector('.nums'); if (box) box.innerHTML = L.map((x, k) => `<button class="${bad.has(x.id) ? 'w' : picks[x.id] ? 'a' : ''}${k === i ? ' n' : ''}" data-q="${k}" aria-label="Question ${k + 1}, ${bad.has(x.id) ? 'not saved yet' : picks[x.id] ? 'answered' : 'open'}"${k === i ? ' aria-current="true"' : ''}>${k + 1}</button>`).join(''); };
+  const nums = () => {   // the 40 boxes are drawn once for every view. After that only their colors change, so no click and no focus gets lost
+    const box = app.querySelector('.nums'), m = app.querySelector('.pair .mut'); if (!box) return; if (!box.children.length) box.innerHTML = L.map((x, k) => `<button data-q="${k}">${k + 1}</button>`).join('');
+    L.forEach((x, k) => { const b = box.children[k]; b.className = `${bad.has(x.id) ? 'w' : picks[x.id] ? 'a' : ''}${k === i ? ' n' : ''}`; b.setAttribute('aria-label', `Question ${k + 1}, ${bad.has(x.id) ? 'not saved yet' : picks[x.id] ? 'answered' : 'open'}`); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    if (m) { const t = bad.size ? 'Not saved yet. Stay on this page.' : 'You can stop and go on later.'; m.classList.toggle('w', !!bad.size); if (m.textContent !== t) m.textContent = t; }
+  };
   let grid = false; const draw = () => {
     const x = L[i], left = L.map((q, k) => [q, k]).filter(([q]) => !picks[q.id]);
-    if (x) show(one(`<div class="nums${grid ? ' open' : ''}" id="nums"></div><p class="mut qno">Question ${i + 1} of ${L.length}<button class="lnk ph" id="all" aria-expanded="${grid}" aria-controls="nums">${grid ? 'Hide the numbers' : 'All questions'}</button></p><h2 class="ask">${esc(x.q)}</h2><ul class="opts">${x.options.map((o) => `<li><button class="opt${picks[x.id] === o.i ? ' on' : ''}" data-i="${esc(o.i)}" aria-pressed="${picks[x.id] === o.i}"><span>${esc(o.t)}</span></button></li>`).join('')}</ul><div class="again pair">${i ? '<button class="btn" id="prev">Back</button>' : ''}<button class="btn pri" id="nxt">${i === L.length - 1 ? 'Finish' : 'Next'}</button><span class="mut">You can stop and go on later.</span></div>`));
-    else show(one(`<div class="nums open"></div><p class="mut">${esc(S.test.t)}</p><h2>${left.length ? `${left.length === 1 ? '1 question is' : `${left.length} questions are`} still open` : `All ${L.length} questions are answered`}</h2><p class="what">${left.length ? 'Tap a number to go there.' : 'You can still look at every answer. After you hand it in, you can\'t change it.'}</p>${left.length ? '' : `<div class="again"><button class="btn pri" id="end">Hand in the test</button><button class="btn" id="prev">Back</button><span class="err" role="alert"></span></div>`}`));
+    if (x) show(one(`<div class="nums${grid ? ' open' : ''}" id="nums" role="group" aria-label="All questions"></div><p class="mut qno">Question ${i + 1} of ${L.length}<button class="lnk ph" id="all" aria-expanded="${grid}" aria-controls="nums">${grid ? 'Hide the numbers' : 'All questions'}</button></p><h2 class="ask">${esc(x.q)}</h2><ul class="opts">${x.options.map((o) => `<li><button class="opt${picks[x.id] === o.i ? ' on' : ''}" data-i="${esc(o.i)}" aria-pressed="${picks[x.id] === o.i}"><span>${esc(o.t)}</span></button></li>`).join('')}</ul><div class="again pair">${i ? '<button class="btn" id="prev">Back</button>' : ''}<button class="btn pri" id="nxt">${i === L.length - 1 ? 'Finish' : 'Next'}</button><span class="mut" role="status">You can stop and go on later.</span></div>`));
+    else show(one(`<div class="nums open" role="group" aria-label="All questions"></div><p class="mut">${esc(S.test.t)}</p><h2>${left.length ? `${left.length === 1 ? '1 question is' : `${left.length} questions are`} still open` : `All ${L.length} questions are answered`}</h2><p class="what">${left.length ? 'Tap a number to go there.' : 'You can still look at every answer. After you hand it in, you can\'t change it.'}</p>${left.length ? `<div class="again"><button class="btn pri" id="first">Go to question ${left[0][1] + 1}</button></div>` : `<div class="again"><button class="btn pri" id="end">Hand in the test</button><button class="btn" id="prev">Back</button><span class="err" role="alert"></span></div>`}`));
     nums(); const $ = (s) => app.querySelector(s), move = (k) => { i = k; draw(); };
     app.querySelector('.nums').onclick = (e) => { const b = e.target.closest('[data-q]'); if (b) { grid = false; move(+b.dataset.q); } };
     if ($('#all')) $('#all').onclick = () => { grid = !grid; $('.nums').classList.toggle('open', grid); $('#all').textContent = grid ? 'Hide the numbers' : 'All questions'; $('#all').setAttribute('aria-expanded', grid); };
     const opts = [...app.querySelectorAll('.opt')], tap = (b) => { picks[x.id] = b.dataset.i; opts.forEach((o) => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); }); nums(); save(x.id); };
     opts.forEach((b) => { b.onclick = () => tap(b); }); if (x) keys = (e) => { const b = opts[+e.key - 1]; if (b) tap(b); };
     if ($('#prev')) $('#prev').onclick = () => move(i - 1); if ($('#nxt')) $('#nxt').onclick = () => move(i + 1);
+    if ($('#first')) $('#first').onclick = () => move(left[0][1]);
     if ($('#end')) $('#end').onclick = () => act($('#end'), async () => { const r = await call('', { do: 'test-end', no: d.no, picks }); keep(r.state); if (mine()) open(test); });
   };
   draw();
@@ -180,14 +186,14 @@ async function exam(mine) {
 // ---- the team, for Admins ----
 const team = async (mine) => {
   await state(); if (!S.me.admin) { note = 'Only for Admins.'; return go(''); } const { team: T } = await call('?team=1'); if (!mine()) return;
-  const on = T.filter((x) => x.lastAt), off = T.filter((x) => !x.lastAt), TEST = { running: 'In the test now', wait: 'Test not passed, tries again tomorrow', talk: 'Test not passed: talk with them', passed: 'Passed the final test' };
+  const on = T.filter((x) => x.lastAt), off = T.filter((x) => !x.lastAt), TEST = { running: 'Started the final test, not finished', wait: 'Test not passed, tries again tomorrow', talk: 'Test not passed: talk with them', passed: 'Passed the final test' };
   const where = (x) => [TEST[x.test.state], x.now ? `Module ${x.now.n}: ${x.now.t}` : x.test.state === 'ready' ? 'The final test is open' : ''].filter(Boolean).join('. '), ball = (x, n) => (x.now?.n === n ? 'h' : n <= x.done + (x.now && x.now.n <= x.done ? 1 : 0) ? 'y' : '');   // a finished module that came back: gold in the middle of the green ones
   const rep = (x, i) => `<div><button class="rep" aria-expanded="false" data-rep="${i}"><b>${esc(x.name)}${x.active ? '' : ' (no longer on the team)'}</b><span class="dots" role="img" aria-label="${x.done} of ${x.of} modules done">${Array.from({ length: x.of }, (_, k) => `<i class="${ball(x, k + 1)}"></i>`).join('')}</span><span class="mut at">${esc(where(x))}<br>${x.first ? `${x.first.right} of ${x.first.of} right on the first try. ` : ''}<span class="nw">Last here: ${esc(x.last)}</span></span>${ic('down')}</button><div class="more" hidden></div></div>`;
   show(`${tabs(true)}${yellow()}<h2>${on.length ? `${many(on.length, 'person', 'people')} in the course`.replace('persons', 'people') : 'Nobody has started yet'}</h2>${on.length ? `<div class="card team">${on.map(rep).join('')}</div>` : '<p class="lead">As soon as somebody reads the first page, you see them here.</p>'}${off.length ? `<p class="lead" style="margin-top:18px">Not started: ${esc(off.filter((x) => x.active).map((x) => x.name).join(', '))}</p>` : ''}`);
   for (const b of app.querySelectorAll('[data-rep]')) b.onclick = () => { const x = on[+b.dataset.rep], m = b.nextSibling, up = m.hidden; b.setAttribute('aria-expanded', up); m.hidden = !up; if (up && !m.innerHTML) details(x, m); };
   function details(x, m) {
-    const n = x.done < x.of ? S.modules.map((y) => y.n).find((y) => y > (x.now?.n || x.done)) : 0;
-    m.innerHTML = `${x.tries.length ? `<h4>Final test</h4><ul class="plain">${x.tries.map((t) => `<li>Try ${t.no}: ${t.right} of ${t.of} right, ${t.pass ? 'passed' : 'not passed'}</li>`).join('')}</ul>` : ''}${x.testMissed?.length ? `<h4>Wrong in the last test</h4><ul class="plain">${x.testMissed.map((q) => `<li>${esc(q.q)}${q.key ? ' (one of the most important ones)' : ''}</li>`).join('')}</ul>` : ''}${x.missed.length ? `<h4>Wrong on the first try</h4><ul class="plain">${x.missed.map((q) => `<li>${esc(q.q)} <span class="mut">Module ${q.n}</span></li>`).join('')}</ul>` : '<h4>No question was wrong on the first try</h4>'}<div class="again">${x.test.state === 'talk' ? '<button class="btn pri" data-more>Give one more try</button>' : ''}${n ? `<button class="btn" data-n="${n}">Open module ${n} now</button>` : ''}<span class="err" role="alert"></span></div>`;
+    const n = x.locked[0] || 0;
+    m.innerHTML = `${x.hand.length ? `<p class="mut">Opened by hand: module ${x.hand.join(', ')}</p>` : ''}${x.tries.length ? `<h3>Final test</h3><ul class="plain">${x.tries.map((t) => `<li>Try ${t.no}: ${t.right} of ${t.of} right, ${t.pass ? 'passed' : 'not passed'}</li>`).join('')}</ul>` : ''}${x.testMissed?.length ? `<h3>Wrong in the last test</h3><ul class="plain">${x.testMissed.map((q) => `<li>${esc(q.q)}${q.key ? ' (one of the most important ones)' : ''}</li>`).join('')}</ul>` : ''}${x.missed.length ? `<h3>Wrong on the first try</h3><ul class="plain">${x.missed.map((q) => `<li>${esc(q.q)} <span class="mut">Module ${q.n}</span></li>`).join('')}</ul>` : '<h3>No question was wrong on the first try</h3>'}<div class="again">${x.test.state === 'talk' ? '<button class="btn pri" data-more>Give one more try</button>' : ''}${n ? `<button class="btn" data-n="${n}">Open module ${n} now</button>` : ''}<span class="err" role="alert"></span></div>`;
     const more = m.querySelector('[data-more]'), op = m.querySelector('[data-n]');
     if (more) more.onclick = () => act(more, async () => { await call('', { do: 'more', email: x.email }); say('Saved'); open(team); });
     if (op) op.onclick = () => { if (!op.dataset.sure) { op.dataset.sure = 1; op.textContent = `Open module ${n} before module ${n - 1} is done? Tap again`; return; } act(op, async () => { await call('', { do: 'open', email: x.email, n }); say('Saved'); open(team); }); };
@@ -197,7 +203,7 @@ const team = async (mine) => {
 // ---- where to ----
 function route() {
   if (big.open) big.close(); let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* a broken address: the line */ } const [a, b = ''] = h.split('/'); if (a !== 'page') from = null;
-  open(a === 'page' ? page(b) : a === 'video' ? video(b) : a === 'quiz' ? quiz(b) : a === 'test' ? test : a === 'team' ? team : line);
+  open(a === 'page' && b ? page(b) : a === 'video' && b ? video(b) : a === 'quiz' && b ? quiz(b) : a === 'test' ? test : a === 'team' ? team : line);
 }
 app.addEventListener('click', (e) => {
   const g = e.target.closest('[data-go]'), o = e.target.closest('[data-open]'); if (g) return go(g.dataset.go);
@@ -205,7 +211,8 @@ app.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (keys && /^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey && !big.open) keys(e); });
 big.addEventListener('click', (e) => { if (e.target === big || e.target.closest('button')) big.close(); });
+big.addEventListener('keydown', (e) => { if (e.key === 'Tab') e.preventDefault(); });   // Close is the only button in there
 window.addEventListener('hashchange', route);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && location.hash.length < 2 && S && Date.now() - at > 60000) { const my = turn; state(true).then(() => { if (my === turn && location.hash.length < 2) show(lineHtml(), true); }).catch(() => {}); } });   // back on this tab after a while: the line is fresh again
+document.addEventListener('visibilitychange', () => { if (!document.hidden && location.hash.length < 2 && S && Date.now() - at > 60000) { const my = turn; state(true).then(() => { if (my !== turn || location.hash.length > 1) return; const f = document.activeElement, k = ['go', 'open'].find((x) => f?.dataset?.[x] !== undefined), v = k && f.dataset[k]; show(lineHtml(), true); if (k) app.querySelector(`.${f.classList[0]}[data-${k}="${v}"]`)?.focus({ preventScroll: true }); }).catch(() => {}); } });   // back on this tab after a while: the line is fresh again
 route();
 })();
