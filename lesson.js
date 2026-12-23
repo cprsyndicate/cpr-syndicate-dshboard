@@ -8,6 +8,7 @@ window.SynLesson = (() => {
     if (!big) {
       big = document.createElement('dialog'); big.id = 'big'; big.setAttribute('aria-label', 'Picture'); big.innerHTML = '<button type="button" class="btn ic" aria-label="Close"><i class="i i-x"></i></button><img alt="">'; document.body.append(big);
       big.addEventListener('click', (e) => { if (e.target === big || e.target.closest('button')) big.close(); });
+      big.addEventListener('keydown', (e) => { if (e.key === 'Tab') e.preventDefault(); });   // Close is the only button in there
     }
     const i = big.querySelector('img'); i.src = img.src; i.alt = img.alt; big.showModal();
   }

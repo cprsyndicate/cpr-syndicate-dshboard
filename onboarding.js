@@ -3,7 +3,7 @@
 // THIS REPO IS PUBLIC: no lesson, question, answer, price or team rule may ever stand in it, not even as an example. All of that comes from the server after sign-in.
 // Addresses: #page/<k>  #video/<id>  #quiz/<module>  #test  #team  and nothing = the line. So Back and reload work.
 (() => {
-const app = document.getElementById('app'), live = document.getElementById('say'), big = document.getElementById('big'), API = `${window.SYN_API || ''}/api/onboard`;
+const app = document.getElementById('app'), live = document.getElementById('say'), API = `${window.SYN_API || ''}/api/onboard`;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = (n, more = '') => `<i class="i i-${n} ${more}"></i>`, lock = ic('lock'), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 let S = null, at = 0, turn = 0, note = '', from = null, keys = null; const opened = new Set();   // S = what the server said last (at = when) · turn: only the newest view may draw · note = one yellow line for the next view · from = the page a link came from
@@ -91,19 +91,9 @@ const page = (k) => async (mine) => {
   const [, d] = await Promise.all([state(), call(`?page=${encodeURIComponent(k)}`)]); if (!mine()) return;
   const back = from?.to === k ? from : null;
   show(frame(d.n, `page/${k}`, `${back ? `<button class="lnk up" data-go="page/${esc(back.k)}">${ic('left')}Back to "${esc(back.t)}"</button>` : ''}<p class="mut">Page ${d.no} of ${d.of}</p><h2>${esc(d.t)}</h2><div class="txt">${d.html}</div><div class="again">${d.done ? '<button class="btn" data-go="">Back to all modules</button>' : '<button class="btn pri" id="read">I read this</button>'}<span class="err" role="alert"></span></div>`));
-  dress(app.querySelector('.txt'), d); const b = app.querySelector('#read');
+  SynLesson.dress(app.querySelector('.txt'), say, (a, k) => { a.href = `#page/${k}`; a.onclick = () => { from = { k: d.k, t: d.t, to: k }; }; }); const b = app.querySelector('#read');
   if (b) b.onclick = () => act(b, async () => { const r = await call('', { do: 'read', id: d.k, mark: d.mark }); keep(r.state); say('Saved'); go(after(d.n)); });
 };
-/** the lesson comes as finished HTML from our own server. Here it gets: Copy at a text message, big pictures, links between pages, names for the cells of wide tables on phones */
-function dress(box, d) {
-  for (const x of box.querySelectorAll('.bub')) { const t = x.textContent; x.insertAdjacentHTML('afterend', '<button class="btn sm cp">Copy</button>'); x.nextSibling.onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); } say(ok ? 'Copied' : 'Please mark the text and copy it.'); }; }
-  const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), long = []; while (w.nextNode()) if (/https?:\/\/\S{20}/.test(w.currentNode.data)) long.push(w.currentNode);
-  for (const t of long) { const f = document.createDocumentFragment(); t.data.split(/(?<=[^:/]\/)/).forEach((x, i) => { if (i) f.append(document.createElement('wbr')); f.append(x); }); t.replaceWith(f); }   // a long address breaks after a slash
-  for (const a of box.querySelectorAll('a.ref')) { a.href = `#page/${a.dataset.page}`; a.onclick = () => { from = { k: d.k, t: d.t, to: a.dataset.page }; }; }
-  for (const i of box.querySelectorAll('figure img')) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `Bigger: ${i.alt}`); i.replaceWith(b); b.append(i); b.onclick = () => { big.querySelector('img').src = i.src; big.querySelector('img').alt = i.alt; big.showModal(); }; }
-  for (const t of box.querySelectorAll('table')) { const rows = [...t.rows], h = rows[0] && rows[0].querySelector('th') ? [...rows[0].cells].map((c) => c.textContent) : null; if (!h || h.length < 3) continue; t.classList.add('wide'); if (!t.tHead) rows[0].classList.add('head'); for (const r of rows.slice(1)) [...r.cells].forEach((c, i) => { c.dataset.l = h[i] || ''; }); }
-}
-
 // ---- a video. The first time it can't be skipped (the server counts the time too) ----
 const video = (id) => async (mine) => {
   const [, d] = await Promise.all([state(), call(`?video=${encodeURIComponent(id)}`)]); if (!mine()) return;
@@ -202,16 +192,14 @@ const team = async (mine) => {
 
 // ---- where to ----
 function route() {
-  if (big.open) big.close(); let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* a broken address: the line */ } const [a, b = ''] = h.split('/'); if (a !== 'page') from = null;
+  SynLesson.close(); let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* a broken address: the line */ } const [a, b = ''] = h.split('/'); if (a !== 'page') from = null;
   open(a === 'page' && b ? page(b) : a === 'video' && b ? video(b) : a === 'quiz' && b ? quiz(b) : a === 'test' ? test : a === 'team' ? team : line);
 }
 app.addEventListener('click', (e) => {
   const g = e.target.closest('[data-go]'), o = e.target.closest('[data-open]'); if (g) return go(g.dataset.go);
   if (o) { const n = +o.dataset.open; opened.has(n) ? opened.delete(n) : opened.add(n); show(lineHtml(), true); app.querySelector(`[data-open="${n}"]`)?.focus({ preventScroll: true }); }
 });
-document.addEventListener('keydown', (e) => { if (keys && /^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey && !big.open) keys(e); });
-big.addEventListener('click', (e) => { if (e.target === big || e.target.closest('button')) big.close(); });
-big.addEventListener('keydown', (e) => { if (e.key === 'Tab') e.preventDefault(); });   // Close is the only button in there
+document.addEventListener('keydown', (e) => { if (keys && /^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey && !SynLesson.open()) keys(e); });
 window.addEventListener('hashchange', route);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && location.hash.length < 2 && S && Date.now() - at > 60000) { const my = turn; state(true).then(() => { if (my !== turn || location.hash.length > 1) return; const f = document.activeElement, k = ['go', 'open'].find((x) => f?.dataset?.[x] !== undefined), v = k && f.dataset[k]; show(lineHtml(), true); if (k) app.querySelector(`.${f.classList[0]}[data-${k}="${v}"]`)?.focus({ preventScroll: true }); }).catch(() => {}); } });   // back on this tab after a while: the line is fresh again
 route();

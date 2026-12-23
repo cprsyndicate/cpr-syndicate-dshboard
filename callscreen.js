@@ -17,7 +17,7 @@ const TABS = { Today: 'today', Calendar: 'schedule', Students: 'students', Leads
 
 // one call. t0 = its first tap, who = the student, b = the class, g = what the server says about this class, card = the last topic, since = when a topic was opened, helped = a topic was opened for this student
 const blank = () => ({ t0: 0, who: null, b: null, g: null, err: '', card: '', since: {}, ticks: [], helped: false, city: '', room: null, q: '' });
-let C = blank(), K = new Map(), F = null, CALL = null, ME = '', RX = null, TITLE = new Map(), ALL = null, byId = new Map(), allAt = 0, allErr = '', loading = null, BASE = '', ROWS = null, noRows = false, ahead = 0, LIST = [], shown = null, want = '', opener = '';
+let C = blank(), K = new Map(), F = null, CALL = null, ME = '', RX = null, TITLE = new Map(), ALL = null, byId = new Map(), allAt = 0, allErr = '', loading = null, BASE = '', ROWS = null, noRows = false, ahead = 0, LIST = [], shown = null, want = '', opener = '', drawn = 0;
 
 // ---- the server ----
 async function get(path, first) {                                                    // first = the page opens: not signed in goes to the sign-in page. Later nobody is thrown out in the middle of a call
@@ -117,7 +117,7 @@ function plan(x) {
 function sendBtn(k, main) {
   const c = main ? ' pri' : '', m = C.g && C.g.msgs[k]; if (!C.who) return main ? '<button type="button" class="btn pri" data-who>Pick the student first</button>' : '';
   if (!isLine(C.b) || C.err) return '';
-  if (!m) return `<button type="button" class="btn${c}" data-send="${k}">Send ${NAME[k]}</button>`;
+  if (!m) return main ? '<button type="button" class="btn" disabled>Loading</button>' : '';           // first the server says what can go out
   if (m.mark) return `<button type="button" class="btn${c}" data-send>Mark as sent</button>`;
   if (m.fix) return `<button type="button" class="btn${c}" data-send>Add how to get in</button>`;
   if (!m.ready) return '';                                                          // the reason stands at the step
@@ -254,26 +254,28 @@ function drawer(x, y) {
   const open = (x === 'card' && C.who) || (x === 'guide' && y), was = !box.hidden; if (!was && !open) return;
   SynLine.close(); SynLesson.close(); box.hidden = $('#scrim').hidden = !open; app.inert = !!open; document.documentElement.classList.toggle('held', !!open);
   if (!open) { box.innerHTML = ''; if (opener) ($(opener, app) || app.querySelector('h2'))?.focus({ preventScroll: true }); opener = ''; state(); return; }
-  if (x === 'card') { student(); box.scrollTop = 0; box.focus({ preventScroll: true }); } else guide(y);
+  drawn = performance.now(); if (x === 'card') { student(); box.scrollTop = 0; box.focus({ preventScroll: true }); } else guide(y);
 }
 /** Close, Esc, a tap beside it. What was typed into the way in is not thrown away without a question */
 function shut() { if (SynLine.unsaved() && !confirm('The new way in is not saved. Close anyway?')) return; history.replaceState(null, '', `#${base()}`); route(); }
 
 // ---- where to ----
+/** somebody types in the dashboard around this page: leave the cursor there */
+const typing = () => { try { return framed && !!parent.document.activeElement?.closest('input,textarea,select'); } catch { return false; } };
 function at() { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* a broken address: hello */ } const [v, d = ''] = h.split('~'), [a, k = ''] = v.split('/'), [x, y = ''] = d.split('/'); return { a, k, x, y }; }
 const base = () => (shown && shown.a ? `${shown.a}${shown.k ? `/${shown.k}` : ''}` : ''), go = (h) => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
 function route() {
   if (!K.size) return; const p = at(); let a = VIEW[p.a] ? p.a : ''; if (a === 'help' && !K.has(p.k)) a = ''; if (a === 'what' && !C.who) a = 'who'; const k = a === 'help' ? p.k : '';
   if (!shown || shown.a !== a || shown.k !== k || shown.c !== C) {
     if (a === 'help') { C.card = k; if (C.who) C.helped = true; C.since[k] ||= Date.now(); }
-    shown = { a, k, c: C }; app.innerHTML = VIEW[a](k); fill(); window.scrollTo(0, 0); const q = $('#q', app), h = a === 'help' || a === 'what' ? $('.card h2', app) : $('h2', app);
-    if (q && matchMedia('(pointer:fine)').matches) q.focus({ preventScroll: true }); else if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    shown = { a, k, c: C }; app.innerHTML = VIEW[a](k); drawn = performance.now(); fill(); window.scrollTo(0, 0); const q = $('#q', app), h = a === 'help' || a === 'what' ? $('.card h2', app) : $('h2', app);
+    const f = q && matchMedia('(pointer:fine)').matches ? q : h; if (f === h && h) h.tabIndex = -1; if (f && !typing()) f.focus({ preventScroll: true });
     if (q && !loading && (allErr || Date.now() - allAt > 15 * MIN)) people();
   }
   drawer(p.x, p.y);
 }
 function back() { const a = shown.a; go(a === 'end' ? (C.card ? `help/${C.card}` : C.who ? 'what' : '') : a === 'help' ? (C.who ? 'what' : '') : a === 'what' ? 'who' : ''); }
-function finish() { const old = C, was = base(); C = blank(); go(''); SynLine.toast('Call ended.', () => { C = old; go(was); }); people(); rows(); }
+function finish() { const old = C, was = base(); C = blank(); go(''); SynLine.toast('Call ended.', () => { C = old; go(was); }, true); people(); rows(); }
 
 // ---- taps ----
 function tap(e) {
@@ -288,6 +290,8 @@ function tap(e) {
   if (has('all')) { const l = b.nextElementSibling; l.hidden = !l.hidden; b.setAttribute('aria-expanded', !l.hidden); return; }
   if (has('city0')) { C.room = null; C.city = ''; fill(); $('#city')?.focus(); }
 }
+/** the second of two quick taps would hit what nobody has seen yet: a topic, a circle of the student card. The red line always works */
+const quick = (e) => { if (performance.now() - drawn < 350) { e.preventDefault(); e.stopPropagation(); } }; for (const el of [app, box, $('#scrim')]) el.addEventListener('click', quick, true);
 app.addEventListener('click', tap);
 app.addEventListener('submit', (e) => { e.preventDefault(); C.find = true; list(); if (C.q.trim().length < 2) return; $('#list .man')?.focus(); });   // Enter goes to the first name. It never opens a student by itself
 app.addEventListener('input', (e) => {
@@ -303,7 +307,7 @@ box.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.shut !== undefined) return shut(); if (d.again !== undefined && !$('#lineBox', box)) return guide(at().y);
   if (d.full !== undefined) { const x = C.b || {}; window.parent.postMessage({ type: 'open-card', email: C.who.e, d: x.d || '', t: x.t || '', c: x.c || '', l: x.loc || '' }, location.origin); }
 });
-$('#scrim').onclick = shut;
+$('#scrim').onclick = (e) => { if (!e.defaultPrevented) shut(); };   // the scrim itself is the target: here stopping is not enough
 $('#red').onclick = () => { if (!K.size) return; if (!box.hidden) { if (SynLine.unsaved() && !confirm('The new way in is not saved. Close anyway?')) return; opener = ''; } go(`help/${red()}`); };
 document.addEventListener('keydown', (e) => {
   const t = e.target, typing = t.matches && t.matches('input:not([type=checkbox]),textarea,select'); if (SynLesson.open() || !shown) return;

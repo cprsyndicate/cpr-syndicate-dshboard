@@ -12,13 +12,14 @@
 .txt a.ref{color:var(--purple);font-weight:600;text-decoration:none} .txt a.ref:hover{text-decoration:underline;text-underline-offset:3px}
 .txt .nw{white-space:nowrap}
 .txt table{margin:0 0 18px;border:1px solid var(--border);font-size:16px;line-height:24px} .txt th,.txt td{padding:10px 14px;vertical-align:top;white-space:normal} .txt th{font-size:14px} .txt tr:last-child td{border-bottom:0} .txt td:first-child{font-weight:500}
-.txt .rows{margin:0 0 18px} .txt .rows .r{display:grid;grid-template-columns:190px minmax(0,1fr);gap:4px 20px;padding:14px 0;border-top:1px solid var(--line);text-wrap:wrap} .txt .rows .r::before,.txt .rows .r::after{content:none} .txt .rows .r>span{grid-column:2} .txt .rows .k{grid-row:1/9;font-weight:500;color:var(--ink)} .txt .rows .r b{color:var(--ink)} .txt .rows b b{font-weight:600} .txt i{font-style:normal;color:var(--muted)}
+.txt .rows{margin:0 0 18px} .txt .rows .r{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0 20px;padding:14px 0;border-top:1px solid var(--line);text-wrap:wrap} .txt .rows .r::before,.txt .rows .r::after{content:none} .txt .rows .r>span{grid-column:2} .txt .rows .r>span+span{margin-top:4px} .txt .rows .k{grid-row:1/9;font-weight:500;color:var(--ink)} .txt .rows .r b{color:var(--ink)} .txt .rows b b{font-weight:600} .txt i{font-style:normal;color:var(--muted)}
 .txt figure{margin:4px 0 20px} .txt figure button{display:block;max-width:100%;padding:0;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#fff;cursor:zoom-in} .txt img{display:block;max-width:100%;max-height:560px;height:auto} .txt figcaption{margin-top:6px;font-size:15px;color:var(--muted)}
-#big{width:min(96vw,1100px);max-height:96vh;margin:auto;padding:16px;border:0;border-radius:16px;background:#fff;overflow:auto} #big::backdrop{background:rgba(27,27,46,.6)} #big img{display:block;width:100%;height:auto} #big .btn{position:sticky;top:0;float:right;margin:0 0 8px;background:#fff}
+#big{width:min(96vw,780px);max-height:96vh;margin:auto;padding:16px;border:0;border-radius:16px;background:#fff;overflow:auto} #big::backdrop{background:rgba(27,27,46,.6)} #big img{display:block;width:100%;height:auto} #big .btn{position:sticky;top:0;left:calc(100% - 44px);float:right;margin:0 0 8px;background:#fff}
 
 @media(max-width:700px){
   .txt .rows .r{grid-template-columns:minmax(0,1fr)} .txt .rows .r>span,.txt .rows .k{grid-area:auto}
   /* a table with 3 or more columns: every row becomes a small block, each cell says what it is */
   .txt table.wide,.txt .wide tbody,.txt .wide tr,.txt .wide td{display:block} .txt .wide thead,.txt .wide tr.head{display:none} .txt .wide tr{padding:12px 14px;border-bottom:1px solid var(--border)} .txt .wide tr:last-child{border-bottom:0} .txt .wide td{padding:0;border:0} .txt .wide td+td{margin-top:6px} .txt .wide td:first-child{font-weight:600} .txt .wide td+td::before{content:attr(data-l);display:block;font-size:14px;line-height:20px;color:var(--muted)}
-  .txt th,.txt td{padding:9px 10px}
+  .txt th,.txt td{padding:9px 10px} .txt a.ref{padding:12px 0}
+  #big img{width:160%;max-width:none}
 }
