@@ -90,7 +90,7 @@ window.SynLine = (() => {
 
   function spot() {
     const a = document.activeElement; if (!a || !S.el.contains(a)) return '';
-    const k = ['data-pick', 'data-msg', 'data-tap', 'data-room', 'data-send', 'data-save'].find((n) => a.hasAttribute(n)), li = a.closest('li');
+    const k = ['data-pick', 'data-msg', 'data-tap', 'data-room', 'data-send', 'data-save', 'data-do'].find((n) => a.hasAttribute(n)), li = a.closest('li');
     return k ? `[${k}${a.getAttribute(k) ? `="${a.getAttribute(k)}"` : ''}]` : li && !a.closest('.sl-ask') ? `[data-step="${li.dataset.step}"] .${a.className.split(' ')[0]}` : '';
   }
   function draw(focus = spot()) {
@@ -105,6 +105,7 @@ window.SynLine = (() => {
         <h4 class="say">${g.need.map((t) => `<span>${esc(t)}</span>`).join(' ')}</h4>
         <ol class="sl${all ? ' all' : ''}" aria-label="${done} of 7 steps done">${g.steps.map(step).join('')}</ol>${all || old ? '' : '<p class="sl-hint">Tap a circle when a step is done.</p>'}`;
     }
+    if (window.Certs) Certs.card(el, x.id, g && !S.err ? g.cls : null);                // the file of the online course stands in its step (certs.js)
     if (focus) { const e = el.querySelector(focus); if (e) { e.focus({ preventScroll: true }); if (e.matches('[data-send],[data-save]')) S.at = performance.now(); } }
   }
 
@@ -113,7 +114,7 @@ window.SynLine = (() => {
     const s = S, run = s.run, id = s.list[s.i].id, was = s.g; let g;
     try { g = await s.call('GET', { booking: id }, quiet); } catch (e) { g = { reason: e.message }; }
     if (S !== s || s.run !== run) return;                                           // another class or student is open by now
-    const gone = !!(g && g.gone); if (quiet && !gone && (s.open || s.busy || s.g !== was || !g || !g.ok)) return;   // someone is typing, or a tap was faster: look again in a minute
+    const gone = !!(g && g.gone); if (quiet && !gone && (s.open || s.busy || s.g !== was || !g || !g.ok || (window.Certs && Certs.busy()))) return;   // someone is typing, or a tap was faster: look again in a minute
     if (!g || !g.ok) { if (gone) shut(); s.err = (g && g.reason) || 'This could not be loaded. Try again in a minute.'; s.gone = gone; if (!s.g && !gone && s.onLog) s.onLog([], null); return draw(); }   // null: no steps here, the page shows its own button again
     s.err = ''; take(g); if (s.send) wish(s.send);
   }

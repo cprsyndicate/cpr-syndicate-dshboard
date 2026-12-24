@@ -39,10 +39,10 @@ window.TodayList = (() => {
     return `<li class="${s.state}${(S.busy.get(r.id) || []).includes(s.tap) ? ' wait' : ''}">${s.tap ? `<button type="button" class="c" data-tap="${esc(s.tap)}" aria-label="${esc(s.label)}, ${said}"${s.wait && !s.on ? ' aria-disabled="true"' : ''}>${name}</button>` : `<span class="c">${name}<span class="tl-vh">, ${said}</span></span>`}</li>`;
   }
   function row(x) {
-    const r = aged(x), name = esc(r.name), go = r.go, word = S.opening === r.id ? 'Opening' : go ? go.t : 'Open', n = r.steps.length;
+    const r = aged(x), name = esc(r.name), up = r.go && r.go.k === 'course' && window.Certs ? Certs.waits(r.id) : '', go = up ? { t: 'Look at it' } : r.go, say = up || r.say, word = S.opening === r.id ? 'Opening' : go ? go.t : 'Open', n = r.steps.length;   // up = a file of this student waits in the box above (certs.js): nobody asks for what is here already
     return `<li class="tl-row ${r.level}${whole(r) ? ' fin' : ''}${n ? '' : ' bare'}" data-id="${esc(r.id)}"><div class="tl-t">${when(r)}</div><div class="tl-who"><button type="button" data-go="" data-open="${esc(r.email)}" data-d="${esc(r.d)}" data-t="${esc(r.t)}" aria-label="Open ${name}">${name}</button><span>${esc(r.course)}</span></div>`
-      + `<ol class="tl-line" role="list"${n ? ` aria-label="${r.steps.filter((s) => s.on).length} of ${n} steps done"` : ' hidden'}>${r.steps.map((s) => step(r, s)).join('')}</ol><p class="tl-say">${r.say ? `<span>${esc(r.say).replace(/\. (?=\S)/g, '.</span> <span>')}</span>` : ''}</p>`   // a line breaks between two sentences, not in the middle of one
-      + `<div class="tl-b"><button type="button" class="btn${go ? ' pri' : ''}" ${go && go.mark ? 'data-mark=""' : `data-go="${esc(go ? go.k : '')}"`} aria-label="${esc(word)}${go ? ',' : ''} ${name}">${esc(word)}</button></div></li>`;
+      + `<ol class="tl-line" role="list"${n ? ` aria-label="${r.steps.filter((s) => s.on).length} of ${n} steps done"` : ' hidden'}>${r.steps.map((s) => step(r, s)).join('')}</ol><p class="tl-say">${say ? `<span>${esc(say).replace(/\. (?=\S)/g, '.</span> <span>')}</span>` : ''}</p>`   // a line breaks between two sentences, not in the middle of one
+      + `<div class="tl-b"><button type="button" class="btn${go ? ' pri' : ''}" ${up ? 'data-up=""' : go && go.mark ? 'data-mark=""' : `data-go="${esc(go ? go.k : '')}"`} aria-label="${esc(word)}${go ? ',' : ''} ${name}">${esc(word)}</button></div></li>`;
   }
   const make = (html) => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };
   /** Makes the old piece look like the new one but keeps it, so the keyboard, the pointer and the open card still find it. */
@@ -77,7 +77,8 @@ window.TodayList = (() => {
   }
   /** Somebody points at the rows or below them, scrolls, has a finger on the screen, stands in the rows with the keyboard, or has a card open: no row may come, go or move.
       A mouse that did not move for 10 minutes has no hand on it: a page that is always open must not stand still. And who closed a card with Escape and took the mouse again does not stand in the rows any more. */
-  const onList = () => S.mouse !== null && S.mouse >= $('.tl-list').getBoundingClientRect().top, rolling = () => Date.now() - S.finger < 10000 || Date.now() - S.rolled < 1000, held = () => rolling() || S.how.card() || (Date.now() - S.moved < 10 * MIN && onList()) || (S.typed > S.moved && Date.now() - S.typed < 10 * MIN && !!$('.tl-list :focus-visible,.tl-old :focus-visible'));
+  const under = (e) => S.mouse !== null && S.mouse >= e.getBoundingClientRect().top, onList = () => under($('.tl-list')), rolling = () => Date.now() - S.finger < 10000 || Date.now() - S.rolled < 1000;
+  const held = (e = $('.tl-list'), at = $('.tl-list :focus-visible,.tl-old :focus-visible')) => rolling() || S.how.card() || (Date.now() - S.moved < 10 * MIN && under(e)) || (S.typed > S.moved && Date.now() - S.typed < 10 * MIN && !!at);
   /** The rows that fit the filter, by time. Between what has started and what comes stands the line "Now". */
   function arrange() {
     const t = now(), have = new Map(rows().map((li) => [li.dataset.id, li])), node = (r) => put(have.get(r.id) || make('<li></li>'), r), all = today(), show = all.filter(fits), next = show.findIndex((r) => r.start > t), list = show.map(node), old = before(), at = document.activeElement;
@@ -173,7 +174,7 @@ window.TodayList = (() => {
     if (d.new === '') { const on = new Set(rows()); arrange(); numbers(); minute(); words($('.tl-sign'), ''); const x = rows().find((y) => !on.has(y)); return x && show(x.dataset.id); }
     if (!r) { const a = hit('a[data-open]'); if (a) { e.preventDefault(); open({ name: a.textContent, email: a.dataset.open, d: a.dataset.d, t: a.dataset.t }, ''); } return; }
     if (d.tap) { const s = r.steps.find((x) => x.tap === d.tap); if (!s.wait || s.on) return tap(r.id, d.tap, !s.on); S.noted = ++S.taps; return note(s.wait); }
-    if (d.mark === '') return tap(r.id, 'card', true);
+    if (d.mark === '') return tap(r.id, 'card', true); if (d.up === '') return Certs.show(r.id);
     if (b || (hit('.tl-t,.tl-who,.tl-say') && !String(getSelection()))) open(r, d.go || '');
   }
 
@@ -195,5 +196,6 @@ window.TodayList = (() => {
     look: () => S && look(), fill() { if (S) { if (S.mode === 'ok') more(); paint(); } },
     again(id, busy) { if (!S) return; const ids = [...new Set([id, S.from])].filter((x) => S.rows.has(x)); S.from = ''; ids.forEach(one); if (busy) setTimeout(() => ids.forEach(one), 6000); },   // a message that was just going out stands in the answer a little later
     room(place) { if (S) for (const id of S.ids) { const r = S.rows.get(id); if (r.place === place && r.part !== 'over') one(id); } },
+    kit: { esc, fmt, day, make, same, note, away, MIN, HM, now: () => (S ? now() : Date.now()), rolling: () => !!S && rolling(), held: (e) => !!S && S.mode !== 'wait' && held(e, e.querySelector(':focus-visible')), still: (work) => (S && S.mode === 'ok' ? still(work) : work()) },   // the box above the list (certs.js) draws, waits and keeps the place in the same way
   };
 })();

@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <script src="auth.js"></script>
-<script src="studentline.js"></script>
-<script src="todaylist.js"></script>
+<script src="studentline.js?v=3"></script>
+<script src="todaylist.js?v=2"></script>
+<script src="certs.js?v=1"></script>
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,6 +12,7 @@
 <link rel="stylesheet" href="ui.css?v=1">
 <link rel="stylesheet" href="studentline.css">
 <link rel="stylesheet" href="todaylist.css">
+<link rel="stylesheet" href="certs.css?v=1">
 <style>
   /* Students, Today, Renewals and Group Training (?view=). Colors, buttons, tiles, tables: ui.css. */
 
@@ -319,7 +321,7 @@ function addDays(d,n){ const x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDa
 // fresh = build the data now (Refresh, or after a change); otherwise the server's saved copy,
 // rebuilt every 10 minutes (speed fix 2026-12-13, apps/cpr-syndicate-renewals/lib/cache.js)
 let LOADING=null, LOAD_ERR='';   // the customer list is on its way, and why the last try failed
-function load(fresh){ const p=loadNow(fresh).finally(()=>{ if(LOADING===p) LOADING=null; }); return LOADING=p; }
+function load(fresh){ const p=loadNow(fresh).finally(()=>{ if(LOADING===p) LOADING=null; if(window.Certs) Certs.fill(); }); return LOADING=p; }
 async function loadNow(fresh){
   if(VIEW==='group'){ // the Group Training tab only needs its own list, not all customers
     document.getElementById('content').innerHTML='<div class="loading">Loading group trainings.</div>';
@@ -777,7 +779,7 @@ function bookPanel(c){
   document.getElementById('bkCancel').onclick=()=>{ box.innerHTML=''; };
 }
 function closeCard(){ if(window.SynLine&&SynLine.unsaved()&&!confirm('The new way in is not saved. Close anyway?')) return; dropCard(); }
-function dropCard(){ const at=window.SynLine&&SynLine.now(), busy=!!at&&SynLine.busy(); if(window.SynLine) SynLine.close(); if(VIEW==='today'&&window.TodayList) TodayList.again(at?at.id:'',busy); document.getElementById('cardwrap').classList.remove('open'); const a=CARD_FROM; CARD_FROM=null; if(a&&a!==document.body&&a.isConnected&&!a.matches('input,textarea,select')) a.focus({preventScroll:true}); }   // never into a field: a phone would open its keyboard
+function dropCard(){ const at=window.SynLine&&SynLine.now(), busy=!!at&&SynLine.busy(); if(window.SynLine) SynLine.close(); if(VIEW==='today'&&window.TodayList) TodayList.again(at?at.id:'',busy); document.getElementById('cardwrap').classList.remove('open'); if(at&&window.Certs) Certs.again(busy); const a=CARD_FROM; CARD_FROM=null; if(a&&a!==document.body&&a.isConnected&&!a.matches('input,textarea,select')) a.focus({preventScroll:true}); }   // never into a field: a phone would open its keyboard
 document.getElementById('scrim').onclick=closeCard;
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeCard(); });
 
@@ -945,7 +947,7 @@ function todayFrame(){
   if(document.getElementById('tList')) return;
   document.getElementById('pageTitle').textContent='Today'; document.body.classList.add('v-today');
   document.getElementById('content').innerHTML=`<div class="scoreboard">${TILES.map(([k,l,d],i)=>`<div class="stat ${k}"><div class="l">${l}</div><div class="v" id="tV${i}"><span class="soon" aria-hidden="true">00</span></div><div class="d" id="tD${i}">${i<2?`<span class="soon" aria-hidden="true">${d}</span>`:d}</div></div>`).join('')}</div>
-    <div id="tList"></div><div id="tNote"></div>
+    <div id="tCerts"></div><div id="tList"></div><div id="tNote"></div>
     <div class="tgrid" id="tBoxes">${['New bookings today','Needs attention'].map(t=>`<div class="daylist"><h3>${t}</h3><div class="none">Loading</div></div>`).join('')}</div>`;
   if(window.TodayList) TodayList.start(document.getElementById('tList'),{
     ask:async id=>{ const r=await fetch(`${API}/api/today${id?'?booking='+encodeURIComponent(id):''}`,{headers:{authorization:'Bearer '+pass()},signal:AbortSignal.timeout?.(20000)}); return {...await r.json().catch(()=>({})),status:r.status}; },
@@ -953,6 +955,7 @@ function todayFrame(){
     more:d=>LOAD_ERR&&!DATA_AT?null:ALL.flatMap(c=>(c.b||[]).filter(x=>x.loc==='Rancho Cucamonga'&&x.s==='paid'&&x.d===d).map(x=>({id:x.id||`rc ${c.e} ${x.t}`,rc:true,d,t:x.t||'',place:x.loc,name:x.n||c.n||c.e,email:c.e,course:x.c}))),
     seen:rows=>{ LIST=rows; const d=new Date().toISOString().slice(0,10); if(d!==TODAY&&DATA_AT&&!LOADING&&!document.getElementById('cardwrap').classList.contains('open')){ TODAY=d; load(); } studentsTile(); }   // the page was left open over night: the customers of the new day
   }); else LIST=null;
+  if(window.Certs) Certs.start(document.getElementById('tCerts'),CERTS);
 }
 // "Students in class today" = the rows of the list, with Rancho Cucamonga
 function studentsTile(){
@@ -968,6 +971,14 @@ function oldClasses(){
   const classes=Object.entries(groups).sort((a,b)=>a[0].split('|')[1].localeCompare(b[0].split('|')[1])||a[0].localeCompare(b[0]));
   return `<div class="daylist"><h3>Today's classes</h3>${classes.length?classes.map(([k,list])=>{const [l,t,crs]=k.split('|');return `<div class="cls"><span class="tm">${esc(fmtTime(t))}</span><div><b>${esc(l)}</b> <span class="crs">· ${esc(crs)}</span><div class="names">${list.map(o=>`<a href="#" data-open="${esc(o.c.e)}" data-d="${esc(o.x.d)}" data-t="${esc(o.x.t)}">${esc(o.c.n||o.c.e)}</a>`).join(', ')}</div></div><span class="ct">${plural(list.length,'student')}</span></div>`;}).join(''):'<div class="none">No classes today.</div>'}</div>`;
 }
+// The certificates (certs.js): the box above the list of today, and the file in the step "Online course" of every student card
+const CERTS={
+  call:async(q,more)=>{ const r=await fetch(`${API}/api/certs${q}`,{...more,headers:{authorization:'Bearer '+pass(),...(more?{'content-type':'application/json'}:{})},signal:AbortSignal.timeout?.(20000)}); return {...await r.json().catch(()=>({})),status:r.status}; },
+  ask:q=>CERTS.call(Object.keys(q).length?'?'+new URLSearchParams(q):''), act:data=>CERTS.call('',{method:'POST',body:JSON.stringify(data)}),
+  open:openRow, card:()=>document.getElementById('cardwrap').classList.contains('open'), out:()=>gate('Wrong passcode'),
+  people:()=>!DATA_AT?(LOAD_ERR?false:null):ALL.flatMap(c=>lineClasses(c).filter(x=>x.d>=addDays(TODAY,-30)).map(x=>({id:x.id,name:x.n||c.n||c.e,course:x.c,place:x.loc,d:x.d,t:x.t||'',find:[x.n,c.n,c.e,...(c.alt||[])].join(' '),tel:String(c.p||'').replace(/\D/g,'')}))),
+};
+if(window.Certs&&VIEW!=='today') Certs.start(null,CERTS);
 // A row of the list asks for its student card. The customer list may still be on its way, or not know a student who booked minutes ago
 let ASKED=0;
 async function openRow(r,send){
@@ -1132,7 +1143,7 @@ let qt; document.getElementById('search').addEventListener('input',e=>{clearTime
 document.getElementById('refresh').addEventListener('click',async()=>{
   if(VIEW!=='today'||!window.TodayList||!window.SynLine) return load(true);
   if(LOADING) return SynLine.toast('One moment.');
-  WARNED=''; SynLine.toast('Getting the latest data. This takes about 10 seconds.'); TodayList.look(); await load(true); if(!LOAD_ERR&&!WARN.length) SynLine.toast('This is the latest data.');
+  WARNED=''; SynLine.toast('Getting the latest data. This takes about 10 seconds.'); TodayList.look(); if(window.Certs) Certs.look(); await load(true); if(!LOAD_ERR&&!WARN.length) SynLine.toast('This is the latest data.');
 });
 let DATA_AT=0;
 function updLabel(){ const el=document.getElementById('refresh'); if(!el||!DATA_AT) return; const m=Math.floor((Date.now()-DATA_AT)/60000); el.title='Data from '+(m<1?'just now':m+' min ago')+'. Click for the latest.'; }
