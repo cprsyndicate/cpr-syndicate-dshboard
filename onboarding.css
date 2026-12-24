@@ -71,8 +71,10 @@
 .lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;border:0;background:none;padding:0;color:var(--purple);font:inherit;font-weight:600;cursor:pointer;text-align:left} .lnk:hover{text-decoration:underline;text-underline-offset:3px} .up.lnk{margin:-10px 0 4px} .lnk.ph{display:none}
 
 /* ---- a video ---- */
-.film{position:relative;margin-top:18px;border-radius:14px;overflow:hidden;background:#1B1B2E} .film video{display:block;width:100%;aspect-ratio:16/9}
-.ctl{display:flex;align-items:center;gap:8px;padding:8px;background:#fff;border:1px solid var(--border);border-top:0;border-radius:0 0 14px 14px} .film.own{border-radius:14px 14px 0 0} .ctl .left{margin-left:auto;padding-right:8px;font-variant-numeric:tabular-nums;color:var(--muted)} .bar{flex:1;height:6px;border-radius:3px;background:#E4E4EE;overflow:hidden} .bar i{display:block;height:100%;width:0;background:var(--green)}
+.film{position:relative;margin-top:18px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#FFF8F0} .film video{display:block;width:100%;aspect-ratio:16/9}   /* the color of the first picture: no dark flash */
+.cover,.own video{-webkit-tap-highlight-color:transparent} .cover{position:absolute;inset:0;display:grid;place-items:center;width:100%;padding:0;border:0;background:none;font:inherit;cursor:pointer} #app .cover .btn{min-height:56px;padding:0 26px;font-size:18px} .cover .btn::before{content:"";border:solid transparent;border-width:8px 0 8px 13px;border-left-color:currentColor} .cover:hover .btn{background:var(--gold-hover)} .cover:focus-visible{outline:none} .cover:focus-visible .btn{outline:3px solid var(--purple);outline-offset:2px} .cover.off .btn{visibility:hidden}
+.film.wait::after{content:"Loading";position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:6px 14px;border:1px solid var(--border);border-radius:99px;background:#fff;color:var(--ink-2);font-size:15px;font-weight:600}
+.ctl{display:flex;align-items:center;gap:8px;padding:8px;background:#fff;border:1px solid var(--border);border-top:0;border-radius:0 0 14px 14px} .film.own{border-bottom:0;border-radius:14px 14px 0 0} .own video{cursor:pointer} .ctl .left{margin-left:auto;padding-right:8px;font-variant-numeric:tabular-nums;color:var(--muted)} .bar{flex:1;height:6px;border-radius:3px;background:#E4E4EE;overflow:hidden} .bar i{display:block;height:100%;width:0;background:var(--green)}
 
 /* ---- the final test ---- */
 .nums{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:6px;margin:0 0 22px}

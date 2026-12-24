@@ -30,6 +30,8 @@
   .rhead{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin-bottom:8px} .rhead h2{flex:1 1 320px;font-size:26px;letter-spacing:-.02em;overflow-wrap:anywhere}
   .rmeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--line);color:var(--muted)}
   .rsum{max-width:72ch;margin-bottom:12px;font-size:16px;line-height:1.6;color:var(--ink-2)}
+  /* a film on top of the steps (same place as in the West Covina SOP tab) */
+  .film{margin:4px 0 24px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#FFF8F0} .film video{display:block;width:100%;aspect-ratio:16/9} .film p{padding:10px 16px;color:var(--red)} .film p:empty{display:none}
   .md{font-size:16px;line-height:1.65;overflow-wrap:anywhere} .md p,.md ul,.md ol,.md blockquote{max-width:72ch}
   .md h1,.md h2,.md h3{margin:28px 0 8px} .md>:first-child{margin-top:0} .md h1{font-size:22px} .md h2{font-size:20px} .md h3{font-size:17px}
   .md p{margin:10px 0} .md ul,.md ol{margin:10px 0 10px 24px} .md li{margin:6px 0;padding-left:2px} .md li.task{margin-left:-24px;list-style:none} .md li.task .i{margin-right:4px;color:var(--purple)}
@@ -92,7 +94,7 @@ async function load(){
   try { const d = await api('GET'); SOPS = d.sops || []; CATS = d.categories || CAT_ORDER; renderGrid(); }
   catch(e){ if(e.message!=='Wrong passcode') main().innerHTML = `<div class="empty bad">Could not load SOPs: ${esc(e.message)}. Reload the page to try again.</div>`; }
 }
-const chipsFor = s => `<span class="tag ${s.audience==='claude'?'p':'n'}">${s.audience==='claude'?'For Claude':'For staff'}</span>${s.status==='draft'?'<span class="tag a">Draft</span>':''}`;
+const chipsFor = s => `<span class="tag ${s.audience==='claude'?'p':'n'}">${s.audience==='claude'?'For Claude':'For staff'}</span>${s.video?`<span class="tag n">Video${s.video.sec?' '+Math.floor(s.video.sec/60)+':'+String(Math.round(s.video.sec%60)).padStart(2,'0'):''}</span>`:''}${s.status==='draft'?'<span class="tag a">Draft</span>':''}`;
 function renderGrid(){
   const q = Q.toLowerCase();
   const list = SOPS.filter(s => (FILTER==='all' || s.category===FILTER) && (!q || (s.title+' '+s.summary+' '+s.category).toLowerCase().includes(q)))
@@ -122,11 +124,23 @@ async function openSop(id){
       <div class="reader"><div class="rhead"><h2>${esc(s.title)}</h2>${d.files.pdf?`<a class="btn" href="${esc(d.files.pdf)}" target="_blank" rel="noopener">PDF</a>`:''}<button class="btn" id="editBtn">Edit</button></div>
       <div class="rmeta">${esc(s.category)} ${chipsFor(s)} <span>Updated ${esc(fmtDate(s.updatedAt))}${s.updatedBy?' by '+esc(s.updatedBy):''}</span></div>
       ${s.summary?`<p class="rsum">${esc(s.summary)}</p>`:''}
+      ${d.files.video?`<div class="film"><video controls playsinline preload="metadata" src="${esc(d.files.video)}"${d.files.poster?` poster="${esc(d.files.poster)}"`:''}></video><p role="alert"></p></div>`:''}
       <div class="md">${md(s.body, d.files.images)}</div></div>`;
+    if (d.files.video) film(id);
     document.getElementById('back').onclick = renderGrid;
     document.getElementById('editBtn').onclick = () => edit(s);
     window.scrollTo(0,0);
   } catch(e){ if(e.message!=='Wrong passcode') { main().innerHTML = `<div class="backrow"><button class="btn back" id="back">Back to all SOPs</button></div><div class="empty bad">Could not open it: ${esc(e.message)}</div>`; document.getElementById('back').onclick = renderGrid; }; }
+}
+// the link of a film is good for 1 hour. It ran out: get a new one and go on at the same second
+function film(id){
+  const v = main().querySelector('.film video'), p = main().querySelector('.film p'); let at = 0, tries = 0, on = false;
+  v.ontimeupdate = v.onseeking = () => { if (!v.error) at = v.currentTime; }; v.onplaying = () => { tries = 0; }; v.onplay = () => { on = true; }; v.onpause = () => { if (!v.error) on = false; };   // a browser pauses the film by itself when the link breaks: that is not a tap on Pause
+  v.onerror = async () => {
+    if (tries++ > 1) { p.textContent = 'The video does not load. Reload the page to try again.'; return; }
+    try { const d = await api('GET', null, '?id='+encodeURIComponent(id)); if (!v.isConnected || !d.files.video) return; v.src = d.files.video; v.currentTime = at; p.textContent = ''; if (on) v.play().catch(() => {}); }
+    catch(e){ p.textContent = 'The video does not load: '+e.message; }
+  };
 }
 // ---- small Markdown renderer: headings, lists, task boxes, tables, images, code, quotes, links ----
 function inline(t, imgs){

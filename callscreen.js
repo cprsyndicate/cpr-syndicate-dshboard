@@ -192,12 +192,14 @@ function fill() {
 }
 const red = () => (F && F.always.card) || 'danger';
 const full = (r) => r && (r.moved || !r.place ? r.auto : r.place);
+/** an address to read out loud: "suite 350-42", "3rd floor" and "OH 43235" are never torn apart at the end of a line */
+const line1 = (a) => String(a).split(/((?:(?:suite|ste\.?|unit) ?)?# ?[\w-]+|(?:suite|ste\.?|unit) [\w-]+|\d+(?:st|nd|rd|th) floor|\b[A-Z]{2} \d{5}\b|\b\d+-\w+)/i).map((x, i) => (i % 2 ? `<span class="nw">${esc(x)}</span>` : esc(x))).join('');
 /** one quiet line with the address of the class, where the words of the card need it */
-const street = (x) => { const a = isLine(C.b) && C.g && now() < C.g.cls.end && (x.group === 'now' || /\baddress\b/i.test([x.say, x.ask, x.never, ...x.do].join(' ').replace(/email address/gi, ''))) && full(C.g.room); return a ? `<p class="adr">${ic('building')}<span>${esc(a)}</span></p>` : ''; };
+const street = (x) => { const a = isLine(C.b) && C.g && now() < C.g.cls.end && (x.group === 'now' || /\baddress\b/i.test([x.say, x.ask, x.never, ...x.do].join(' ').replace(/email address/gi, ''))) && full(C.g.room); return a ? `<p class="adr">${ic('building')}<span>${line1(a)}</span></p>` : ''; };
 /** for the emergency call: our full address, big, to read out. It says whose class that is, because the caller can be somebody else. Then, or without a student: by city */
 function address() {
   const own = isLine(C.b) && !C.away, a = full(own ? C.g && C.g.room : C.room), where = own ? `Our address in ${C.b.loc}, the class of ${(C.g && C.g.student.name) || C.b.n || C.who.n || C.who.e}` : `Our address in ${C.city}`, other = '<button type="button" class="lnk" data-city0>Another city</button>';
-  if (a) return `<div class="addr"><p tabindex="-1">${esc(where)}</p><p class="big">${esc(a)}</p>${other}</div>`;
+  if (a) return `<div class="addr"><p tabindex="-1">${esc(where)}</p><p class="big">${line1(a)}</p>${other}</div>`;
   if (own && !C.g && !C.err) return `<div class="addr"><p>${esc(where)}</p><p class="big">Loading</p>${other}</div>`; const l = cities();
   return `<div class="addr"><label for="city">Which city are they in? Then our address stands here.</label><select class="field" id="city"><option value="">${ALL ? 'Pick the city' : loading ? 'The cities are loading' : 'The cities did not load'}</option>${l.map(([n]) => `<option${n === C.city ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>${C.err || C.roomErr ? `<p class="bad">${esc(C.err || C.roomErr)}</p>` : ''}${link('data-guide="ch05"', 'All addresses')}</div>`;
 }
