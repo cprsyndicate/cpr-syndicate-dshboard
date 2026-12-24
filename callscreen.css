@@ -54,7 +54,7 @@ body{font-size:var(--low);line-height:22px}
 .vic .also{gap:2px 14px;margin-top:4px;color:var(--ink-2)} .also .tag{margin-left:6px} .also .in{text-wrap:balance}
 .paid .i{margin-right:5px;color:var(--green);vertical-align:-3px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px} .head .btn,.path .btn,.end .btn{min-width:var(--btn)} .head .btn{flex:none}
-.adr{display:flex;gap:8px;margin:-8px 0 16px;color:var(--ink-2);font-weight:500;overflow-wrap:anywhere} .adr .i{flex:none;margin-top:1px;color:var(--muted)}
+.adr{display:flex;gap:8px;margin:-8px 0 16px;color:var(--ink-2);font-weight:500;overflow-wrap:anywhere} .adr .i{flex:none;margin-top:1px;color:var(--muted)} .nw{white-space:nowrap}
 #others{margin:-4px 0 20px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .path li{--h:28px;--gap:22px;position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:0 14px;margin-bottom:var(--gap);font-size:var(--mid);line-height:var(--h)} .path li:last-child{margin-bottom:0}
 .path li:not(:last-child)::before{content:"";position:absolute;left:21px;top:calc(var(--h) + 4px);bottom:calc(4px - var(--gap));width:2px;background:var(--border)}
