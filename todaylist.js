@@ -97,7 +97,7 @@ window.TodayList = (() => {
     const box = (li) => li.getBoundingClientRect(), all = new Map(rows().map((li) => [li, box(li)])), seen = (b) => b.bottom > 0 && b.top < innerHeight, on = [...all].filter(([, b]) => seen(b)), first = (f) => on.findIndex(f), mouse = onList(), at = first(([, b]) => b.bottom > S.mouse);
     let i = mouse ? (at < 0 ? on.length - 1 : at) : box($('.tl-list')).top < 0 ? Math.max(0, first(([, b]) => b.top >= 0)) : -1;
     work(); const left = mouse ? -1 : first(([li]) => !li.isConnected); if (left >= 0) i = left;
-    const hit = i < 0 ? null : [...on.slice(i), ...on.slice(0, i).reverse()].find(([li]) => li.isConnected), d = hit ? box(hit[0]).top - hit[1].top : 0; if (Math.abs(d) > 1) window.scrollBy(0, d);
+    const hit = i < 0 ? null : [...on.slice(i), ...on.slice(0, i).reverse()].find(([li]) => li.isConnected), d = hit ? box(hit[0]).top - hit[1].top : 0; if (Math.abs(d) > 1) window.scrollBy(0, d); S.drew = Date.now();
     const went = rows().filter((li) => { const b = box(li), was = all.get(li); return seen(b) && (!was || Math.abs(was.top - b.top) > 30); }); if (went.length) { S.deaf = went; S.until = Date.now() + 500; }   // these rows are new, or stand at another place now: a finger that is on its way there means somebody else
   }
   /** One row changed: only that row, the line of the urgent ones and the numbers are drawn. */
@@ -187,11 +187,11 @@ window.TodayList = (() => {
   setInterval(tick, 1000); document.addEventListener('visibilitychange', tick);
   const on = (names, f) => names.split(' ').forEach((n) => addEventListener(n, (e) => S && f(e), { passive: true }));
   on('pointermove', (e) => { S.moved = Date.now(); S.mouse = e.pointerType === 'touch' || (e.target.closest && e.target.closest('.topbar')) ? null : e.clientY; }); document.documentElement.addEventListener('pointerleave', () => { if (S) S.mouse = null; });
-  on('touchstart touchmove touchend touchcancel', (e) => { S.finger = e.touches.length ? Date.now() : 0; }); on('scroll', () => { S.rolled = Date.now(); }); on('keydown', () => { S.typed = Date.now(); });
+  on('touchstart touchmove touchend touchcancel', (e) => { S.finger = e.touches.length ? Date.now() : 0; }); on('scroll', () => { if (Date.now() - S.drew > 150) S.rolled = Date.now(); }); on('keydown', () => { S.typed = Date.now(); });   // right after drawing, the list itself moves the page a little to keep its place: that is no finger, new words do not wait for it
   on('online', () => { if (S.fails || S.mode === 'off') { S.asked = 0; tick(); } });                                                                         // the internet is back
 
   return {
-    start(el, how) { S = { el, how, mode: 'wait', rows: new Map(), ids: [], old: [], more: [], filter: 'all', open: false, busy: new Map(), asks: new Map(), turn: new Map(), ahead: 0, asked: 0, since: 0, good: 0, down: 0, no: 0, taps: 0, noted: 0, tapped: 0, rolled: 0, moved: 0, typed: 0, deaf: [], until: 0, day: '', fails: '', stale: false, half: false, short: false, mouse: null, finger: 0, opening: '', from: '' }; el.onclick = click; frame(); minute(); return look(); },
+    start(el, how) { S = { el, how, mode: 'wait', rows: new Map(), ids: [], old: [], more: [], filter: 'all', open: false, busy: new Map(), asks: new Map(), turn: new Map(), ahead: 0, asked: 0, since: 0, good: 0, down: 0, no: 0, taps: 0, noted: 0, tapped: 0, drew: 0, rolled: 0, moved: 0, typed: 0, deaf: [], until: 0, day: '', fails: '', stale: false, half: false, short: false, mouse: null, finger: 0, opening: '', from: '' }; el.onclick = click; frame(); minute(); return look(); },
     look: () => S && look(), fill() { if (S) { if (S.mode === 'ok') more(); paint(); } },
     again(id, busy) { if (!S) return; const ids = [...new Set([id, S.from])].filter((x) => S.rows.has(x)); S.from = ''; ids.forEach(one); if (busy) setTimeout(() => ids.forEach(one), 6000); },   // a message that was just going out stands in the answer a little later
     room(place) { if (S) for (const id of S.ids) { const r = S.rows.get(id); if (r.place === place && r.part !== 'over') one(id); } },
