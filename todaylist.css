@@ -1,0 +1,64 @@
+/* The list of today (todaylist.js), only on the tab Today. Colors, buttons, sizes: ui.css.
+   A row: time | name | the line with 7 circles, under it one line of words | one button. The page is the window minus the 236px sidebar: a 1440 screen gives 1204px, 1280 gives 1044, 1024 gives 788.
+     from 1200    the names of the steps stand in one line          up to 1000   the line goes over the full width, under the name
+     from 1001    "Online course" and "Skills check" in two lines   up to 620    phone: only the circle that is now has its name */
+.v-today #search,.v-today #export{display:none}   /* they work on all customers, not on this list */
+.v-today .dhead{gap:12px} .v-today .dhead .kicker{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-size:16px;font-weight:700}   /* the card opens at the box of a message: who gets it stays in sight */
+.tl-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tlist{position:relative;margin-bottom:var(--gap);background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
+.v-today{overflow-anchor:none}   /* todaylist.js keeps your place itself, in every browser the same */
+.tl-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:16px 20px 14px} .tl-h h2{font-size:var(--fs-h2)}
+.tl-clock{margin-top:2px;color:var(--muted);font-size:13.5px} .tl-clock span{white-space:nowrap} .tl-clock i{font-style:normal;font-variant-numeric:tabular-nums}
+.tl-f{display:flex;flex-wrap:wrap;gap:6px} .tl-f button{min-height:36px;padding:0 13px;border:1px solid var(--ctl-line);border-radius:999px;background:#fff;color:var(--ink);font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer} .tl-f i{font-style:normal;font-variant-numeric:tabular-nums}
+.tl-f button:hover{border-color:#A9A9BE} .tl-f button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.tl-key{position:relative;display:flex;flex-wrap:wrap;gap:4px 16px;padding:0 20px 14px;color:var(--muted);font-size:var(--fs-sm)} .tl-key>span{display:inline-flex;align-items:center;gap:7px}
+.tl-key i{width:12px;height:12px;border:2px solid #A9A9BC;border-radius:50%;background:#fff} .tl-key .done{border-color:var(--green);background:var(--green)} .tl-key .now{border-color:var(--gold-ink);background:var(--gold)} .tl-key .late{border-color:var(--red);background:var(--red)}
+.tl-pin{position:sticky;z-index:3;top:81px;height:0} .tl-sign{position:absolute;top:-4px;right:20px;padding:5px 14px;border:1px solid var(--ctl-line);border-radius:999px;background:#fff;box-shadow:0 3px 12px rgba(27,27,46,.14);color:var(--ink-2);font-size:var(--fs-sm);white-space:nowrap} .tl-sign:empty{display:none}   /* it takes no room, so nothing moves when it comes, and it stays in sight under the top bar */
+.tl-sign button{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tl-red{padding:0 20px 14px;color:var(--red);font-size:14.5px;line-height:1.45} .tl-red button{padding:0;border:0;border-radius:4px;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer} .tl-red button:not(:last-of-type)::after{content:",";display:inline-block}   /* the comma stays with its name */
+.tlist.nobody .tl-f,.tlist.nobody .tl-key{display:none}
+
+.tl-list{list-style:none}
+/* time, name and circles of a row start at the same height, the words begin under "Booked" */
+.tl-row{display:grid;grid-template:auto auto 1fr/132px 160px minmax(0,1fr) 168px;gap:0 16px;align-items:center;padding:15px 20px;border-top:1px solid var(--line)}
+.tl-t{grid-area:1/1/4/2;align-self:start;min-width:0;color:var(--muted);font-size:var(--fs-sm);line-height:1.4;cursor:pointer} .tl-t b{display:block;color:var(--ink);font-size:16.5px;font-weight:700;line-height:1.3;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums} .tl-t span{display:block} .tl-t i{display:block;color:var(--ink-2);font-style:normal;font-weight:600}
+.tl-who{grid-area:1/2/4/3;align-self:start;min-width:0;cursor:pointer} .tl-who button{display:block;max-width:100%;padding:0;border:0;border-radius:4px;background:none;color:var(--ink);font-size:15.5px;font-weight:700;line-height:1.3;text-align:left;overflow-wrap:anywhere;cursor:pointer} .tl-who span{display:block;color:var(--muted);font-size:13.5px;line-height:1.4;text-wrap:balance}
+.tl-who button:focus-visible{outline-width:2px;outline-offset:1px}   /* the course stands close under the name */
+@media(hover:hover){.tl-row:has(.tl-t:hover,.tl-who:hover,.tl-say:hover) .tl-who button{text-decoration:underline;text-decoration-color:var(--ctl-line);text-underline-offset:3px}}   /* only with a mouse: on a phone the last name would keep its line */
+.tl-line{grid-area:1/3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));list-style:none}
+.tl-say{grid-area:2/3;min-height:1.45em;margin-top:11px;padding-left:calc(100%/14 - 23px);color:var(--ink-2);font-size:14px;line-height:1.45;text-wrap:pretty;cursor:pointer} .tl-say span{display:inline-block} .you .tl-say{color:var(--ink);font-weight:600} .late .tl-say{color:var(--red);font-weight:600}
+.tl-b{grid-area:1/4/4/5} .tl-b .btn{width:100%;min-height:38px;padding:0 8px;white-space:normal}
+.bare .tl-say{grid-area:1/3/4/4;margin-top:0}
+.fin{padding-block:11px} .fin :is(.tl-t b,.tl-who button){color:var(--muted)}
+
+/* the circles: the whole field with its name is the button */
+.tl-line li{position:relative} .tl-line .c{position:relative;display:block;width:100%;padding:25px 0 0;border:0;background:none;color:var(--muted);font:inherit;font-size:var(--fs-sm);line-height:1.25;text-align:center} .tl-line button.c{cursor:pointer} .tl-line .n{display:block;margin-inline:-12px;pointer-events:none}
+.tl-line .c::before{content:"";position:absolute;z-index:1;top:0;left:50%;width:18px;height:18px;margin-left:-11px;border:2px solid #A9A9BC;border-radius:50%;background:#fff;transition:border-color .12s}
+.tl-line li::after{content:"";position:absolute;top:9.5px;right:50%;width:100%;height:3px;background:#DFDFE9} .tl-line li:first-child::after{display:none} .tl-line li:is(.done,.now,.late)::after{background:var(--green)}
+.tl-line .done .c::before{border-color:var(--green);background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7 10 17l-5-5'/%3E%3C/svg%3E") center/11px no-repeat}
+.tl-line :is(.now,.late) .c{font-weight:700;letter-spacing:-.01em} .tl-line .now .c{color:var(--ink)} .tl-line .now .c::before{border-color:var(--gold-ink);background:var(--gold);box-shadow:0 0 0 4px #FFF1BF}
+.tl-line .late .c{color:var(--red)} .tl-line .late .c::before{border-color:var(--red);background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M12 5v8M12 18.5v.1'/%3E%3C/svg%3E") center/12px no-repeat;box-shadow:0 0 0 4px var(--red-bg)}
+.tl-line .c:focus-visible{outline:none} .tl-line .c:focus-visible::before{outline:3px solid var(--purple);outline-offset:3px} .tl-line .wait .c::before{opacity:.45}
+@media(hover:hover){.tl-line li:not(.done,.wait) button:not([aria-disabled]):hover::before{border-color:var(--green);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23157A3C' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7 10 17l-5-5'/%3E%3C/svg%3E") center/11px no-repeat}}
+
+/* between what has started and what comes */
+.tl-now{display:flex;align-items:center;gap:12px;padding:2px 20px;font-size:13.5px;font-weight:700;white-space:nowrap} .tl-now::before,.tl-now::after{content:"";height:2px;background:var(--ink)} .tl-now::before{width:18px} .tl-now::after{flex:1} .tl-now.off{visibility:hidden} .tl-now:first-child{border-top:1px solid var(--line);padding-top:8px}
+.tl-none{padding:22px 20px;border-top:1px solid var(--line);color:var(--muted)}
+.tl-old>p{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+.tl-off>p,.tl-miss{margin-bottom:var(--gap);padding:12px 16px;border-radius:12px;background:var(--amber-bg);color:var(--amber);font-weight:500} .tl-off{margin-bottom:var(--gap)} .tl-miss{margin:16px 20px 0}
+.tl-soon{display:grid;grid-template-columns:132px 160px minmax(0,1fr) 168px;gap:16px;align-items:center;min-height:104px;padding:15px 20px;border-top:1px solid var(--line)} .tl-soon i{height:20px;border-radius:8px;background:var(--line)}
+.v-today:not(:has(#cardwrap.open)) .sl-toast{left:50%}   /* no card open: the small note stands in the middle */
+
+@media(min-width:1200px){.tl-row,.tl-soon{grid-template-columns:130px 182px minmax(0,1fr) 168px} .tl-line br{display:none} .tl-line .n{white-space:nowrap}}
+@media(max-width:1000px){
+  .tl-row{grid-template:none/132px minmax(0,1fr) auto;gap:10px 16px} .tl-t{grid-area:1/1} .tl-who{grid-area:1/2} .tl-b{grid-area:1/3;width:172px} .tl-line{grid-area:2/1/3/4} .tl-line br{display:none} .tl-say{grid-area:3/1/4/4;margin-top:0;padding-left:0} .bare .tl-say{grid-area:2/1/3/4} .fin .tl-say{display:none}
+  .tl-soon{grid-template-columns:132px minmax(0,1fr) 172px} .tl-soon i:nth-child(3){grid-area:2/1/3/4}
+}
+@media(max-width:700px),(max-height:420px){.tl-pin{top:8px}}   /* the top bar scrolls away there (ui.css) */
+@media(max-width:620px){
+  .tl-h,.tl-key,.tl-old>p,.tl-none,.tl-red{padding-inline:16px} .tl-miss{margin-inline:16px} .tl-sign{right:16px;max-width:calc(100% - 32px);white-space:normal} .tl-sign:has(button){padding:0} .tl-sign button{min-height:44px;padding:0 16px} .tl-red{padding-bottom:6px} .tl-red button{min-height:44px} .tl-f button,.tl-b .btn{min-height:44px} .tl-now{padding-inline:16px}
+  .tl-row{grid-template:none/minmax(0,1fr) auto;gap:6px 12px;padding:15px 16px} .tl-t{grid-area:1/1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px} .tl-who{grid-area:2/1} .tl-b{grid-area:1/2/3/3;width:134px}
+  .tl-line{grid-area:3/1/4/3;margin-top:6px} .tl-say{grid-area:4/1/5/3} .bare .tl-say{grid-area:3/1/4/3} .tl-line .c{min-height:44px} .tl-line .n{visibility:hidden;height:17px;white-space:nowrap} .tl-line .late .n{visibility:visible} .tl-line:not(:has(.late)) .now .n{visibility:visible} .tl-line :is(.now,.late):not(:last-child) .n{margin-inline:-40px}   /* one name only: two side by side would run into each other. The last one stays inside the page */
+  .tl-b .btn{font-size:15px;line-height:1.15} .fin .tl-line li{height:26px} .fin .tl-line .c{top:-10px;height:44px} .fin .tl-line .c::before{top:10px}
+  .tl-soon{grid-template-columns:minmax(0,1fr) 134px;padding-inline:16px} .tl-soon i:nth-child(3){grid-area:2/1/3/3} .tl-soon i:nth-child(4){display:none}
+}
